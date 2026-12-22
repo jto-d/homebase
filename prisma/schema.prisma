@@ -103,8 +103,7 @@ model PlaidItem {
 
 /// A mirror of one account inside a PlaidItem. `name`/`mask`/`type`/`subtype`
 /// are overwritten on every sync; `nickname` is the one user-authored field and
-/// is left alone. The Cards feature gets its own model pointing at this one, so
-/// unlinked cards still work.
+/// is left alone.
 ///
 /// No `householdId` — unlike every other model, this one scopes through `item`.
 /// It is derived from the item, so a column here could only ever drift from it,
@@ -359,6 +358,12 @@ model Settlement {
 
   @@index([householdId, date])
 }
+
+// ---------------------------------------------------------------------------
+// Cards and Points: the features were removed, but these tables still hold data.
+// Deleting a model here drops its table on the next migration. Code named in
+// the comments below is in git history.
+// ---------------------------------------------------------------------------
 
 enum PerkPeriod {
   MONTHLY
