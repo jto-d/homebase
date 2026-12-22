@@ -245,17 +245,14 @@ is just a number the household types in and keeps current.
 
 ## v2 — no GraphQL
 
-`src/app/v2/` is the redesign, and it never touches GraphQL: no urql, no `@/gql`, no `*.queries.ts`
-imports. When v1 is deleted, GraphQL goes with it.
+v2 replaces GraphQL with plain functions in `src/server/`. It has no frontend right now: the first
+attempt was deleted and will be redesigned from scratch. When v1 is deleted, GraphQL goes with it.
 
-- Pages are async server components that read state (month, member) from `searchParams` and pass
-  plain data to a client view in `_components/`.
-- Reads go through gated `get*` functions in `src/server/` that call `requireHousehold()`
-  (`src/server/session.ts`) themselves — never rely on the layout redirect, which doesn't re-run on
+- Reads for pages go through gated `get*` functions in `src/server/` that call `requireHousehold()`
+  (`src/server/session.ts`) themselves — never rely on a layout redirect, which doesn't re-run on
   navigation or guard server actions.
 - Logic v1 also needs is **moved, not copied**: the body lives in `src/server/<domain>.ts` taking
-  `householdId` (e.g. `budgetMonth`), the GraphQL resolver becomes `requireAuth(ctx)` + a call,
-  and v2 calls it through its `get*` wrapper.
+  `householdId` (e.g. `budgetMonth`), and the GraphQL resolver becomes `requireAuth(ctx)` + a call.
 
 ## urql client
 
