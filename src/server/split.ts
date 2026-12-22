@@ -8,6 +8,7 @@ import { prisma } from '@/lib/prisma'
 import { monthRange, parseDateOnly, toCents, type MonthSel } from '@/lib/budget'
 import { UserFacingError } from '@/lib/errors'
 import { assertMember } from './household'
+import { requireHousehold } from './session'
 
 /** amount ≥ 0, with a direction — or no direction at all, at exactly zero. */
 function balance(netCents: number, aId: string, bId: string) {
@@ -119,6 +120,13 @@ export async function splitMonth(householdId: string, { year, month }: MonthSel)
     })),
     settlements: monthSettlements.map(settlementData),
   }
+}
+
+export type SplitMonth = Awaited<ReturnType<typeof splitMonth>>
+
+/** `splitMonth` for the viewer's household, gated. */
+export async function getSplitMonth(sel: MonthSel) {
+  return splitMonth((await requireHousehold()).householdId, sel)
 }
 
 /** Record a real payback. Pays down the running balance; not tied to any transaction. */
