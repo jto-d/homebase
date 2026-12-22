@@ -7,11 +7,18 @@
  * read, a plain Error for everything else.
  *
  * Unmasked in two places: the maskError hook in src/app/api/graphql/route.ts, and
- * `action()` in src/server/action.ts.
+ * `publicMessage` below, which server actions and the MCP tools use.
  */
 export class UserFacingError extends Error {
   constructor(message: string) {
     super(message)
     this.name = 'UserFacingError'
   }
+}
+
+/** What a caller may see of a caught error. Anything unplanned is logged and masked. */
+export function publicMessage(error: unknown): string {
+  if (error instanceof UserFacingError) return error.message
+  console.error(error)
+  return 'Something went wrong'
 }
