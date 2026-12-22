@@ -406,6 +406,8 @@ export interface FileInput {
   partnerPercent?: number
   /** Dollars. */
   partnerAmount?: number
+  /** Set the category but leave the share undecided, so the charge stays in the inbox. */
+  categoryOnly?: boolean
   /** Required to change a transaction that is already filed. */
   overwrite?: boolean
 }
@@ -413,10 +415,13 @@ export interface FileInput {
 /** Set a transaction's category and partner share together, or unfile it. */
 async function fileTransaction(
   { userId, householdId }: Viewer,
-  { id, category, partnerPercent, partnerAmount, overwrite }: FileInput
+  { id, category, partnerPercent, partnerAmount, categoryOnly, overwrite }: FileInput
 ) {
   if (partnerPercent != null && partnerAmount != null) {
     throw new UserFacingError('Give partnerPercent or partnerAmount, not both')
+  }
+  if (categoryOnly && (partnerPercent != null || partnerAmount != null)) {
+    throw new UserFacingError('categoryOnly leaves the split undecided, so it takes no partner share')
   }
 
   const [txn, filed, leaves] = await Promise.all([
@@ -440,17 +445,17 @@ async function fileTransaction(
   }
 
   const totalCents = toCents(amount)
-  const partnerCents =
+  const shareCents =
     partnerAmount != null ? toCents(partnerAmount) : Math.floor((totalCents * (partnerPercent ?? 0)) / 100)
-  if (!(partnerCents >= 0 && partnerCents <= totalCents)) {
+  if (!(shareCents >= 0 && shareCents <= totalCents)) {
     throw new UserFacingError('The partner share must be between $0 and the transaction total')
   }
 
   // Match in the tree of whoever is paying; at a full reimbursement that is only the partner.
-  const payable = leaves.filter((l) => (l.ownerId === payerId) === partnerCents < totalCents)
+  const payable = leaves.filter((l) => (l.ownerId === payerId) === shareCents < totalCents)
   const { path } = matchCategory(payable, category)[0]!
-  await refileTransaction(householdId, payerId, id, amount, path, partnerCents)
-  return { merchant: txn.merchant, amount, category: path, partnerAmount: partnerCents / 100 }
+  await refileTransaction(householdId, payerId, id, amount, path, categoryOnly ? null : shareCents)
+  return { merchant: txn.merchant, amount, category: path, partnerAmount: categoryOnly ? null : shareCents / 100 }
 }
 
 /** File a batch in order. One bad item is reported in place and doesn't stop the rest. */

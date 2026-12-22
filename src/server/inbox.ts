@@ -200,25 +200,26 @@ export async function personBudget(viewer: Viewer, { month: input, person }: { m
   const members = await membersOf(householdId)
   const owner = person ? await findPerson(householdId, person) : members.find((m) => m.id === userId)!
 
-  const [nodeCount, unfiled] = await Promise.all([
-    prisma.budgetNode.count({ where: { householdId, ownerId: owner.id } }),
-    prisma.transaction.aggregate({
+  const sum = async (where: Prisma.TransactionWhereInput) => {
+    const { _count, _sum } = await prisma.transaction.aggregate({
       _count: true,
       _sum: { amount: true },
-      where: {
-        AND: [
-          // Joint charges count too: until filed, they could land in either budget.
-          { householdId, date: monthRange({ year, month }), OR: [{ ownerId: owner.id }, { ownerId: null }] },
-          { NOT: await filedWhere(householdId) },
-        ],
-      },
-    }),
+      where: { AND: [{ householdId, date: monthRange({ year, month }) }, where] },
+    })
+    return { count: _count, total: _sum.amount?.toNumber() ?? 0 }
+  }
+  const [nodeCount, uncategorized, splitUndecided] = await Promise.all([
+    prisma.budgetNode.count({ where: { householdId, ownerId: owner.id } }),
+    // Joint charges count too: until filed, they could land in either budget.
+    sum({ splits: { none: {} }, OR: [{ ownerId: owner.id }, { ownerId: null }] }),
+    sum({ splits: { some: { budget: { ownerId: owner.id } } }, NOT: await filedWhere(householdId) }),
   ])
 
   return {
     person: memberLabel(owner),
     month: input,
-    unfiled: { count: unfiled._count, total: unfiled._sum.amount?.toNumber() ?? 0 },
+    uncategorized,
+    splitUndecided,
     // budgetMonth seeds a default tree for someone with none; a read must not.
     categories:
       nodeCount === 0
