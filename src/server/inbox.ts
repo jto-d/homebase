@@ -1,0 +1,228 @@
+/**
+ * What the MCP tools read: the inbox, search, and one person's month.
+ *
+ * Functions here take a `Viewer` and do no auth of their own — see src/server/budget.ts.
+ */
+import type { Prisma } from '@prisma/client'
+import { prisma } from '@/lib/prisma'
+import { buildBudgetTree, monthRange, parseDateOnly, roundCents, type BudgetTreeNode } from '@/lib/budget'
+import { publicMessage, UserFacingError } from '@/lib/errors'
+import { memberLabel } from '@/lib/members'
+import { budgetMonth, fileableLeaves } from './budget'
+import { syncPlaidTransactions } from './plaid'
+import type { Viewer } from './session'
+import { FILING_SELECT, filedWhere, filingOf, matchCategory, TRANSACTION_ORDER } from './transactions'
+
+const membersOf = (householdId: string) =>
+  prisma.user.findMany({
+    where: { householdId },
+    orderBy: { createdAt: 'asc' },
+    select: { id: true, name: true, email: true },
+  })
+
+/** Find a member by first name, full name or email. */
+async function findPerson(householdId: string, person: string) {
+  const members = await membersOf(householdId)
+  const wanted = person.trim().toLowerCase()
+  const matches = members.filter((m) => {
+    const label = memberLabel(m).toLowerCase()
+    return [m.email.toLowerCase(), label, label.split(/\s+/)[0]].includes(wanted)
+  })
+  if (matches.length !== 1) {
+    const options = members.map((m) => `${memberLabel(m)} (${m.email})`).join(', ')
+    throw new UserFacingError(`${matches.length ? 'More than one' : 'No'} person matches "${person}". Options: ${options}`)
+  }
+  return matches[0]!
+}
+
+/** The most frequent value, first seen winning a tie. */
+function mostCommon<T>(values: readonly T[]): T | undefined {
+  const counts = new Map<T, number>()
+  for (const v of values) counts.set(v, (counts.get(v) ?? 0) + 1)
+  return [...counts].sort((a, b) => b[1] - a[1])[0]?.[0]
+}
+
+const historyKey = (ownerId: string | null, merchant: string) => `${ownerId}:${merchant.toLowerCase()}`
+
+/** Matching charges, newest first, each with how its merchant was filed before. */
+async function charges(viewer: Viewer, where: Prisma.TransactionWhereInput, limit: number) {
+  const { householdId, userId } = viewer
+  const scoped = { AND: [{ householdId }, where] }
+  const [filed, leaves, members, total, rows] = await Promise.all([
+    filedWhere(householdId),
+    fileableLeaves(householdId),
+    membersOf(householdId),
+    prisma.transaction.count({ where: scoped }),
+    prisma.transaction.findMany({
+      where: scoped,
+      orderBy: TRANSACTION_ORDER,
+      take: limit,
+      select: {
+        ...FILING_SELECT,
+        id: true,
+        date: true,
+        merchant: true,
+        note: true,
+        account: { select: { name: true, nickname: true, mask: true } },
+      },
+    }),
+  ])
+
+  const merchants = [...new Set(rows.map((r) => r.merchant))]
+  const past = await prisma.transaction.findMany({
+    where: { AND: [{ householdId }, filed, { merchant: { in: merchants, mode: 'insensitive' } }] },
+    orderBy: TRANSACTION_ORDER,
+    select: { ...FILING_SELECT, id: true, merchant: true },
+  })
+
+  const filedIds = new Set(past.map((p) => p.id))
+  const pastBy = new Map<string, { category: string; partnerPercent: number }[]>()
+  for (const p of past) {
+    const { category, partnerAmount } = filingOf(p, userId, leaves)
+    const key = historyKey(p.ownerId, p.merchant)
+    const list = pastBy.get(key) ?? []
+    list.push({ category: category!, partnerPercent: Math.round(((partnerAmount ?? 0) / p.amount.toNumber()) * 100) })
+    pastBy.set(key, list)
+  }
+
+  const historyOf = (ownerId: string | null, merchant: string) => {
+    const uses = pastBy.get(historyKey(ownerId, merchant)) ?? []
+    return [...new Set(uses.map((u) => u.category))]
+      .map((category) => {
+        const same = uses.filter((u) => u.category === category)
+        return { category, count: same.length, usualPartnerPercent: mostCommon(same.map((u) => u.partnerPercent))! }
+      })
+      .sort((a, b) => b.count - a.count)
+      .slice(0, 3)
+  }
+
+  return {
+    total,
+    charges: rows.map((row) => {
+      const payer = members.find((m) => m.id === row.ownerId)
+      return {
+        id: row.id,
+        date: row.date.toISOString().slice(0, 10),
+        merchant: row.merchant,
+        amount: row.amount.toNumber(),
+        payer: payer ? memberLabel(payer) : 'joint',
+        account: row.account && { name: row.account.nickname || row.account.name, lastFour: row.account.mask },
+        note: row.note,
+        // Every filed row's own merchant is in `merchants`, so `past` covers it.
+        filed: filedIds.has(row.id),
+        ...filingOf(row, userId, leaves),
+        history: historyOf(row.ownerId, row.merchant),
+      }
+    }),
+  }
+}
+
+/** Sync the banks, then list what still needs filing. A failed sync doesn't hide the inbox. */
+export async function inbox(viewer: Viewer, { limit }: { limit: number }) {
+  const { householdId } = viewer
+  let syncError: string | null = null
+  try {
+    await syncPlaidTransactions(householdId)
+  } catch (error) {
+    syncError = publicMessage(error)
+  }
+
+  const [found, leaves, members] = await Promise.all([
+    charges(viewer, { NOT: await filedWhere(householdId) }, limit),
+    fileableLeaves(householdId),
+    membersOf(householdId),
+  ])
+  return {
+    syncError,
+    ...found,
+    categories: members.map((m) => ({
+      person: memberLabel(m),
+      paths: leaves.filter((l) => l.ownerId === m.id).map((l) => l.path),
+    })),
+  }
+}
+
+export async function searchTransactions(
+  viewer: Viewer,
+  { merchant, from, to, person, category, filed, limit }: {
+    merchant?: string
+    from?: string
+    to?: string
+    person?: string
+    category?: string
+    filed?: boolean
+    limit: number
+  }
+) {
+  const { householdId } = viewer
+  const where: Prisma.TransactionWhereInput[] = []
+  if (merchant) where.push({ merchant: { contains: merchant, mode: 'insensitive' } })
+  if (from) where.push({ date: { gte: parseDateOnly(from) } })
+  if (to) where.push({ date: { lte: parseDateOnly(to) } })
+  if (person) where.push({ ownerId: (await findPerson(householdId, person)).id })
+  if (category) {
+    const leaves = matchCategory(await fileableLeaves(householdId), category)
+    where.push({ splits: { some: { budgetId: { in: leaves.map((l) => l.id) } } } })
+  }
+  if (filed != null) {
+    const isFiled = await filedWhere(householdId)
+    where.push(filed ? isFiled : { NOT: isFiled })
+  }
+  return charges(viewer, { AND: where }, limit)
+}
+
+interface BudgetLine {
+  name: string
+  budget: number
+  carried: number
+  spent: number
+  remaining: number
+  savings?: true
+  children?: BudgetLine[]
+}
+
+function budgetLine({ label, budget, carried, spent, isSavings, children }: BudgetTreeNode): BudgetLine {
+  return {
+    name: label,
+    budget,
+    carried,
+    spent,
+    remaining: roundCents(budget + carried - spent),
+    ...(isSavings ? { savings: true } : {}),
+    ...(children.length > 0 ? { children: children.map(budgetLine) } : {}),
+  }
+}
+
+/** One person's budget for a `YYYY-MM` month, and how much spend isn't in it yet. */
+export async function personBudget(viewer: Viewer, { month: input, person }: { month: string; person?: string }) {
+  const { householdId, userId } = viewer
+  const [year, month] = input.split('-').map(Number) as [number, number]
+  const members = await membersOf(householdId)
+  const owner = person ? await findPerson(householdId, person) : members.find((m) => m.id === userId)!
+
+  const [nodeCount, unfiled] = await Promise.all([
+    prisma.budgetNode.count({ where: { householdId, ownerId: owner.id } }),
+    prisma.transaction.aggregate({
+      _count: true,
+      _sum: { amount: true },
+      where: {
+        AND: [
+          // Joint charges count too: until filed, they could land in either budget.
+          { householdId, date: monthRange({ year, month }), OR: [{ ownerId: owner.id }, { ownerId: null }] },
+          { NOT: await filedWhere(householdId) },
+        ],
+      },
+    }),
+  ])
+
+  return {
+    person: memberLabel(owner),
+    month: input,
+    unfiled: { count: unfiled._count, total: unfiled._sum.amount?.toNumber() ?? 0 },
+    // budgetMonth seeds a default tree for someone with none; a read must not.
+    categories:
+      nodeCount === 0
+        ? 'no budget yet'
+        : buildBudgetTree((await budgetMonth(householdId, { year, month, ownerId: owner.id })).nodes).map(budgetLine),
+  }
+}

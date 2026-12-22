@@ -11,12 +11,14 @@ import {
   parseDateOnly,
   replaceSplits,
   scaleSplits,
+  sumMoney,
   toCents,
   validateSplits,
+  type BudgetLeaf,
   type MonthSel,
   type SplitInput,
 } from '@/lib/budget'
-import { UserFacingError } from '@/lib/errors'
+import { publicMessage, UserFacingError } from '@/lib/errors'
 import { fileableLeaves } from './budget'
 import { assertMember } from './household'
 import { requireHousehold, type Viewer } from './session'
@@ -33,6 +35,55 @@ export const TRANSACTION_ORDER: Prisma.TransactionOrderByWithRelationInput[] = [
   { createdAt: 'desc' },
   { id: 'desc' },
 ]
+
+/**
+ * The filed rule: splits exist and the share is decided. A solo household has no
+ * share to decide, so splits are enough. Matches `isFiled` in v1's transactions page.
+ */
+export async function filedWhere(householdId: string): Promise<Prisma.TransactionWhereInput> {
+  const paired = (await prisma.user.count({ where: { householdId } })) > 1
+  return { splits: { some: {} }, ...(paired ? { shared: { not: null } } : {}) }
+}
+
+/** The columns `filingOf` needs. */
+export const FILING_SELECT = {
+  amount: true,
+  ownerId: true,
+  shared: true,
+  splits: { select: { budgetId: true, amount: true, budget: { select: { ownerId: true, label: true } } } },
+} satisfies Prisma.TransactionSelect
+
+/**
+ * How a transaction is filed: its category path, and the non-payer's share in
+ * dollars. Null category = no splits; null share = not decided yet.
+ */
+export function filingOf(
+  txn: Prisma.TransactionGetPayload<{ select: typeof FILING_SELECT }>,
+  viewerId: string,
+  leaves: readonly BudgetLeaf[]
+): { category: string | null; partnerAmount: number | null } {
+  const payerId = txn.ownerId ?? viewerId
+  // A node that has since grown children is no longer a leaf, so fall back to its label.
+  const paths = txn.splits.map((s) => leaves.find((l) => l.id === s.budgetId)?.path ?? s.budget.label)
+  return {
+    category: [...new Set(paths)].join(' + ') || null,
+    partnerAmount:
+      txn.shared == null
+        ? null
+        : sumMoney(txn.splits.filter((s) => s.budget.ownerId !== payerId), (s) => s.amount.toNumber()),
+  }
+}
+
+/** The leaves a typed category path names, ignoring case and accepting `>` for `›`. */
+export function matchCategory(leaves: readonly BudgetLeaf[], category: string): BudgetLeaf[] {
+  const normalize = (path: string) => path.trim().replace(/\s*[›>]\s*/g, '›').toLowerCase()
+  const matches = leaves.filter((l) => normalize(l.path) === normalize(category))
+  if (matches.length === 0) {
+    const valid = [...new Set(leaves.map((l) => l.path))].join(', ')
+    throw new UserFacingError(`No category "${category}". Valid categories: ${valid || 'none yet'}`)
+  }
+  return matches
+}
 
 /** One month of the household's transactions, plus the leaves they file into. */
 export async function getTransactionsMonth(sel: MonthSel) {
@@ -357,6 +408,74 @@ export async function setTransactionSplitAmount(
   }
 
   await refileTransaction(householdId, txn.ownerId ?? userId, id, txn.amount, txn.path, partnerCents)
+}
+
+export interface FileInput {
+  id: string
+  /** Category path, or null to unfile. */
+  category: string | null
+  /** 0–100. Give this or `partnerAmount`, not both. Neither means 0. */
+  partnerPercent?: number
+  /** Dollars. */
+  partnerAmount?: number
+  /** Required to change a transaction that is already filed. */
+  overwrite?: boolean
+}
+
+/** Set a transaction's category and partner share together, or unfile it. */
+async function fileTransaction(
+  { userId, householdId }: Viewer,
+  { id, category, partnerPercent, partnerAmount, overwrite }: FileInput
+) {
+  if (partnerPercent != null && partnerAmount != null) {
+    throw new UserFacingError('Give partnerPercent or partnerAmount, not both')
+  }
+
+  const [txn, filed, leaves] = await Promise.all([
+    prisma.transaction.findFirst({ where: { id, householdId }, select: { ...FILING_SELECT, merchant: true } }),
+    filedWhere(householdId).then((where) => prisma.transaction.count({ where: { AND: [{ id, householdId }, where] } })),
+    fileableLeaves(householdId),
+  ])
+  if (!txn) throw new UserFacingError('Transaction not found')
+  if (filed > 0 && !overwrite) {
+    const now = filingOf(txn, userId, leaves)
+    throw new UserFacingError(
+      `${txn.merchant} is already filed under ${now.category}, partner share $${(now.partnerAmount ?? 0).toFixed(2)}. Set overwrite to change it.`
+    )
+  }
+
+  const amount = txn.amount.toNumber()
+  const payerId = txn.ownerId ?? userId
+  if (category == null) {
+    await refileTransaction(householdId, payerId, id, amount, null, null)
+    return { merchant: txn.merchant, amount, category: null, partnerAmount: null }
+  }
+
+  const totalCents = toCents(amount)
+  const partnerCents =
+    partnerAmount != null ? toCents(partnerAmount) : Math.floor((totalCents * (partnerPercent ?? 0)) / 100)
+  if (!(partnerCents >= 0 && partnerCents <= totalCents)) {
+    throw new UserFacingError('The partner share must be between $0 and the transaction total')
+  }
+
+  // Match in the tree of whoever is paying; at a full reimbursement that is only the partner.
+  const payable = leaves.filter((l) => (l.ownerId === payerId) === partnerCents < totalCents)
+  const { path } = matchCategory(payable, category)[0]!
+  await refileTransaction(householdId, payerId, id, amount, path, partnerCents)
+  return { merchant: txn.merchant, amount, category: path, partnerAmount: partnerCents / 100 }
+}
+
+/** File a batch in order. One bad item is reported in place and doesn't stop the rest. */
+export async function fileTransactions(viewer: Viewer, items: readonly FileInput[]) {
+  const results = []
+  for (const item of items) {
+    try {
+      results.push({ id: item.id, ok: true, ...(await fileTransaction(viewer, item)) })
+    } catch (error) {
+      results.push({ id: item.id, ok: false, error: publicMessage(error) })
+    }
+  }
+  return results
 }
 
 export async function deleteTransaction(householdId: string, { id }: { id: string }): Promise<void> {

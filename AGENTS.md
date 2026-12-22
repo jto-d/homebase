@@ -221,6 +221,18 @@ attempt was deleted and will be redesigned from scratch. When v1 is deleted, Gra
   becomes `requireAuth(ctx)` + a call. Still querying in their
   resolvers: `me`, `household`, `transactions` and `plaidItems`.
 
+## MCP server
+
+`/api/mcp` lets an outside AI agent clear the transaction inbox. **Homebase itself never calls an LLM.**
+
+- `src/app/api/mcp/route.ts` holds tool definitions only. The work happens in `src/server/`
+  (`inbox.ts` for reads, `fileTransactions` in `transactions.ts` for writes).
+- Every tool gets its `Viewer` from the bearer token (`src/server/mcpAuth.ts`), never from an
+  argument. `requireHousehold()` reads the browser session and doesn't work here.
+- `MCP_TOKENS` holds one token per person, as `<token>=<email>,<token>=<email>`. Empty rejects everything.
+- Tool inputs are `z.strictObject`: a misspelled `partnerPercent` must fail, not file at 0%.
+- Never return `PlaidItem` fields; the row holds the bank access token.
+
 ## urql client
 
 `src/lib/urql.tsx` (`Providers`) is the only urql wiring; every consumer is a client component.

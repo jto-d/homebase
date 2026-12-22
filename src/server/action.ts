@@ -11,7 +11,7 @@
  */
 import { refresh } from 'next/cache'
 import type { z } from 'zod'
-import { UserFacingError } from '@/lib/errors'
+import { publicMessage } from '@/lib/errors'
 import { requireHousehold, type Viewer } from './session'
 
 /** Failures come back as data: Next replaces a thrown error's message in production. */
@@ -30,9 +30,7 @@ export function action<S extends z.ZodType, T>(schema: S, run: (viewer: Viewer, 
       refresh()
       return { data }
     } catch (error) {
-      if (error instanceof UserFacingError) return { error: error.message }
-      console.error(error)
-      return { error: 'Something went wrong' }
+      return { error: publicMessage(error) }
     }
   }
 }
