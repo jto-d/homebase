@@ -486,3 +486,18 @@ export async function replaceSplits(
     data: splits.map((s) => ({ transactionId, budgetId: s.budgetId, amount: s.amount })),
   })
 }
+
+/**
+ * The month a page's `?year=&month=` asks for, or the current one when they're
+ * missing or junk. The fallback is the server's clock, which can already be in
+ * next month for the viewer; `useUrlState` corrects that from the browser.
+ */
+export function monthFromParams(params: Record<string, string | string[] | undefined>): MonthSel {
+  const year = Number(params.year)
+  const month = Number(params.month)
+  if (Number.isInteger(year) && Number.isInteger(month) && year >= 2000 && year < 2100 && month >= 1 && month <= 12) {
+    return { year, month }
+  }
+  const now = new Date()
+  return { year: now.getFullYear(), month: now.getMonth() + 1 }
+}

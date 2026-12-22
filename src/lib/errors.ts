@@ -1,13 +1,9 @@
 /**
  * An error safe to send to the client verbatim.
  *
- * Every other error is masked — right for anything unplanned (a Prisma failure
- * would leak table names), but it would also swallow pairing-flow messages like
- * "This invite has already been used". Throw this for anything a user is meant to
- * read, a plain Error for everything else.
- *
- * Unmasked in two places: the maskError hook in src/app/api/graphql/route.ts, and
- * `publicMessage` below, which server actions and the MCP tools use.
+ * Every other error is masked by `publicMessage` below — right for anything
+ * unplanned (a Prisma failure would leak table names). Throw this for anything a
+ * user is meant to read, a plain Error for everything else.
  */
 export class UserFacingError extends Error {
   constructor(message: string) {

@@ -1,11 +1,12 @@
+import { cache } from 'react'
 import { prisma } from '@/lib/prisma'
 import { UserFacingError } from '@/lib/errors'
 import { createInvite, HOUSEHOLD_MAX_MEMBERS } from '@/lib/household'
 import { memberLabel } from '@/lib/members'
 import { requireHousehold, type Viewer } from './session'
 
-/** The viewer and their household — what v1's `Household` query returns, minus GraphQL. */
-export async function getHousehold() {
+/** The viewer and their household. Cached per request: the layout and some pages both read it. */
+export const getHousehold = cache(async () => {
   const { userId, householdId } = await requireHousehold()
   const household = await prisma.household.findUniqueOrThrow({
     where: { id: householdId },
@@ -18,7 +19,9 @@ export async function getHousehold() {
     },
   })
   return { meId: userId, household }
-}
+})
+
+export type HouseholdData = Awaited<ReturnType<typeof getHousehold>>
 
 /**
  * Ids arrive from the client, so every one is re-checked against the caller's

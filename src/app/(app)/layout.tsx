@@ -1,15 +1,11 @@
-import { redirect } from 'next/navigation'
-import { auth } from '@/auth'
+import { getHousehold } from '@/server/household'
 import { AppShell } from './AppShell'
 
 /**
- * The route gate. No middleware.ts — everything needing a session lives inside
- * this route group, everything public (/login, /join/[code]) outside it.
+ * No middleware.ts — everything needing a session lives inside this route group,
+ * everything public (/login, /join/[code]) outside it. `getHousehold` redirects
+ * to /login, and so does every page's own read: layouts don't re-run on navigation.
  */
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
-  const session = await auth()
-  if (!session?.userId) {
-    redirect('/login')
-  }
-  return <AppShell>{children}</AppShell>
+  return <AppShell data={await getHousehold()}>{children}</AppShell>
 }
