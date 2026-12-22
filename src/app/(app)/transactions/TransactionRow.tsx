@@ -17,9 +17,7 @@ import type { Member } from '@/components/MemberAvatar'
 import { brand } from '@/lib/theme'
 import { fmtDay, fmtMoney } from '@/lib/format'
 import { toCents } from '@/lib/budget'
-import type { TransactionsMonthQuery } from '@/gql/graphql'
-
-type Txn = TransactionsMonthQuery['transactions'][number]
+import type { Transaction } from '@/server/transactions'
 
 /** Budget paths grouped by their first segment, for the category menu. */
 export interface CategoryGroup {
@@ -28,7 +26,7 @@ export interface CategoryGroup {
 }
 
 interface TransactionRowProps {
-  txn: Txn
+  txn: Transaction
   payerLabel: string
   accountLabel: string | null
   /** The other household member for this transaction — whoever didn't pay. Null while solo. */

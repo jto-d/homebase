@@ -97,23 +97,37 @@ export async function getTransactionsMonth(sel: MonthSel) {
         merchant: true,
         date: true,
         amount: true,
+        originalAmount: true,
         ownerId: true,
         shared: true,
         account: { select: { name: true, mask: true } },
-        splits: { select: { budgetId: true } },
+        splits: { select: { budgetId: true, amount: true } },
       },
     }),
     fileableLeaves(householdId),
     prisma.plaidItem.count({ where: { householdId, investmentsOnly: false } }),
   ])
   return {
-    transactions: rows.map((row) => ({ ...row, date: row.date.toISOString(), amount: row.amount.toNumber() })),
+    transactions: rows.map((row) => ({
+      ...row,
+      date: row.date.toISOString(),
+      amount: row.amount.toNumber(),
+      originalAmount: row.originalAmount?.toNumber() ?? null,
+      splits: row.splits.map((split) => ({ ...split, amount: split.amount.toNumber() })),
+    })),
     leaves,
     hasLinkedBank: linkedBanks > 0,
   }
 }
 
 export type TransactionsMonth = Awaited<ReturnType<typeof getTransactionsMonth>>
+export type Transaction = TransactionsMonth['transactions'][number]
+
+/** How many of the month's transactions have no budget yet, across both people. */
+export async function countUnfiled(sel: MonthSel): Promise<number> {
+  const { householdId } = await requireHousehold()
+  return prisma.transaction.count({ where: { householdId, date: monthRange(sel), splits: { none: {} } } })
+}
 
 /**
  * Splits may only target leaves outside a savings subtree. A parent's spend is
