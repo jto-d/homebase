@@ -1,7 +1,6 @@
 'use client'
 
 import { useState } from 'react'
-import { useQuery } from '@urql/next'
 import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
 import IconButton from '@mui/material/IconButton'
@@ -14,7 +13,6 @@ import { goalProgress, monthLeftover, monthOrdinal, roundCents, splitEvenly, sum
 import { fmtDollars, monthLabel, shortMonthLabel, clamp01 } from '@/lib/format'
 import { tabularNums } from '@/lib/sx'
 import { brand } from '@/lib/theme'
-import { GoalsUnfiledDocument } from './budget.queries'
 
 /**
  * Every accumulating fund in one card — goals with a bar and a projected
@@ -34,18 +32,18 @@ export function GoalsPanel({
   nodes,
   sel,
   monthSwept,
+  unfiledCount,
   onSetGoal,
   onSweep,
 }: {
   nodes: BudgetNodeData[]
   sel: MonthSel
   monthSwept: number
+  /** This month's transactions with no budget yet, across both people — the sweep warning. */
+  unfiledCount: number
   onSetGoal: (id: string, target: number | null) => void
   onSweep: (allocations: { nodeId: string; amount: number }[]) => void
 }) {
-  const [{ data: unfiledData }] = useQuery({ query: GoalsUnfiledDocument, variables: sel })
-  const unfiledCount = (unfiledData?.transactions ?? []).filter((t) => t.splits.length === 0).length
-
   const hasChildren = new Set(nodes.map((n) => n.parentId).filter((id): id is string => id != null))
   const accruing = nodes.filter((n) => !hasChildren.has(n.id) && (n.isSavings || n.rollsOver))
   const goals = accruing.filter((n) => n.goalTarget != null)

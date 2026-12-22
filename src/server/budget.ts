@@ -367,7 +367,7 @@ export async function fileableLeaves(householdId: string) {
   return budgetLeaves(nodes)
 }
 
-/** v2 entry point: the viewer's household, gated. */
+/** `budgetMonth` for the viewer's household, gated. */
 export async function getBudgetMonth(args: { year: number; month: number; ownerId: string }) {
   const { householdId } = await requireHousehold()
   return budgetMonth(householdId, args)
