@@ -38,7 +38,8 @@
     "react-dom": "19.2.4",
     "react-plaid-link": "^5.0.0",
     "urql": "^5.0.2",
-    "ws": "^8.21.0"
+    "ws": "^8.21.0",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@graphql-codegen/cli": "^7.1.0",

@@ -1,10 +1,10 @@
 /**
  * The GraphQL context and its auth gate.
  *
- * The context is nullable rather than throwing, because `householdInvitePreview`
- * must be reachable anonymously. `requireAuth` throws at the resolver instead.
+ * The context is nullable rather than throwing; `requireAuth` throws at the
+ * resolver instead.
  *
- * Invariant: every resolver except `householdInvitePreview` calls `requireAuth`,
+ * Invariant: every resolver calls `requireAuth`,
  * and every Prisma query scopes by the `householdId` it returns — never `userId`,
  * which would break sharing between members.
  */

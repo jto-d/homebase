@@ -11,12 +11,18 @@ import { redirect } from 'next/navigation'
 import { auth } from '@/auth'
 import { prisma } from '@/lib/prisma'
 
+/** Who is asking. `userId` is only for attribution — scope queries by `householdId`. */
+export interface Viewer {
+  userId: string
+  householdId: string
+}
+
 /**
  * householdId is read from the DB, not the session — accepting an invite moves
  * the user and deletes their old household, so a sign-in-time value goes stale.
  * Cached per request, so several loaders on one page cost one lookup.
  */
-export const requireHousehold = cache(async (): Promise<{ userId: string; householdId: string }> => {
+export const requireHousehold = cache(async (): Promise<Viewer> => {
   const session = await auth()
   const user = session?.userId
     ? await prisma.user.findUnique({ where: { id: session.userId }, select: { id: true, householdId: true } })

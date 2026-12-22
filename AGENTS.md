@@ -119,8 +119,7 @@ gets a subfolder:
 
 - `src/graphql/user/` — `type.ts`, `queries.ts` (`me`)
 - `src/graphql/household/` — `type.ts`, `queries.ts` (`household`)
-- `src/graphql/householdInvite/` — `type.ts`, `queries.ts` (`householdInvitePreview`),
-  `mutations.ts` (`createHouseholdInvite`, `acceptHouseholdInvite`)
+- `src/graphql/householdInvite/` — `type.ts`, `mutations.ts` (`createHouseholdInvite`)
 
 ## Pothos conventions
 
@@ -137,9 +136,7 @@ gets a subfolder:
 - The Pothos Prisma plugin warns against putting the Prisma client into Context — keep it the
   module singleton (`src/lib/prisma.ts`).
 - **Plain payload objects** use `builder.simpleObject('NamePayload', …)`
-  (`@pothos/plugin-simple-objects`). Only fall back to `objectRef` + `objectType` when a field needs
-  a real resolver — `AcceptInvitePayload` in `src/graphql/householdInvite/type.ts` is the one case,
-  because its `household` field needs `t.prismaField` so the plugin can build the nested selection.
+  (`@pothos/plugin-simple-objects`).
 - Timestamps stay out of the schema unless a client needs them (`HouseholdInvite.createdAt` /
   `acceptedAt` are omitted; `status` carries everything the UI needs).
 
@@ -161,11 +158,10 @@ exports `{ handlers, auth, signIn, signOut }`.
   Two things differ from Anchor and matter:
 
   **The context does not throw.** It returns `{ userId: null, householdId: null }` for anonymous
-  requests, because `householdInvitePreview` has to render the invite landing page before the
-  partner has signed in. **Every other resolver must call `requireAuth(ctx)`** from
-  `src/graphql/context.ts` — that is now the auth gate, and a resolver that forgets it is a data
-  leak. `householdInvitePreview` is the *only* permitted exception; it exposes just the inviter's
-  display name and whether the household is full.
+  requests. **Every resolver must call `requireAuth(ctx)`** from `src/graphql/context.ts` — that
+  is the auth gate, and a resolver that forgets it is a data leak. The one ungated read in the app is
+  `invitePreview()` in `src/server/household.ts`, because `/join/[code]` renders before the partner has
+  signed in; it exposes just the inviter's display name and whether the household is full.
 
   **`householdId` is read from the DB, not the token.** Accepting an invite moves a user to a
   different household and deletes the old one, so a token minted at sign-in would scope every query
@@ -178,7 +174,8 @@ exports `{ handlers, auth, signIn, signOut }`.
 
 1. Settings → `createHouseholdInvite` → single-use `code` + shareable `url`
    (`{NEXT_PUBLIC_APP_URL}/join/{code}`). Codes never expire. Refused once the household has 2 members.
-2. The partner opens `/join/{code}`, which renders from `householdInvitePreview` while signed out.
+2. The partner opens `/join/{code}`, which renders from `invitePreview()` (`src/server/household.ts`)
+   while signed out. This page uses no GraphQL.
 3. On acceptance:
    - **New account** — `/join/[code]` stashes the code in a short-lived httpOnly cookie
      (`homebase.invite`, `sameSite: 'lax'` so it survives the OAuth redirect back), and the `jwt`
@@ -251,8 +248,12 @@ attempt was deleted and will be redesigned from scratch. When v1 is deleted, Gra
 - Reads for pages go through gated `get*` functions in `src/server/` that call `requireHousehold()`
   (`src/server/session.ts`) themselves — never rely on a layout redirect, which doesn't re-run on
   navigation or guard server actions.
+- Writes are server actions built with `action(schema, run)` (`src/server/action.ts`), which gates,
+  validates with zod, refreshes, and returns `{ data }` or `{ error }`. `src/app/join/[code]/actions.ts`
+  is the working example. Never export a bare `'use server'` write: it is a public POST endpoint.
 - Logic v1 also needs is **moved, not copied**: the body lives in `src/server/<domain>.ts` taking
-  `householdId` (e.g. `budgetMonth`), and the GraphQL resolver becomes `requireAuth(ctx)` + a call.
+  `householdId` (or a `Viewer` when it needs `userId` for attribution), and the GraphQL resolver
+  becomes `requireAuth(ctx)` + a call. Everything except Cards and Points, which v2 drops, is moved.
 
 ## urql client
 

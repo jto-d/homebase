@@ -28,7 +28,7 @@ async function takeInviteCookie(): Promise<string | null> {
     if (code) store.delete(INVITE_COOKIE)
     return code
   } catch {
-    // Not a mutable request scope. acceptHouseholdInvite still works, so this is a downgrade, not a failure.
+    // Not a mutable request scope. joinHousehold still works, so this is a downgrade, not a failure.
     return null
   }
 }
