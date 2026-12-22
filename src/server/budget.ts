@@ -1,8 +1,8 @@
 /**
- * Budget reads and writes, shared by v1's GraphQL resolvers and v2.
+ * Budget reads and writes.
  *
  * Functions taking `householdId` do no auth of their own — callers gate first:
- * `requireAuth(ctx)` in a resolver, a `get*` wrapper or `action()` in v2.
+ * a `get*` wrapper for reads, `action()` for writes, a bearer token for MCP.
  */
 import { prisma } from '@/lib/prisma'
 import {
@@ -221,7 +221,7 @@ async function bankedBalances({
  * One person's whole budget for one month.
  *
  * Five queries, none of them per-row: the nodes (with just this month's
- * overrides joined in), the income sources, the household's budget start, a
+ * overrides joined in), the income sources, a
  * grouped sum over splits for the month, and a grouped sum over savings
  * contributions for the year to date.
  *
@@ -344,8 +344,6 @@ export async function budgetMonth(
       amount: source.amount.toNumber(),
       position: source.position,
     })),
-    budgetStartYear: household?.budgetStartYear ?? null,
-    budgetStartMonth: household?.budgetStartMonth ?? null,
     monthSwept,
     dailySpend,
     lastMonthDailySpend,
@@ -612,33 +610,6 @@ export async function setNodeContributed(
     create: { nodeId: id, year, month, contributed: amount },
     update: { contributed: amount },
   })
-}
-
-/**
- * Flip whether a node (and everything under it) is a savings subtree.
- *
- * Turning it on is blocked while transactions are filed under it: the subtree
- * drops out of `budgetLeaves` the moment this is set, and that spend would
- * otherwise vanish from the ledger with no way to see it again.
- */
-export async function setNodeSavings(
-  householdId: string,
-  { id, isSavings }: { id: string; isSavings: boolean }
-): Promise<void> {
-  const exists = await prisma.budgetNode.count({ where: { id, householdId } })
-  if (exists === 0) throw new UserFacingError('Budget not found')
-
-  if (isSavings) {
-    const ids = await subtreeIds(householdId, id)
-    const filed = await prisma.transactionSplit.count({ where: { budgetId: { in: ids } } })
-    if (filed > 0) {
-      throw new UserFacingError(
-        `${filed} transaction${filed === 1 ? '' : 's'} still filed under this — refile them first`
-      )
-    }
-  }
-
-  await prisma.budgetNode.updateMany({ where: { id, householdId }, data: { isSavings } })
 }
 
 /**

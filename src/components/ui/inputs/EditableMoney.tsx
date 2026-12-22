@@ -23,7 +23,7 @@ interface EditableMoneyProps {
 /**
  * Inline click-to-edit dollar field. Commits on blur/Enter, cancels on Escape.
  *
- * Clamps at zero, but that is a convenience, not the rule — the resolvers reject
+ * Clamps at zero, but that is a convenience, not the rule — src/server/ rejects
  * negatives too, because the API is not the UI.
  */
 export function EditableMoney({ value, onChange, muted, precise, color, size = 14, weight = 500 }: EditableMoneyProps) {

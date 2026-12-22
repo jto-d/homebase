@@ -38,7 +38,7 @@ export const TRANSACTION_ORDER: Prisma.TransactionOrderByWithRelationInput[] = [
 
 /**
  * The filed rule: splits exist and the share is decided. A solo household has no
- * share to decide, so splits are enough. Matches `isFiled` in v1's transactions page.
+ * share to decide, so splits are enough. Matches `isFiled` in TransactionsView.
  */
 export async function filedWhere(householdId: string): Promise<Prisma.TransactionWhereInput> {
   const paired = (await prisma.user.count({ where: { householdId } })) > 1
@@ -309,32 +309,6 @@ export async function updateTransaction(
   })
 
   return { id: existing.id }
-}
-
-/**
- * The only way to file a transaction. Replace-all, so filing to a single budget
- * is just a one-element list and there is exactly one code path feeding spend.
- * An empty list unfiles.
- */
-export async function setTransactionSplits(
-  householdId: string,
-  { transactionId, splits }: { transactionId: string; splits: readonly SplitInput[] }
-): Promise<{ id: string }> {
-  const txn = await prisma.transaction.findFirst({
-    where: { id: transactionId, householdId },
-    select: { id: true, amount: true },
-  })
-  if (!txn) throw new UserFacingError('Transaction not found')
-
-  const input: SplitInput[] = splits.map((s) => ({ budgetId: s.budgetId, amount: s.amount }))
-  await assertBudgets(householdId, input.map((s) => s.budgetId))
-
-  const decision = validateSplits(txn.amount.toNumber(), input)
-  if (!decision.ok) throw new UserFacingError(decision.error)
-
-  await prisma.$transaction((tx) => replaceSplits(tx, txn.id, input))
-
-  return { id: txn.id }
 }
 
 /**

@@ -182,11 +182,3 @@ export async function linkPlaidItem(
     select: { id: true },
   })
 }
-
-/** Imported transactions stay — unlinking removes the connection, not its history. */
-export async function unlinkPlaidItem(householdId: string, { id }: { id: string }): Promise<void> {
-  const item = await prisma.plaidItem.findFirst({ where: { id, householdId } })
-  if (!item) throw new UserFacingError('Bank connection not found')
-  await plaid(() => plaidClient.itemRemove({ access_token: item.accessToken }))
-  await prisma.plaidItem.delete({ where: { id } })
-}
