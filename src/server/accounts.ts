@@ -5,8 +5,9 @@
  */
 import type { AccountBase, Holding as PlaidHolding, Security } from 'plaid'
 import { prisma } from '@/lib/prisma'
-import { UserFacingError } from '@/lib/errors'
+import { publicMessage, UserFacingError } from '@/lib/errors'
 import { plaidClient, plaid, upsertPlaidAccounts } from '@/lib/plaid'
+import { requireHousehold } from './session'
 
 /** Equities/ETFs/mutual funds have a share count worth showing; everything else doesn't. */
 const SHARE_TYPES = new Set(['equity', 'etf', 'mutual fund'])
@@ -100,6 +101,22 @@ export async function accounts(householdId: string) {
   return perItem
     .flat()
     .sort((a, b) => RANK[a.kind as keyof typeof RANK] - RANK[b.kind as keyof typeof RANK] || Math.abs(b.balance) - Math.abs(a.balance))
+}
+
+export type Account = Awaited<ReturnType<typeof accounts>>[number]
+
+/**
+ * `accounts` for the viewer's household, gated. A Plaid failure comes back as a
+ * message rather than an error page: a bank asking to be re-linked is routine,
+ * and the page still has the button for it.
+ */
+export async function getAccounts(): Promise<{ accounts: Account[]; loadError: string | null }> {
+  const { householdId } = await requireHousehold()
+  try {
+    return { accounts: await accounts(householdId), loadError: null }
+  } catch (error) {
+    return { accounts: [], loadError: publicMessage(error) }
+  }
 }
 
 export async function renameAccount(householdId: string, { id, name }: { id: string; name: string }): Promise<void> {
