@@ -93,7 +93,7 @@ export function JoinCard({
         <strong>{inviterName}</strong> invited you to share their Homebase.
       </Typography>
       <Typography variant="body2" sx={{ color: 'text.secondary' }}>
-        You&apos;ll both see the same cards, budgets, and subscriptions. This can&apos;t be undone.
+        You&apos;ll both see the same budgets, transactions, and accounts. This can&apos;t be undone.
       </Typography>
 
       {joinError && (

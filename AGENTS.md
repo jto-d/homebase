@@ -24,8 +24,8 @@ single-user app, still at `../anchor` for reference) around a shared `Household`
 flat per-user scope.
 
 The repo contains the **foundation** (auth, households, the invite/pairing flow, the ownership
-convention below) plus the features landed on top of it so far: Budgeting, Accounts, Split, and
-Cards & Perks (see below). Subscriptions still gets its own design brief.
+convention below) plus the features landed on top of it so far: Budgeting, Transactions,
+Accounts and Split. Subscriptions still gets its own design brief.
 
 ## Ask before acting
 
@@ -194,51 +194,16 @@ zero means someone else redeemed it first. Don't "simplify" this into a find-the
 `src/lib/members.ts` holds a two-hue fixed palette. The DB stores a slug (`"teal"` / `"amber"`) on
 `User.color`; hex lives in the registry. The household creator always gets the first hue, the
 partner the second, so every household looks the same. `MemberAvatar`
-(`src/components/MemberAvatar.tsx`) is the shared "whose is whose" primitive — card ownership tags,
-budget attribution, and split rows should all render identity through it rather than reinventing a
+(`src/components/MemberAvatar.tsx`) is the shared "whose is whose" primitive — budget
+attribution and split rows should all render identity through it rather than reinventing a
 badge.
 
-## Cards & Perks
+## Cards and Points — removed, data kept
 
-A household-scoped port of Anchor's card/perk tracker (`../anchor/src/utils/{perk,card,cardRewards}.ts`,
-`src/data/{cardCatalog,perkCatalog}.ts`) — same models, same cycle math, same catalogs, ported
-verbatim rather than redesigned. `src/graphql/creditCard/`, `src/app/(app)/cards/`.
-
-- **`CreditCard.ownerId` is one of two deliberate exceptions to the nullable-`ownerId` convention
-  above — it is required, not nullable.** A card is issued to one person; there is no joint card,
-  and the whole Cards page groups and totals by owner. `PointsProgram.ownerId` (see Points below)
-  is the other. Every other domain keeps `ownerId` nullable.
-- `src/lib/cardCatalog.ts` and `src/lib/perkCatalog.ts` are **data, not code** — a ~80-card catalog
-  (branding, network, annual fee, reward multipliers) and per-product perk templates, both copied
-  from Anchor unedited. Don't "clean up" or restructure them; a diff against Anchor's copy should
-  stay a diff of content, not shape.
-- `src/lib/perk.ts` is the reason the feature works: reset-cycle windows (calendar and
-  card-anniversary, all five `PerkPeriod`s) and `perkCoverage` — the single "how much of this perk
-  is left" function everything else (`perkStatus`, the tracker, the summary, the detail page)
-  routes through. It runs **client-side** against the `CreditCards` query payload, not in a
-  resolver — one implementation serving three screens instead of one per screen.
-- Two timezone conventions coexist on purpose and must not be mixed: `src/lib/perk.ts` builds
-  cycle windows in **local** time and parses a stored date as `date + 'T00:00:00'`; the budgeting
-  domain (`src/lib/budget.ts`, `src/lib/format.ts`) reads dates in **UTC**. Each is correct for its
-  own domain.
-- `src/lib/card.ts` (annual-fee ROI: `cardVerdict` — Worth it / Marginal / Review it / No annual
-  fee) and `src/lib/cardRewards.ts` (best-card-by-category ranking, `CARD_CATALOG` ↔ GraphQL
-  bridge) round out the port. `annualFee` is resolved from the catalog in the GraphQL layer
-  (`CreditCard.annualFee`) — never stored on the row.
-
-## Points
-
-A hand-maintained loyalty-points tracker (Chase UR, World of Hyatt, ...) — `src/graphql/points/`,
-`src/app/(app)/points/`. Unlike Cards, there's no catalog and no external sync: `PointsProgram.balance`
-is just a number the household types in and keeps current.
-
-- `PointsProgram.ownerId` is required, the same deliberate exception `CreditCard.ownerId` makes —
-  see above. A program's `PointsRedemption.ownerId` is separate and nullable: it's who *booked* the
-  redemption, which need not be the program's owner.
-- **The balance is the single source of truth, not a derived total.** `logPointsRedemption` and
-  `deletePointsRedemption` decrement/increment `PointsProgram.balance` in the same `$transaction`
-  as the ledger write — there is no reconciliation step, so a mutation that touches one without the
-  other leaves the balance permanently wrong.
+Both features were deleted; their code is in git history before the commit "Remove Cards and Points".
+The tables (`CreditCard`, `Perk`, `PerkCredit`, `PointsProgram`, `PointsRedemption`) still hold real
+data, so their Prisma models stay, and so do their two lines in `migrateHouseholdRecords()`. Deleting
+a model makes the next `prisma migrate dev` drop its table: only do that when asked to.
 
 ## v2 — no GraphQL
 
@@ -253,7 +218,8 @@ attempt was deleted and will be redesigned from scratch. When v1 is deleted, Gra
   is the working example. Never export a bare `'use server'` write: it is a public POST endpoint.
 - Logic v1 also needs is **moved, not copied**: the body lives in `src/server/<domain>.ts` taking
   `householdId` (or a `Viewer` when it needs `userId` for attribution), and the GraphQL resolver
-  becomes `requireAuth(ctx)` + a call. Everything except Cards and Points, which v2 drops, is moved.
+  becomes `requireAuth(ctx)` + a call. Still querying in their
+  resolvers: `me`, `household`, `transactions` and `plaidItems`.
 
 ## urql client
 

@@ -68,7 +68,6 @@ const ICON_MAP: Record<string, React.ElementType> = {
   trendingUp: TrendingUpIcon,
   calendar: CalendarIcon,
   banknote: BanknoteIcon,
-  // Cards & Perks
   creditCard: CreditCardIcon,
   redeem: RedeemIcon,
   lightbulb: LightbulbIcon,

@@ -79,6 +79,7 @@ export async function migrateHouseholdRecords(
   await tx.transaction.updateMany(move)
   await tx.plaidItem.updateMany(move)
   await tx.settlement.updateMany(move)
+  // Cards and Points are gone from the app, but their rows are kept.
   await tx.creditCard.updateMany(move)
   await tx.pointsProgram.updateMany(move)
 }
