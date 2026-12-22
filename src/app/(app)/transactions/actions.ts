@@ -1,0 +1,39 @@
+'use server'
+
+import { z } from 'zod'
+import { action } from '@/server/action'
+import * as plaid from '@/server/plaid'
+import * as transactions from '@/server/transactions'
+
+const id = z.string()
+
+export const createTransaction = action(
+  z.object({ merchant: z.string(), date: z.string(), amount: z.number(), ownerId: z.string().nullish() }),
+  ({ householdId }, input) => transactions.createTransaction(householdId, input)
+)
+
+export const updateAmount = action(z.object({ id, amount: z.number() }), ({ householdId }, input) =>
+  transactions.updateTransaction(householdId, input)
+)
+
+export const deleteTransaction = action(z.object({ id }), ({ householdId }, input) =>
+  transactions.deleteTransaction(householdId, input)
+)
+
+export const setCategory = action(z.object({ id, path: z.string().nullable() }), transactions.setTransactionCategory)
+
+export const setShared = action(z.object({ id, shared: z.boolean().nullable() }), transactions.setTransactionShared)
+
+export const setSplitAmount = action(
+  z.object({ id, partnerAmount: z.number() }),
+  transactions.setTransactionSplitAmount
+)
+
+export const createLinkToken = action(z.object({}), ({ userId }) => plaid.createPlaidLinkToken(userId, {}), {
+  refreshPage: false,
+})
+
+export const linkBank = action(
+  z.object({ publicToken: z.string(), institutionName: z.string(), ownerId: z.string().nullish() }),
+  ({ householdId }, input) => plaid.linkPlaidItem(householdId, input)
+)
