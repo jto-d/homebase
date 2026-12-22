@@ -221,7 +221,7 @@ async function bankedBalances({
  * One person's whole budget for one month.
  *
  * Five queries, none of them per-row: the nodes (with just this month's
- * overrides joined in), the income sources, a
+ * overrides joined in), the income sources, the household's budget start, a
  * grouped sum over splits for the month, and a grouped sum over savings
  * contributions for the year to date.
  *
