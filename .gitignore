@@ -11,10 +11,6 @@ next-env.d.ts
 # production
 /build
 
-# generated — regenerate with `pnpm codegen`
-/src/gql/
-/schema.graphql
-
 # misc
 .DS_Store
 *.pem

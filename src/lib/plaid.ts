@@ -41,7 +41,7 @@ export async function plaid<T>(call: () => Promise<T>): Promise<T> {
  * Upsert a page of Plaid's account payload (`name`/`mask`/`type`/`subtype`
  * overwritten wholesale; `nickname` is left alone) and return a
  * Plaid account_id -> PlaidAccount.id map for stamping onto transactions.
- * Shared by the sync mutation and the one-off backfill script.
+ * Shared by the transaction sync and the Accounts page.
  */
 export async function upsertPlaidAccounts(
   tx: Prisma.TransactionClient,

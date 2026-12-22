@@ -2,11 +2,6 @@ generator client {
   provider = "prisma-client-js"
 }
 
-generator pothos {
-  provider          = "prisma-pothos-types"
-  generateDatamodel = "true"
-}
-
 // No `url` here — Prisma 7 moved it to prisma.config.ts (which reads DIRECT_URL
 // for the CLI). The runtime connection comes from @prisma/adapter-neon in
 // src/lib/prisma.ts, which reads DATABASE_URL.

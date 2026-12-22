@@ -42,7 +42,7 @@ spans both frontend and backend. Present 2–4 concrete options.
 
 ```prisma
 householdId String    // FK → Household, required. All queries scope through
-                      // ctx.householdId, not ctx.userId.
+                      // viewer.householdId, not viewer.userId.
 ownerId     String?   // FK → User, nullable. null = shared/joint; set = attributed
                       // to that person. Editable after creation.
 ```
@@ -52,8 +52,8 @@ can read and edit everything in the household. There are no per-member permissio
 
 Two rules that follow from this, and are easy to get wrong:
 
-1. **`ctx.userId` is almost never the right scope.** The only legitimate uses are the `me` query
-   and stamping `createdByUserId` / `ownerId`. Anything else scoped by `userId` is a bug: it hides
+1. **`viewer.userId` is almost never the right scope.** The only legitimate uses are saying who "me"
+   is and stamping `createdByUserId` / `ownerId`. Anything else scoped by `userId` is a bug: it hides
    one member's data from the other, which is the whole point of the app.
 2. **Adding a household-scoped model means adding a line to `migrateHouseholdRecords()`** in
    `src/lib/household.ts`. When a solo user pairs up, their old household is deleted; anything that
@@ -61,18 +61,15 @@ Two rules that follow from this, and are easy to get wrong:
 
 ## Stack
 
-Next.js 16 (App Router, Turbopack, React 19) · MUI 9 (Material UI + Emotion) · GraphQL Yoga 5 +
-Pothos 4 (code-first) · Prisma 7 + `@prisma/adapter-neon` over Neon · urql 5 via `@urql/next` ·
-`graphql-codegen` client-preset · pnpm.
+Next.js 16 (App Router, Turbopack, React 19) · MUI 9 (Material UI + Emotion) · Prisma 7 +
+`@prisma/adapter-neon` over Neon · zod 4 · pnpm. Server components read, server actions write.
+There is no API layer in between.
 
 ## Commands
 
 ```
 pnpm dev               # Next dev server (Turbopack is default in Next 16, no flag needed)
 pnpm build             # Production build — also runs full tsc type-check
-pnpm schema            # Print Pothos schema → ./schema.graphql
-pnpm codegen           # pnpm schema && graphql-codegen → src/gql/
-pnpm codegen:watch     # graphql-codegen --watch (schema must already be current)
 pnpm db:migrate        # prisma migrate dev (uses DIRECT_URL)
 pnpm db:studio         # prisma studio
 ```
@@ -86,59 +83,50 @@ behavior by running the app. There is also no linter — `--no-eslint` was passe
 ## File naming
 
 React component files are PascalCase, named after the component they export:
-`IncomeBanner.tsx`, not `income-banner.tsx`. Non-component modules (`src/lib/*`, `*.queries.ts`,
-`auth.ts`), Next.js special files (`page.tsx`, `layout.tsx`, `route.ts`) and `src/graphql/` keep
-their current names.
+`IncomeBanner.tsx`, not `income-banner.tsx`. Non-component modules (`src/lib/*`, `src/server/*`,
+`auth.ts`, `actions.ts`) and Next.js special files (`page.tsx`, `layout.tsx`, `route.ts`) keep their
+current names.
 
-## Schema-and-codegen pipeline
+## Data flow
 
-One-way, and must run in this order whenever Prisma models or Pothos types change:
+Each page under `src/app/(app)/` is three files:
 
-1. **`prisma/schema.prisma`** — models live here. `datasource db` has no `url`; the URL comes from
-   `prisma.config.ts` (Prisma 7 split). Two generators run: `prisma-client-js` and
-   `prisma-pothos-types` (with `generateDatamodel = "true"` — required so the runtime
-   `getDatamodel()` function is emitted).
-2. **`prisma generate`** writes the Prisma client + `generated.{d.ts,js}` into
-   `node_modules/@pothos/plugin-prisma/`.
-3. **`src/graphql/builder.ts`** passes `dmmf: getDatamodel()` to the SchemaBuilder. **Required in
-   Prisma 7** — the old `client._runtimeDataModel` path is gone, so the builder throws
-   `Model 'X' is missing required datamodel information` without it.
-4. **`pnpm schema`** runs `tsx src/graphql/print-schema.ts` → SDL to `./schema.graphql`. It loads
-   `dotenv/config` first because importing the schema pulls in `src/lib/prisma.ts`, which reads
-   `DATABASE_URL` at module load.
-5. **`graphql-codegen`** reads `./schema.graphql` + operations from `src/**/*.{ts,tsx}` and emits
-   `src/gql/` (client-preset, `fragmentMasking: false`).
+- `page.tsx`: a server component. Reads the URL, calls a `get*` function, passes the result down.
+- `<Name>View.tsx`: the client component that renders it.
+- `actions.ts`: that page's writes.
 
-`schema.graphql` and `src/gql/` are gitignored — regenerate after `git pull`.
+The work itself lives in `src/server/<domain>.ts`, in functions taking a `householdId` (or a `Viewer`
+when they need `userId` for attribution). Those do no auth of their own, so the caller gates first:
 
-## GraphQL schema layout
+- **Reads** go through `get*` functions that call `requireHousehold()` (`src/server/session.ts`)
+  themselves. Never rely on the layout's redirect: layouts don't re-run on navigation and don't guard
+  server actions.
+- **Writes** are server actions built with `action(schema, run)` (`src/server/action.ts`), which
+  gates, validates with zod, refreshes the page's data and returns `{ data }` or `{ error }`. Never
+  export a bare `'use server'` write: it is a public POST endpoint. Pass `{ refreshPage: false }` when
+  nothing on screen changes. On Accounts a refresh means live Plaid calls.
+- **Route handlers** use `viewerFrom(request)`, not `requireHousehold()`: `auth()` calls `headers()`,
+  which throws in a route handler under `next dev`.
 
-`src/graphql/schema.ts` imports every type/query/mutation file for side effects, then calls
-`builder.toSchema()`. **A new file that isn't imported there silently doesn't exist.** Each domain
-gets a subfolder:
+On the client:
 
-- `src/graphql/user/` — `type.ts`, `queries.ts` (`me`)
-- `src/graphql/household/` — `type.ts`, `queries.ts` (`household`)
-- `src/graphql/householdInvite/` — `type.ts`, `mutations.ts` (`createHouseholdInvite`)
+- Wrap action calls in `attempt()` (`src/lib/attempt.ts`), so a dropped connection becomes an
+  `{ error }` instead of a crash.
+- Month and person live in the URL through `useUrlState`. Wrap what they select in `LoadingArea`,
+  which blocks edits to the old month while the next one loads.
+- Edits that must not flicker back (amounts) use `useOptimistic`.
+- Next runs a client's actions one at a time. Anything slow has to be a route instead, or every edit
+  waits for it; bank sync (`src/app/api/plaid/sync/route.ts`) is the one case.
 
-## Pothos conventions
+Convert at the edge of `src/server/`: `Decimal` with `.toNumber()`, `DateTime` with `.toISOString()`.
+Client components can't receive a `Decimal`.
 
-- `defaultFieldNullability: false` (and the matching `DefaultFieldNullability: false` generic) —
-  every field is non-null unless you add `{ nullable: true }`.
-- No custom scalars. `Decimal` → `Float` via `.toNumber()`; `DateTime` → `String` via
-  `.toISOString()` in a field resolver.
-- **Errors: `throw new UserFacingError('…')`** (from `src/lib/errors.ts`) for anything a person is
-  meant to read; a plain `Error` for everything else. Yoga masks every error as `"Unexpected
-  error."` by default — right for unplanned failures, since a raw Prisma error would otherwise leak
-  table names and stack traces to the client, but it would also swallow the pairing flow's
-  messages. The single `maskError` hook in `src/app/api/graphql/route.ts` lets `UserFacingError`
-  through by class and masks the rest. `GraphQLError` is not thrown directly anywhere.
-- The Pothos Prisma plugin warns against putting the Prisma client into Context — keep it the
-  module singleton (`src/lib/prisma.ts`).
-- **Plain payload objects** use `builder.simpleObject('NamePayload', …)`
-  (`@pothos/plugin-simple-objects`).
-- Timestamps stay out of the schema unless a client needs them (`HouseholdInvite.createdAt` /
-  `acceptedAt` are omitted; `status` carries everything the UI needs).
+**Errors: `throw new UserFacingError('…')`** (`src/lib/errors.ts`) for anything a person is meant to
+read; a plain `Error` for everything else. `publicMessage()` lets the first through and masks the rest,
+since a raw Prisma error would leak table names.
+
+After changing `prisma/schema.prisma`, run `pnpm exec prisma generate`. `datasource db` has no `url`;
+Prisma 7 reads it from `prisma.config.ts`.
 
 ## Auth / household context
 
@@ -148,34 +136,24 @@ exports `{ handlers, auth, signIn, signOut }`.
 - **First sign-in** upserts a `User` by email via `upsertUserForSignIn()` in `src/lib/household.ts`.
   A user with no invite gets their own solo `Household` — `User.householdId` is non-null, so
   everyone is in a household from the first request and nothing is gated on pairing.
-- **Page-level gate** — `src/app/(app)/layout.tsx` (server component) calls `auth()` and redirects
-  to `/login`. There is no `middleware.ts`: everything requiring a session lives inside the `(app)`
+- **Page-level gate** — `src/app/(app)/layout.tsx` (server component) calls `getHousehold()`,
+  which redirects to `/login` when signed out. There is no `middleware.ts`: everything requiring a session lives inside the `(app)`
   route group, everything public (`/login`, `/join/[code]`) lives outside it.
-- **GraphQL context** — `src/app/api/graphql/route.ts` reads the JWT with
-  `getToken({ req: request, … })` rather than `auth()`; Yoga's request handling doesn't reliably
-  preserve the async context `headers()` relies on.
-
-  Two things differ from Anchor and matter:
-
-  **The context does not throw.** It returns `{ userId: null, householdId: null }` for anonymous
-  requests. **Every resolver must call `requireAuth(ctx)`** from `src/graphql/context.ts` — that
-  is the auth gate, and a resolver that forgets it is a data leak. The one ungated read in the app is
-  `invitePreview()` in `src/server/household.ts`, because `/join/[code]` renders before the partner has
-  signed in; it exposes just the inviter's display name and whether the household is full.
-
-  **`householdId` is read from the DB, not the token.** Accepting an invite moves a user to a
-  different household and deletes the old one, so a token minted at sign-in would scope every query
-  to a household that no longer exists.
-
+- **`householdId` is read from the DB, not the token** (`src/server/session.ts`). Accepting an invite
+  moves a user to a different household and deletes the old one, so a token minted at sign-in would
+  scope every query to a household that no longer exists.
+- **The one ungated read** is `invitePreview()` in `src/server/household.ts`, because `/join/[code]`
+  renders before the partner has signed in; it exposes just the inviter's display name and whether the
+  household is full.
 - **Env vars** — `DATABASE_URL`, `DIRECT_URL`, `AUTH_SECRET`, `AUTH_GOOGLE_ID`,
   `AUTH_GOOGLE_SECRET`, `NEXT_PUBLIC_APP_URL`. See `.env.example`.
 
 ## Pairing flow
 
-1. Settings → `createHouseholdInvite` → single-use `code` + shareable `url`
+1. Settings → `createInviteLink` → single-use `code` + shareable `url`
    (`{NEXT_PUBLIC_APP_URL}/join/{code}`). Codes never expire. Refused once the household has 2 members.
 2. The partner opens `/join/{code}`, which renders from `invitePreview()` (`src/server/household.ts`)
-   while signed out. This page uses no GraphQL.
+   while signed out.
 3. On acceptance:
    - **New account** — `/join/[code]` stashes the code in a short-lived httpOnly cookie
      (`homebase.invite`, `sameSite: 'lax'` so it survives the OAuth redirect back), and the `jwt`
@@ -205,22 +183,6 @@ The tables (`CreditCard`, `Perk`, `PerkCredit`, `PointsProgram`, `PointsRedempti
 data, so their Prisma models stay, and so do their two lines in `migrateHouseholdRecords()`. Deleting
 a model makes the next `prisma migrate dev` drop its table: only do that when asked to.
 
-## v2 — no GraphQL
-
-v2 replaces GraphQL with plain functions in `src/server/`. It has no frontend right now: the first
-attempt was deleted and will be redesigned from scratch. When v1 is deleted, GraphQL goes with it.
-
-- Reads for pages go through gated `get*` functions in `src/server/` that call `requireHousehold()`
-  (`src/server/session.ts`) themselves — never rely on a layout redirect, which doesn't re-run on
-  navigation or guard server actions.
-- Writes are server actions built with `action(schema, run)` (`src/server/action.ts`), which gates,
-  validates with zod, refreshes, and returns `{ data }` or `{ error }`. `src/app/join/[code]/actions.ts`
-  is the working example. Never export a bare `'use server'` write: it is a public POST endpoint.
-- Logic v1 also needs is **moved, not copied**: the body lives in `src/server/<domain>.ts` taking
-  `householdId` (or a `Viewer` when it needs `userId` for attribution), and the GraphQL resolver
-  becomes `requireAuth(ctx)` + a call. Still querying in their
-  resolvers: `me`, `household`, `transactions` and `plaidItems`.
-
 ## MCP server
 
 `/api/mcp` lets an outside AI agent clear the transaction inbox. **Homebase itself never calls an LLM.**
@@ -233,26 +195,6 @@ attempt was deleted and will be redesigned from scratch. When v1 is deleted, Gra
 - Tool inputs are `z.strictObject`: a misspelled `partnerPercent` must fail, not file at 0%.
 - Never return `PlaidItem` fields; the row holds the bank access token.
 
-## urql client
-
-`src/lib/urql.tsx` (`Providers`) is the only urql wiring; every consumer is a client component.
-Two non-obvious choices:
-
-- `suspense: false`. With suspense on, `useQuery` fetches during SSR and Node's native `fetch`
-  rejects the relative URL `/api/graphql` with `Failed to parse URL`.
-- `url` is conditional: absolute `http://localhost:${PORT}` on the server, relative on the client.
-
-GraphQL documents live in co-located `*.queries.ts` files exporting `<OpName>Document` consts
-(e.g. `src/app/(app)/household.queries.ts`), consumed via `useQuery({ query: HouseholdDocument })`.
-Refetch after a mutation with `reexecuteQuery({ requestPolicy: 'network-only' })`.
-
-## Yoga ↔ Next route handler
-
-`src/app/api/graphql/route.ts` wraps Yoga because Next 16's `RouteHandlerConfig` types are strict —
-Yoga's `handle(request, ctx)` second argument doesn't match Next's `{ params: Promise<{}> }`. The
-wrapper takes only `request: Request` and calls `yoga.handle(request, {})`, exported as `GET`,
-`POST`, and `OPTIONS`.
-
 ## Styling — MUI
 
 Material UI v9 on Emotion. No Tailwind. `src/lib/theme.ts` is deliberately minimal for now — the
@@ -263,14 +205,10 @@ with the first feature brief; port it from `../anchor/src/lib/theme.ts` and
 
 ## When something looks off
 
-- **`PothosSchemaError: Model 'X' is missing required datamodel information`** → re-run
-  `pnpm exec prisma generate`; or `generateDatamodel = "true"` / `dmmf: getDatamodel()` went missing.
-- **Type errors after editing an operation or a Prisma model** → run `pnpm codegen`.
-- **`Failed to parse URL from /api/graphql`** → urql is fetching server-side with a relative URL.
+- **Type errors after editing a Prisma model** → run `pnpm exec prisma generate`.
 - **Prisma CLI error about `url`/`directUrl`** → removed from `datasource` in Prisma 7; they belong
   in `prisma.config.ts`.
 - **MUI styles flash unstyled / hydration class mismatch** → `AppRouterCacheProvider` must wrap the
   app above `ThemeProvider`.
-- **`builder.simpleObject is not a function`** → `SimpleObjectsPlugin` dropped from `builder.ts`.
 - **A signed-in user sees an empty app right after pairing** → something is reading `householdId`
   off the JWT instead of the database.
