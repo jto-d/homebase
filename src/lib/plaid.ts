@@ -13,6 +13,9 @@ export const plaidClient = new PlaidApi(
   new Configuration({
     basePath: PlaidEnvironments[env],
     baseOptions: {
+      // Under `next dev`, Next reuses fetch responses when a file edit re-renders the
+      // page. Without this, each edit repeats the Accounts page's live balance calls.
+      adapter: 'fetch',
       headers: {
         'PLAID-CLIENT-ID': process.env.PLAID_CLIENT_ID!,
         'PLAID-SECRET': process.env.PLAID_SECRET!,

@@ -1,25 +1,29 @@
 'use client'
 
-import { useQuery } from '@urql/next'
-import Alert from '@mui/material/Alert'
+import { useSyncExternalStore } from 'react'
 import Box from '@mui/material/Box'
 import CircularProgress from '@mui/material/CircularProgress'
 import Link from 'next/link'
 import Stack from '@mui/material/Stack'
 import Typography from '@mui/material/Typography'
 import { MemberAvatar } from '@/components/MemberAvatar'
+import type { HouseholdData } from '@/server/household'
 import { HouseholdProvider } from './HouseholdContext'
 import { Sidebar } from './Sidebar'
-import { HouseholdDocument } from './household.queries'
+
+const noChanges = () => () => {}
 
 /**
- * Persistent app chrome. Stays mounted across route changes, so the household
- * query runs once and is shared with every page via context.
+ * Persistent app chrome. Stays mounted across route changes, so every page shares
+ * the household through context.
  */
-export function AppShell({ children }: { children: React.ReactNode }) {
-  const [{ data, fetching, error }, reexecuteQuery] = useQuery({ query: HouseholdDocument })
+export function AppShell({ data, children }: { data: HouseholdData; children: React.ReactNode }) {
+  // ponytail: pages render in the browser only, because they read the clock
+  // ("11 days to go") and the server's may be on another day, which breaks
+  // hydration. Pass the viewer's date down if first paint ever needs to be faster.
+  const inBrowser = useSyncExternalStore(noChanges, () => true, () => false)
 
-  if (fetching) {
+  if (!inBrowser) {
     return (
       <Box sx={{ display: 'grid', placeItems: 'center', height: '100vh' }}>
         <CircularProgress />
@@ -27,20 +31,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     )
   }
 
-  if (error) {
-    return (
-      <Box sx={{ display: 'grid', placeItems: 'center', height: '100vh', p: 3 }}>
-        <Alert severity="error" variant="outlined">
-          {error.message}
-        </Alert>
-      </Box>
-    )
-  }
-
-  if (!data) return null
-
   const members = data.household.members
-  const me = members.find((m) => m.id === data.me.id) ?? members[0]
+  const me = members.find((m) => m.id === data.meId) ?? members[0]
   const partner = members.find((m) => m.id !== me.id) ?? null
   const { budgetStartYear, budgetStartMonth } = data.household
   const budgetStart =
@@ -51,12 +43,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   return (
     <HouseholdProvider
       value={{
-        householdId: data.household.id,
         me,
         partner,
         members,
         budgetStart,
-        refetch: () => reexecuteQuery({ requestPolicy: 'network-only' }),
       }}
     >
       <Stack sx={{ minHeight: '100vh', bgcolor: 'background.default' }}>
