@@ -3,16 +3,13 @@
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { signIn, useSession } from 'next-auth/react'
-import { useMutation, useQuery } from '@urql/next'
 import Alert from '@mui/material/Alert'
 import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
 import Card from '@mui/material/Card'
-import CircularProgress from '@mui/material/CircularProgress'
 import Stack from '@mui/material/Stack'
 import Typography from '@mui/material/Typography'
-import { stashInviteCode } from './actions'
-import { AcceptHouseholdInviteDocument, HouseholdInvitePreviewDocument } from './join.queries'
+import { joinHousehold, stashInviteCode } from './actions'
 
 function Frame({ children }: { children: React.ReactNode }) {
   return (
@@ -31,26 +28,22 @@ function Frame({ children }: { children: React.ReactNode }) {
   )
 }
 
-export function JoinCard({ code }: { code: string }) {
+export function JoinCard({
+  code,
+  preview,
+  signedIn,
+}: {
+  code: string
+  /** Null when the code matches no invite. */
+  preview: { inviterName: string; householdFull: boolean } | null
+  signedIn: boolean
+}) {
   const router = useRouter()
-  const { data: session, status, update } = useSession()
-  const [{ data, fetching, error }] = useQuery({
-    query: HouseholdInvitePreviewDocument,
-    variables: { code },
-  })
-  const [, acceptInvite] = useMutation(AcceptHouseholdInviteDocument)
+  const { update } = useSession()
   const [joining, setJoining] = useState(false)
   const [joinError, setJoinError] = useState<string | null>(null)
 
-  if (fetching || status === 'loading') {
-    return (
-      <Frame>
-        <CircularProgress />
-      </Frame>
-    )
-  }
-
-  if (error || !data) {
+  if (!preview) {
     return (
       <Frame>
         <Typography variant="body2" sx={{ color: 'text.secondary' }}>
@@ -60,9 +53,10 @@ export function JoinCard({ code }: { code: string }) {
     )
   }
 
-  const { inviterName, householdFull } = data.householdInvitePreview
+  const { inviterName, householdFull } = preview
 
-  if (householdFull) {
+  // Joining fills the household and refreshes this page before the redirect lands.
+  if (householdFull && !joining) {
     return (
       <Frame>
         <Typography variant="body2" sx={{ color: 'text.secondary' }}>
@@ -81,9 +75,9 @@ export function JoinCard({ code }: { code: string }) {
   async function handleJoin() {
     setJoining(true)
     setJoinError(null)
-    const result = await acceptInvite({ code })
+    const result = await joinHousehold({ code })
     if (result.error) {
-      setJoinError(result.error.graphQLErrors[0]?.message ?? result.error.message)
+      setJoinError(result.error)
       setJoining(false)
       return
     }
@@ -108,7 +102,7 @@ export function JoinCard({ code }: { code: string }) {
         </Alert>
       )}
 
-      {session?.userId ? (
+      {signedIn ? (
         <Button variant="contained" size="large" fullWidth onClick={handleJoin} disabled={joining}>
           Join {inviterName}
         </Button>

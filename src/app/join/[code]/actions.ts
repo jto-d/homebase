@@ -1,7 +1,15 @@
 'use server'
 
 import { cookies } from 'next/headers'
+import { z } from 'zod'
 import { INVITE_COOKIE } from '@/auth'
+import { acceptInvite } from '@/lib/household'
+import { action } from '@/server/action'
+
+/** Join the inviter's household as an existing, signed-in user. */
+export const joinHousehold = action(z.object({ code: z.string() }), async ({ userId }, { code }) => {
+  await acceptInvite({ code, userId })
+})
 
 /**
  * Park the invite code in a cookie before handing off to Google, so the `jwt`

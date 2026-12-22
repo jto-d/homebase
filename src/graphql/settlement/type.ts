@@ -1,13 +1,13 @@
 import { builder } from '../builder'
 
-const SettlementType = builder.prismaObject('Settlement', {
+export const SettlementType = builder.simpleObject('Settlement', {
   fields: (t) => ({
-    id: t.exposeID('id'),
-    fromUserId: t.exposeString('fromUserId'),
-    toUserId: t.exposeString('toUserId'),
-    amount: t.float({ resolve: (s) => s.amount.toNumber() }),
-    date: t.string({ resolve: (s) => s.date.toISOString() }),
-    note: t.exposeString('note', { nullable: true }),
+    id: t.id(),
+    fromUserId: t.string(),
+    toUserId: t.string(),
+    amount: t.float(),
+    date: t.string(),
+    note: t.string({ nullable: true }),
   }),
 })
 

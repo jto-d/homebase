@@ -1,12 +1,14 @@
 /**
- * Plaid transaction sync, shared by the v1 GraphQL mutation and v2's sync-on-load.
- * Takes `householdId` and does no auth of its own — callers gate first.
+ * Linking banks through Plaid and syncing their transactions.
+ *
+ * Functions taking `householdId` do no auth of their own — see src/server/budget.ts.
  */
-import { type Transaction as PlaidTransaction, type AccountBase } from 'plaid'
+import { CountryCode, Products, type Transaction as PlaidTransaction, type AccountBase } from 'plaid'
 import { prisma } from '@/lib/prisma'
 import { UserFacingError } from '@/lib/errors'
 import { plaidClient, plaid, upsertPlaidAccounts } from '@/lib/plaid'
 import { parseDateOnly, monthRange } from '@/lib/budget'
+import { assertMember } from './household'
 
 /**
  * Pull new/changed/removed transactions for every linked bank via Plaid's
@@ -130,4 +132,61 @@ export async function syncPlaidTransactions(
   }
 
   return { imported, updated, removed }
+}
+
+/** Start Plaid Link. `investments` links for balances/holdings (brokerage) rather than transactions. */
+export async function createPlaidLinkToken(
+  userId: string,
+  { investments }: { investments?: boolean | null }
+): Promise<string> {
+  // Only set for OAuth-required banks (Chase, Capital One, ...) — Plaid rejects
+  // any redirect_uri that isn't https and pre-registered in its Dashboard, so
+  // this is left unset in local dev.
+  const redirectUri = process.env.PLAID_REDIRECT_URI
+  const res = await plaid(() =>
+    plaidClient.linkTokenCreate({
+      user: { client_user_id: userId },
+      client_name: 'Homebase',
+      products: investments ? [Products.Investments] : [Products.Transactions],
+      country_codes: [CountryCode.Us],
+      language: 'en',
+      ...(redirectUri ? { redirect_uri: redirectUri } : {}),
+    })
+  )
+  return res.data.link_token
+}
+
+/** Returns only the id: the row holds the bank's access token, which must never reach a client. */
+export async function linkPlaidItem(
+  householdId: string,
+  { publicToken, institutionName, ownerId, investmentsOnly }: {
+    publicToken: string
+    institutionName: string
+    ownerId?: string | null
+    investmentsOnly?: boolean | null
+  }
+): Promise<{ id: string }> {
+  if (ownerId) await assertMember(householdId, ownerId)
+
+  const exchange = await plaid(() => plaidClient.itemPublicTokenExchange({ public_token: publicToken }))
+
+  return prisma.plaidItem.create({
+    data: {
+      householdId,
+      itemId: exchange.data.item_id,
+      accessToken: exchange.data.access_token,
+      institutionName,
+      ownerId: ownerId ?? null,
+      investmentsOnly: investmentsOnly ?? false,
+    },
+    select: { id: true },
+  })
+}
+
+/** Imported transactions stay — unlinking removes the connection, not its history. */
+export async function unlinkPlaidItem(householdId: string, { id }: { id: string }): Promise<void> {
+  const item = await prisma.plaidItem.findFirst({ where: { id, householdId } })
+  if (!item) throw new UserFacingError('Bank connection not found')
+  await plaid(() => plaidClient.itemRemove({ access_token: item.accessToken }))
+  await prisma.plaidItem.delete({ where: { id } })
 }
