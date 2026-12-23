@@ -26,10 +26,6 @@ interface LinkBankDialogProps {
   onLinked: (input: { publicToken: string; institutionName: string; ownerId: string | null }) => Promise<boolean>
 }
 
-/**
- * Owner picker, then Plaid's hosted Link flow. One connection = one owner —
- * see the "per bank connection" attribution decision in the Plaid plan.
- */
 export function LinkBankDialog({
   open,
   onClose,
@@ -48,8 +44,6 @@ export function LinkBankDialog({
   const { open: openLink, ready } = usePlaidLink({
     token: linkToken ?? '',
     onSuccess: async (publicToken, metadata) => {
-      // Typed nullable by the SDK, but Plaid always sends one alongside a real
-      // onSuccess call — there's nothing useful to do without it.
       if (!publicToken) return
       const ok = await onLinked({
         publicToken,
@@ -62,7 +56,6 @@ export function LinkBankDialog({
     onExit: () => setLinkToken(null),
   })
 
-  // Plaid Link isn't ready to `open()` the instant a token lands — fire once it is.
   useEffect(() => {
     if (linkToken && ready) openLink()
   }, [linkToken, ready, openLink])

@@ -21,10 +21,6 @@ interface AddTransactionDialogProps {
   onSubmit: (input: { merchant: string; date: string; amount: number; ownerId: string | null }) => Promise<boolean>
 }
 
-/**
- * Merchant / date / amount / payer only — no category or split here. Every new
- * transaction lands unfiled in the inbox; filing happens from the row.
- */
 export function AddTransactionDialog({ open, onClose, members, meId, onSubmit }: AddTransactionDialogProps) {
   const [merchant, setMerchant] = useState('')
   const [date, setDate] = useState(() => new Date().toISOString().slice(0, 10))

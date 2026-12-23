@@ -6,7 +6,6 @@ import { motion, radius, shadow, space } from '@/lib/tokens'
 export interface SegmentedOption {
   value: string
   label: string
-  /** Rendered before the label — a `MemberAvatar`, an icon, anything. */
   icon?: React.ReactNode
 }
 
@@ -17,7 +16,6 @@ interface SegmentedProps {
   size?: 'sm' | 'md'
 }
 
-/** Pill toggle. One option is always selected; there is no empty state. */
 export function Segmented({ value, onChange, options, size = 'md' }: SegmentedProps) {
   const innerH = (size === 'sm' ? 32 : 36) - 8
 

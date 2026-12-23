@@ -9,7 +9,6 @@ import { radius } from '@/lib/tokens'
 
 export const SIDEBAR_WIDTH = 200
 
-/** Only routes that exist. A feature brief adds its own line when it lands. */
 const NAV_ITEMS = [
   { href: '/budget', label: 'Budget' },
   { href: '/briefing', label: 'Briefing' },
@@ -19,7 +18,6 @@ const NAV_ITEMS = [
   { href: '/settings', label: 'Settings' },
 ]
 
-/** `/` only matches exactly; everything else also matches its subroutes. */
 function isActive(pathname: string, href: string): boolean {
   return href === '/' ? pathname === '/' : pathname === href || pathname.startsWith(href + '/')
 }

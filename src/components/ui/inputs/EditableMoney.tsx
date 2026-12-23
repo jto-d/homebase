@@ -10,21 +10,13 @@ import { roundCents } from '@/lib/budget'
 interface EditableMoneyProps {
   value: number
   onChange: (v: number) => void
-  /** Render `0` as an em dash instead of `$0`. */
   muted?: boolean
-  /** Exact cents (`$12.34`) instead of the budget ledger's whole dollars. */
   precise?: boolean
   color?: string
   size?: number
   weight?: number
 }
 
-/**
- * Inline click-to-edit dollar field. Commits on blur/Enter, cancels on Escape.
- *
- * Clamps at zero, but that is a convenience, not the rule — src/server/ rejects
- * negatives too, because the API is not the UI.
- */
 export function EditableMoney({ value, onChange, muted, precise, color, size = 14, weight = 500 }: EditableMoneyProps) {
   const [editing, setEditing] = useState(false)
   const [draft, setDraft] = useState('')

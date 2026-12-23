@@ -31,11 +31,9 @@ export interface FlexProps extends BoxProps {
   gap?: number | string
   wrap?: boolean
   inline?: boolean
-  /** Apply `minWidth: 0` so children can truncate inside a flex parent. */
   min0?: boolean
 }
 
-/** Thin flexbox wrapper. Maps shorthand props to flex CSS so call sites stop hand-rolling `display: flex`. */
 export function Flex({
   direction = 'row',
   align,
@@ -66,17 +64,10 @@ export function Flex({
   )
 }
 
-/** Horizontal flex row, vertically centered by default. */
 export function Row({ align = 'center', ...rest }: FlexProps) {
   return <Flex direction="row" align={align} {...rest} />
 }
 
-/**
- * Vertical flex column.
- *
- * Note the name collides with MUI's `Stack`. Pick one per file — the budget
- * ledger uses this one throughout; the older pages use MUI's.
- */
 export function Stack(props: FlexProps) {
   return <Flex direction="column" {...props} />
 }

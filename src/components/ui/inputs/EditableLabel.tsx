@@ -12,7 +12,6 @@ interface EditableLabelProps {
   weight?: number
 }
 
-/** Inline click-to-edit text field. Commits on blur/Enter, cancels on Escape. */
 export function EditableLabel({ value, onChange, size = 14, weight = 500 }: EditableLabelProps) {
   const [editing, setEditing] = useState(false)
   const [draft, setDraft] = useState('')
@@ -20,7 +19,6 @@ export function EditableLabel({ value, onChange, size = 14, weight = 500 }: Edit
   const commit = useCallback(() => {
     const trimmed = draft.trim()
     setEditing(false)
-    // A blank rename is a slip, not an intent to clear — drop it silently.
     if (trimmed && trimmed !== value) onChange(trimmed)
   }, [draft, value, onChange])
 

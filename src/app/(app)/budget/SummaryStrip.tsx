@@ -13,11 +13,10 @@ const LEGEND = [
   { c: 'chart.remaining', label: 'Left to spend' },
 ]
 
-/** The runway view: one hero number (what's left), spend pace against the days remaining. */
 export function SummaryStrip({ totals, sel }: { totals: BudgetTotals; sel: MonthSel }) {
   const { budgeted, spent, spendingRemaining, surplus } = totals
   const { leftToSpend, daysLeft, perDay, overspent } = budgetPace(totals, sel)
-  const unbudgeted = surplus // income minus budget — same number, different frame here
+  const unbudgeted = surplus
 
   const spentFrac = budgeted > 0 ? spent / budgeted : 0
   const leftFrac = budgeted > 0 ? Math.max(0, 1 - spentFrac) : 0

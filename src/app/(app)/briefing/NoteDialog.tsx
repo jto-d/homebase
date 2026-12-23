@@ -7,7 +7,6 @@ import { AppDialog, Stack } from '@/components/ui'
 import { space } from '@/lib/tokens'
 import { plural, type Charge } from './digest'
 
-/** Homebase has no LLM, so this saves a note for the agent to read on its next run. */
 export function NoteDialog({
   charges,
   onClose,

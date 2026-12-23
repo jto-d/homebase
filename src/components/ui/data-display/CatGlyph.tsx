@@ -36,11 +36,6 @@ import CategoryIcon from '@mui/icons-material/CategoryOutlined'
 import PercentIcon from '@mui/icons-material/PercentOutlined'
 import { radius } from '@/lib/tokens'
 
-/**
- * Icon slugs a budget node can carry. Stored as a string on `BudgetNode.icon`
- * so the DB never holds a component reference; anything unrecognised falls back
- * to a banknote rather than rendering an empty square.
- */
 const ICON_MAP: Record<string, React.ElementType> = {
   home: HomeIcon,
   bolt: BoltIcon,
@@ -97,7 +92,6 @@ interface CatGlyphProps {
   sx?: LayoutSx
 }
 
-/** The rounded-square icon tile that fronts every category, group and panel. */
 export function CatGlyph({ icon, size = 32, tone = 'neutral', sx }: CatGlyphProps) {
   const Icon = ICON_MAP[icon] ?? BanknoteIcon
 

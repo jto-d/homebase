@@ -4,18 +4,13 @@ import type { LayoutSx } from '@/lib/sx'
 import { motion } from '@/lib/tokens'
 
 interface ListRowProps extends Omit<FlexProps, 'sx'> {
-  /** Drop the bottom border (use on the final row of a list). */
   last?: boolean
-  /** Set false to never draw a bottom border. Defaults true. */
   divider?: boolean
-  /** Add a subtle hover background. */
   hover?: boolean
-  /** Nest the row one level under its parent. */
   indent?: boolean
   sx?: LayoutSx
 }
 
-/** A padded list item with a managed bottom divider. Defaults to a vertically-centered row. */
 export function ListRow({
   last = false,
   divider = true,

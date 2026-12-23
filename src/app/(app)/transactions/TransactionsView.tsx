@@ -41,7 +41,6 @@ import {
 
 type Tab = 'all' | 'unfiled' | 'filed'
 
-/** Group de-duplicated budget paths by their first segment, for the category menu. */
 function groupPaths(paths: readonly string[]): CategoryGroup[] {
   const byGroup = new Map<string, string[]>()
   for (const path of paths) {
@@ -52,7 +51,6 @@ function groupPaths(paths: readonly string[]): CategoryGroup[] {
   return Array.from(byGroup, ([group, paths]) => ({ group, paths }))
 }
 
-/** Stable, so memos keyed on it hold between edits. */
 const NONE: Record<string, number> = {}
 
 export function TransactionsView({ month, data }: { month: MonthSel; data: TransactionsMonth }) {
@@ -69,7 +67,6 @@ export function TransactionsView({ month, data }: { month: MonthSel; data: Trans
   const [splitFor, setSplitFor] = useState<Transaction | null>(null)
   const [closed, setClosed] = useState<Record<string, boolean>>({ Filed: true })
   const [, startTransition] = useTransition()
-  /** Amounts typed but not yet saved. React drops them once the saved ones are on screen. */
   const [amountOverrides, overrideAmount] = useOptimistic(NONE, (prev, edit: Record<string, number>) => ({
     ...prev,
     ...edit,
@@ -78,14 +75,12 @@ export function TransactionsView({ month, data }: { month: MonthSel; data: Trans
   const pathById = useMemo(() => new Map(leaves.map((l) => [l.id, l.path])), [leaves])
   const ownerById = useMemo(() => new Map(leaves.map((l) => [l.id, l.ownerId])), [leaves])
 
-  /** Whoever didn't pay — always "me and Christina", never the payer twice. */
   function counterpartyFor(txn: Transaction): typeof partner {
     if (!partner) return null
     const payerId = txn.ownerId ?? me.id
     return payerId === me.id ? partner : me
   }
 
-  /** Sum of a transaction's splits that landed on the non-payer's tree. */
   function counterpartyAmount(txn: Transaction): number | null {
     if (txn.shared !== true) return null
     const payerId = txn.ownerId ?? me.id
@@ -107,7 +102,6 @@ export function TransactionsView({ month, data }: { month: MonthSel; data: Trans
   const total = transactions.length
   const filedPct = total === 0 ? 1 : filed.length / total
 
-  /** Send a write and show its message if it fails. */
   async function send<T>(sent: Promise<ActionResult<T>>): Promise<ActionResult<T>> {
     const result = await attempt(sent)
     setError(result.error ?? null)

@@ -1,7 +1,6 @@
 import Box from '@mui/material/Box'
 import { Eyebrow, Row } from '@/components/ui'
 
-/** Shared by the header, every row and the totals footer, so the columns line up. */
 export const COL_W = 102
 
 export function ColHeader() {

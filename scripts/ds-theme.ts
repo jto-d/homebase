@@ -1,4 +1,3 @@
-/** Writes src/lib/tokens.ts from the front matter of DESIGN.md. Run with `pnpm ds:theme`. */
 import { readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { parse } from 'yaml'
@@ -10,7 +9,6 @@ interface Tree {
   [key: string]: string | number | Tree
 }
 
-/** The front matter of DESIGN.md, with every `{path.to.token}` replaced by its value. */
 export function readDesign() {
   const source = readFileSync(join(ROOT, 'DESIGN.md'), 'utf8')
   const frontMatter = source.match(/^---\n([\s\S]*?)\n---\n/)?.[1]
@@ -44,7 +42,6 @@ export function readDesign() {
   }
 }
 
-/** The exact contents tokens.ts should have. */
 export function generateTokens(): string {
   const design = readDesign()
   const { primitive, ...roles } = design.colors
@@ -60,18 +57,17 @@ export function generateTokens(): string {
     return [old, design.typography[name]]
   })
 
-  const out: [name: string, doc: string, value: unknown][] = [
-    ['palette', "Color roles, as MUI palette paths. `grey` is only here for MUI's own components.", { ...roles, grey: primitive.zinc }],
-    ['typography', 'Type styles, as Typography variants.', design.typography],
-    ['typographyAliases', '@deprecated Old variant names, rendering as the style that replaced them.', Object.fromEntries(aliases)],
-    ['radius', 'Strings, because `sx` multiplies a bare borderRadius number.', design.rounded],
-    ['space', 'Spacing with a name. Everything else is a plain MUI spacing number.', named(design.spacing)],
-    ['shadow', '', design.shadows],
-    ['motion', 'Duration and easing, to follow a property name in `transition`.', mapValues(design.motion, (m) => `${m.duration} ${m.timingFunction}`)],
-    ['icon', 'Icon `fontSize`, in px.', mapValues(design.icons, parseFloat)],
+  const out: [name: string, value: unknown][] = [
+    ['palette', { ...roles, grey: primitive.zinc }],
+    ['typography', design.typography],
+    ['typographyAliases', Object.fromEntries(aliases)],
+    ['radius', design.rounded],
+    ['space', named(design.spacing)],
+    ['shadow', design.shadows],
+    ['motion', mapValues(design.motion, (m) => `${m.duration} ${m.timingFunction}`)],
+    ['icon', mapValues(design.icons, parseFloat)],
     [
       'brand',
-      '@deprecated Raw scales, for code that predates the roles. Use a role instead.',
       {
         ...primitive,
         accentSoft: (roles.primary as Tree).light,
@@ -80,13 +76,7 @@ export function generateTokens(): string {
     ],
   ]
 
-  return [
-    '// Generated from DESIGN.md by scripts/ds-theme.ts. Do not edit: change DESIGN.md and run `pnpm ds:theme`.',
-    ...out.map(
-      ([name, doc, value]) => `${doc && `/** ${doc} */\n`}export const ${name} = ${JSON.stringify(value, null, 2)} as const`
-    ),
-    '',
-  ].join('\n\n').trimEnd() + '\n'
+  return out.map(([name, value]) => `export const ${name} = ${JSON.stringify(value, null, 2)} as const\n`).join('\n')
 }
 
 function named(spacing: Record<string, string>) {

@@ -6,7 +6,6 @@ import type { BudgetTotals } from '@/lib/budget'
 import { fmtDollars, fmtSigned } from '@/lib/format'
 import { tabularNums } from '@/lib/sx'
 
-/** Read-only breakdown of the month's budget total — editing happens in the ledger below. */
 export function BudgetedPanel({ totals }: { totals: BudgetTotals }) {
   const { income, budgeted, savings, surplus } = totals
   const spending = budgeted - savings

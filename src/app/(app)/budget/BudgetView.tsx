@@ -32,7 +32,6 @@ import { IncomePanel } from './IncomePanel'
 import { SummaryStrip } from './SummaryStrip'
 import * as actions from './actions'
 
-/** Stable, so the memos below hold between edits. */
 const NONE: Record<string, number> = {}
 
 export function BudgetView({
@@ -53,15 +52,6 @@ export function BudgetView({
   const [error, setError] = useState<string | null>(null)
 
   const [, startTransition] = useTransition()
-  /**
-   * Amounts typed but not yet saved.
-   *
-   * `EditableMoney` renders from its `value` prop, so without this the figure
-   * snaps back to the old one for the length of a round trip. Applied before the
-   * tree is built, so an edited line item rolls up into its parent and into the
-   * summary strip with no extra bookkeeping. React drops them once every edit in
-   * flight has landed, or failed.
-   */
   const [overrides, override] = useOptimistic(NONE, (prev, edit: { key: string; value: number }) => ({
     ...prev,
     [edit.key]: edit.value,
@@ -85,7 +75,6 @@ export function BudgetView({
   const roots = useMemo(() => buildBudgetTree(nodes), [nodes])
   const totals = useMemo(() => budgetTotals(roots, income), [roots, income])
 
-  /** Show the typed value, send the write, and surface any message. */
   function run(fire: () => Promise<ActionResult<unknown>>, optimistic?: { key: string; value: number }) {
     startTransition(async () => {
       if (optimistic) override(optimistic)
@@ -97,8 +86,6 @@ export function BudgetView({
   const handlers: LedgerHandlers = {
     onAddGroup: () => run(() => actions.addNode({ ownerId, parentId: null, ...NEW_GROUP })),
     onAddChild: (parentId) => {
-      // Depth decides the label: a child of a group is a category, a child of a
-      // category is a line item.
       const isGroup = nodes.find((n) => n.id === parentId)?.parentId == null
       setCollapsed((prev) => ({ ...prev, [parentId]: false }))
       return run(() => actions.addNode({ ownerId, parentId, ...(isGroup ? NEW_CATEGORY : NEW_LINE_ITEM) }))
@@ -114,7 +101,6 @@ export function BudgetView({
     onToggle: (id) => setCollapsed((prev) => ({ ...prev, [id]: !prev[id] })),
   }
 
-  // The household caps at two, so "the other person" is whoever isn't on screen.
   const viewed = members.find((m) => m.id === ownerId)
   const other = members.find((m) => m.id !== ownerId)
   const waiting = data.uncategorized.count + data.splitUndecided.count
@@ -278,7 +264,6 @@ export function BudgetView({
               size="small"
               onClick={() => {
                 setConfirmCopy(null)
-                // Every node id in the tree is about to change.
                 setCollapsed({})
                 run(() => actions.copyBudgetFrom({ fromOwnerId: other.id, toOwnerId: ownerId, ...month }))
               }}

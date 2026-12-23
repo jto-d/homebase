@@ -3,7 +3,6 @@
 import Typography from '@mui/material/Typography'
 import type { LayoutSx } from '@/lib/sx'
 
-/** Small uppercase section label. */
 export function Eyebrow({
   children,
   color = 'text.tertiary',

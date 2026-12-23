@@ -25,16 +25,11 @@ import { BriefingQuestion } from './BriefingQuestion'
 import { partnerShare, plural, sortDigest, total, type Charge, type Edit } from './digest'
 import { NoteDialog } from './NoteDialog'
 
-/** What a group or question can do with its charges. */
 export interface Desk {
   solo: boolean
-  /** Whoever did not pay: "you" or a first name. */
   other: (charge: Charge) => string
-  /** The categories this charge's payer can file into. */
   paths: (charge: Charge) => string[]
-  /** Whether the other person has this category too, so it can take their share. */
   canSplit: (charge: Charge, category: string | null) => boolean
-  /** Files the charges with the category and split they carry. */
   approve: (charges: Charge[]) => void
   edit: (charges: Charge[], edit: Edit) => void
   customSplit: (charges: Charge[], onPick: (percent: number) => void) => void
@@ -43,7 +38,6 @@ export interface Desk {
   remove: (charge: Charge) => void
 }
 
-/** "today at 8:04 AM", in the browser's time zone. */
 function whenRan(iso: string): string {
   const ran = new Date(iso)
   const time = ran.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })
@@ -51,7 +45,6 @@ function whenRan(iso: string): string {
   return `${isToday ? 'today' : ran.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })} at ${time}`
 }
 
-/** One error at a time: a new one replaces the last, and the next save that works clears it. */
 const ERROR_TOAST = 'briefing-error'
 const showError = (message: string) => toast.error(message, { id: ERROR_TOAST, duration: Infinity, closeButton: true })
 
@@ -63,14 +56,12 @@ export function BriefingView({ data }: { data: Digest }) {
   const [noteFor, setNoteFor] = useState<Charge[] | null>(null)
   const [splitFor, setSplitFor] = useState<{ charges: Charge[]; onPick: (percent: number) => void } | null>(null)
   const [, startTransition] = useTransition()
-  /** Charges just approved or deleted, hidden until the server's list catches up. */
   const [gone, hide] = useOptimistic<string[], string[]>([], (prev, ids) => [...prev, ...ids])
   const [amounts, showAmount] = useOptimistic<Record<string, number>, Record<string, number>>({}, (prev, edit) => ({
     ...prev,
     ...edit,
   }))
   const headline = useRef<HTMLHeadingElement>(null)
-  // The server doesn't know the reader's time zone, so this fills in after hydration.
   const ranAt = useSyncExternalStore(
     () => () => {},
     () => data.agentRanAt && whenRan(data.agentRanAt),
@@ -107,7 +98,6 @@ export function BriefingView({ data }: { data: Digest }) {
         partnerAmount: partnerShare(c),
       }))
       const saved = new Map(charges.map((c) => [c.id, c.saved]))
-      // The clicked button is about to go away, so move focus to the next one down, without scrolling.
       const here = document.activeElement?.closest('article')
       const places = [here, here?.nextElementSibling as HTMLElement | null | undefined, headline.current]
       requestAnimationFrame(() => places.find((el) => el?.isConnected)?.focus({ preventScroll: true }))
@@ -153,10 +143,8 @@ export function BriefingView({ data }: { data: Digest }) {
     })
   }
 
-  /** What approving `ready` does to each person's budget, and to who owes whom. */
   const adds = (id: string) => 
     sumMoney(ready, (c) => (payerOf(c).id === id ? roundCents(c.amount - partnerShare(c)) : partnerShare(c)))
-  // A joint charge has no payer to pay back, so it never reaches the Split balance.
   const owedToMe = sumMoney(
     ready.filter((c) => c.ownerId),
     (c) => (c.ownerId === me.id ? partnerShare(c) : -partnerShare(c))

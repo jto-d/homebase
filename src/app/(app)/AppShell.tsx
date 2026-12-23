@@ -13,14 +13,7 @@ import { Sidebar } from './Sidebar'
 
 const noChanges = () => () => {}
 
-/**
- * Persistent app chrome. Stays mounted across route changes, so every page shares
- * the household through context.
- */
 export function AppShell({ data, children }: { data: HouseholdData; children: React.ReactNode }) {
-  // ponytail: pages render in the browser only, because they read the clock
-  // ("11 days to go") and the server's may be on another day, which breaks
-  // hydration. Pass the viewer's date down if first paint ever needs to be faster.
   const inBrowser = useSyncExternalStore(noChanges, () => true, () => false)
 
   if (!inBrowser) {
@@ -70,7 +63,6 @@ export function AppShell({ data, children }: { data: HouseholdData; children: Re
           >
             Homebase
           </Typography>
-          {/* Navigation lives in the sidebar; the bar keeps identity only. */}
           <MemberAvatar member={me} size={28} />
         </Stack>
         <Stack direction="row" sx={{ flex: 1 }}>

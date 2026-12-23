@@ -181,6 +181,55 @@ partner the second, so every household looks the same. `MemberAvatar`
 attribution and split rows should all render identity through it rather than reinventing a
 badge.
 
+## Rules the code can't show
+
+**Dates and money**
+
+- `Transaction.date` is a `@db.Date`, so month ranges are built in UTC. Local getters put the first and
+  last day in the wrong month. The exception is "today" (`currentMonth()` and the spend pace), which is
+  local on purpose. Months are 1-based everywhere.
+- Pages render in the browser only (`AppShell`), because the server's clock may be on another day and
+  break hydration.
+- Sum and compare money in integer cents (`toCents`, `sumMoney`), never as floats.
+
+**Budgets and splits**
+
+- A budget never stores what was spent. Spend is always summed from `TransactionSplit`.
+- A transaction's splits sum to its full amount, or it has none (unfiled). `replaceSplits` replaces them
+  all at once and must run inside the caller's `$transaction`.
+- `shared: null` means the split is undecided, `false` means all on the payer. Undecided is not zero.
+- `buildBudgetTree` is the only roll-up. A parent's budget is the sum of its children, but its spent is its
+  own splits plus theirs, so charges filed before it had children still count.
+- File only into leaves outside a savings subtree. A savings row holds a typed transfer for that month.
+- `budgetMonth` seeds a default tree for someone who has none. A read that must not write checks first.
+- When deleting budget nodes, delete splits by transaction, not by node: removing one person's half leaves
+  the rest summing to less than the charge.
+- Order transactions with `id` last. A bank sync gives a whole batch the same `createdAt`, and ties reorder
+  after an update.
+
+**Plaid**
+
+- A positive amount is money out. Zero or less is a refund or deposit, and is skipped.
+- Pending charges are skipped: their amount and id change before they post.
+- Save a sync cursor only after its writes commit, or a failed sync loses charges.
+- A credit card's `current` is what is owed, so negate it. Its `available` is the remaining limit, not a balance.
+- `investmentsOnly` decides whether to fetch holdings, since Plaid mislabels some brokerage accounts. That
+  call may fail for an account with none, which is fine.
+- Leave the redirect URI unset locally. Plaid rejects any that isn't https and registered.
+
+**Auth**
+
+- The `homebase.invite` cookie must stay `sameSite: 'lax'`; `'strict'` drops it on the way back from Google.
+- Move a user off their household before deleting it. The delete cascades to its members.
+- In `action()`, `requireHousehold()` stays outside the `try`: `redirect()` works by throwing.
+
+**Known shortcuts**
+
+- Two simultaneous first loads can seed a budget twice.
+- Rent is found by its label, not a flag.
+- A joint charge files to whoever clicked.
+- A synced charge that later goes pending or drops to zero is left as it was, not removed.
+
 ## Cards and Points — removed, data kept
 
 Both features were deleted; their code is in git history before the commit "Remove Cards and Points".

@@ -15,24 +15,16 @@ export interface MonthSel {
   month: number
 }
 
-/** The month containing today, 1-based. The default selection for every page. */
 export function currentMonth(): MonthSel {
   const now = new Date()
   return { year: now.getFullYear(), month: now.getMonth() + 1 }
 }
 
-/** Step by whole months without landing on the 31st of a 30-day month. */
 export function step({ year, month }: MonthSel, delta: number): MonthSel {
   const next = monthOrdinal({ year, month }) + delta
   return { year: Math.floor(next / 12), month: (next % 12) + 1 }
 }
 
-/**
- * `◀ October 2026 ▶`.
- *
- * `max` defaults to a year out: a budget you can page forward into forever is a
- * budget with no edge, and every month past the next twelve is speculation.
- */
 export function MonthStepper({
   value,
   onChange,
