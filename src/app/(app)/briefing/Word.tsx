@@ -89,13 +89,13 @@ export function CategoryWord({
 export function SplitWord({
   value,
   other,
-  canSplit,
+  noSplit,
   onChange,
   onCustom,
 }: {
   value: number
   other: string
-  canSplit: boolean
+  noSplit?: string | null
   onChange: (percent: number) => void
   onCustom: () => void
 }) {
@@ -106,7 +106,7 @@ export function SplitWord({
           <MenuItem
             key={percent}
             selected={percent === value}
-            disabled={percent > 0 && !canSplit}
+            disabled={percent > 0 && !!noSplit}
             onClick={() => {
               onChange(percent)
               close()
@@ -117,7 +117,7 @@ export function SplitWord({
         )),
         <MenuItem
           key="custom"
-          disabled={!canSplit}
+          disabled={!!noSplit}
           onClick={() => {
             onCustom()
             close()
@@ -125,6 +125,11 @@ export function SplitWord({
         >
           another share…
         </MenuItem>,
+        noSplit && (
+          <Typography key="why" component="li" variant="label" sx={{ px: 2, py: 0.75, maxWidth: 240, color: 'text.secondary' }}>
+            {noSplit}
+          </Typography>
+        ),
       ]}
     </Word>
   )
