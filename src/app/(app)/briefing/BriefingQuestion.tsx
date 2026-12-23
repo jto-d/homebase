@@ -33,7 +33,7 @@ function Answers({ charges, desk }: { charges: Charge[]; desk: Desk }) {
               key={`${o.category} ${o.partnerPercent}`}
               variant="outlined"
               size="small"
-              onClick={() => file(o.category, o.partnerPercent)}
+              onClick={(e) => e.detail < 2 && file(o.category, o.partnerPercent)}
             >
               {leafName(o.category)}
               {desk.solo ? '' : `, ${splitWords(o.partnerPercent, other)}`}
@@ -43,12 +43,12 @@ function Answers({ charges, desk }: { charges: Charge[]; desk: Desk }) {
       )}
       <Row gap={1} wrap sx={{ typography: 'body' }}>
         <CategoryWord value={category} paths={desk.paths(first)} onChange={setPicked} />
-        <Button variant="outlined" size="small" disabled={!category} onClick={() => file(category!, 0)}>
+        <Button variant="outlined" size="small" disabled={!category} onClick={(e) => e.detail < 2 && file(category!, 0)}>
           {desk.solo ? 'File' : capital(splitWords(0, other))}
         </Button>
         {!desk.solo && (
           <>
-            <Button variant="outlined" size="small" disabled={!canSplit} onClick={() => file(category!, 50)}>
+            <Button variant="outlined" size="small" disabled={!canSplit} onClick={(e) => e.detail < 2 && file(category!, 50)}>
               {capital(splitWords(50, other))}
             </Button>
             <Button
