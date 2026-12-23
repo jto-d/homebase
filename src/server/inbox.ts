@@ -118,8 +118,15 @@ async function charges(viewer: Viewer, where: Prisma.TransactionWhereInput, limi
 }
 
 /** Sync the banks, then list what still needs filing. A failed sync doesn't hide the inbox. */
-export async function inbox(viewer: Viewer, { limit }: { limit: number }) {
+export async function inbox(
+  viewer: Viewer,
+  { needs, person, limit }: { needs?: 'category' | 'split'; person?: string; limit: number }
+) {
   const { householdId } = viewer
+  const where: Prisma.TransactionWhereInput[] = [{ NOT: await filedWhere(householdId) }]
+  if (needs) where.push({ splits: needs === 'category' ? { none: {} } : { some: {} } })
+  if (person) where.push({ ownerId: (await findPerson(householdId, person)).id })
+
   let syncError: string | null = null
   try {
     await syncPlaidTransactions(householdId)
@@ -128,7 +135,7 @@ export async function inbox(viewer: Viewer, { limit }: { limit: number }) {
   }
 
   const [found, leaves, members] = await Promise.all([
-    charges(viewer, { NOT: await filedWhere(householdId) }, limit),
+    charges(viewer, { AND: where }, limit),
     fileableLeaves(householdId),
     membersOf(householdId),
   ])
