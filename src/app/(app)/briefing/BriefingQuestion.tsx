@@ -19,7 +19,8 @@ function Answers({ charges, desk }: { charges: Charge[]; desk: Desk }) {
   const [picked, setPicked] = useState<string | null>(null)
   const category = picked ?? first.category
   const other = desk.other(first)
-  const canSplit = category != null && desk.canSplit(first, category)
+  const noSplit = desk.solo ? null : desk.noSplit(first, category)
+  const canSplit = category != null && !noSplit
   const file = (category: string, partnerPercent: number) =>
     desk.approve(charges.map((c) => ({ ...c, category, partnerPercent })))
   const options = first.options.filter((o) => o.category !== category || ![0, 50].includes(o.partnerPercent))
@@ -62,6 +63,11 @@ function Answers({ charges, desk }: { charges: Charge[]; desk: Desk }) {
           </>
         )}
       </Row>
+      {noSplit && (
+        <Typography variant="body" sx={{ color: 'text.secondary' }}>
+          {noSplit}
+        </Typography>
+      )}
     </Stack>
   )
 }

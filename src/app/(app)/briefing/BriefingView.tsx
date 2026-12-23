@@ -23,7 +23,7 @@ import { SplitShareDialog } from '../transactions/SplitShareDialog'
 import * as actions from './actions'
 import { BriefingGroup } from './BriefingGroup'
 import { BriefingQuestion } from './BriefingQuestion'
-import { partnerShare, sortDigest, total, type Charge, type Edit } from './digest'
+import { leafName, partnerShare, sortDigest, total, type Charge, type Edit } from './digest'
 import { NoteDialog } from './NoteDialog'
 
 interface CustomSplit {
@@ -36,7 +36,7 @@ export interface Desk {
   solo: boolean
   other: (charge: Charge) => string
   paths: (charge: Charge) => string[]
-  canSplit: (charge: Charge, category: string | null) => boolean
+  noSplit: (charge: Charge, category: string | null) => string | null
   approve: (charges: Charge[]) => void
   edit: (charges: Charge[], edit: Edit) => void
   customSplit: (split: CustomSplit) => void
@@ -90,7 +90,11 @@ export function BriefingView({ data }: { data: Digest }) {
     solo: partner == null,
     other: (c) => nameOf(otherOf(c).id),
     paths: (c) => data.leaves.filter((l) => l.ownerId === payerOf(c).id).map((l) => l.path),
-    canSplit: (c, category) => data.leaves.some((l) => l.ownerId === otherOf(c).id && l.path === category),
+    noSplit: (c, category) => {
+      const { id } = otherOf(c)
+      if (!category || data.leaves.some((l) => l.ownerId === id && l.path === category)) return null
+      return `${id === me.id ? 'You have' : `${nameOf(id)} has`} no ${leafName(category)} category, so this can’t be split.`
+    },
     approve: (charges) => {
       const items = charges.map((c) => ({
         id: c.id,
