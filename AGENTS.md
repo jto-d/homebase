@@ -17,6 +17,8 @@ This version has breaking changes — APIs, conventions, and file structure may 
 **Do NOT create feature branches or PRs.** Commit directly on `main` and push there — the
 user has confirmed this explicitly. No `git checkout -b`, no `gh pr create`.
 
+**Run `pnpm lint` before every commit**, and don't commit until it passes.
+
 ## What Homebase is
 
 A **two-person** personal finance app. Homebase is a ground-up rebuild of Anchor (the previous
