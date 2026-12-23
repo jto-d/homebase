@@ -184,7 +184,7 @@ export function BudgetView({
           <Typography variant="paragraph" sx={{ color: 'text.secondary' }}>
             {fmtMoney(data.uncategorized.total + data.splitUndecided.total)} in {waiting} charge{waiting === 1 ? '' : 's'}{' '}
             {waiting === 1 ? "isn't" : "aren't"} counted yet.{' '}
-            <MuiLink component={Link} href="/transactions">
+            <MuiLink component={Link} href={`/briefing?ownerId=${ownerId}`}>
               Review
             </MuiLink>
           </Typography>
