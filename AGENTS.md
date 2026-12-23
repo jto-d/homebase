@@ -85,6 +85,10 @@ behavior by running the app. `postinstall` runs `prisma generate`.
 **Run `pnpm lint` after editing code and fix what it reports.** It is Oxlint, not ESLint. Claude Code
 runs it by itself after every edit. `pnpm ds:validate` covers design system rules only.
 
+**No comments in TypeScript or JavaScript**, including `ponytail:` markers and JSDoc. `pnpm lint` fails on
+any, and on `oxlint-disable`: change the code, or change the rule in `.oxlintrc.json`. If a reason can't be
+shown in code, add it to "Rules the code can't show" below.
+
 ## File naming
 
 React component files are PascalCase, named after the component they export:
