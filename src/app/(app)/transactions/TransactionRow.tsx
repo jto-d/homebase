@@ -79,7 +79,7 @@ export function TransactionRow({
   const showKebab = edited || canCustomSplit
 
   return (
-    <ListRow last={last} hover sx={{ gap: 2 }}>
+    <ListRow last={last} gap={2}>
       <Stack sx={{ flex: 1, minWidth: 0 }}>
         <Typography variant="body2" noWrap sx={{ fontWeight: 600 }}>
           {txn.merchant}

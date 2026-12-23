@@ -2,6 +2,7 @@
 
 import Box from '@mui/material/Box'
 import { memberColorHex, memberInitial, memberLabel } from '@/lib/members'
+import { radius } from '@/lib/tokens'
 
 export interface Member {
   id: string
@@ -24,11 +25,11 @@ export function MemberAvatar({ member, size = 32 }: { member: Member; size?: num
         width: size,
         height: size,
         flex: 'none',
-        borderRadius: '999px',
+        borderRadius: radius.pill,
         display: 'grid',
         placeItems: 'center',
         bgcolor: memberColorHex(member.color),
-        color: '#fff',
+        color: 'primary.contrastText',
         fontSize: Math.round(size * 0.42),
         fontWeight: 600,
       }}

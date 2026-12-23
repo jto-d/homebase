@@ -5,7 +5,6 @@ import { ListRow, PanelHeader, Row, SurfaceCard } from '@/components/ui'
 import type { BudgetTotals } from '@/lib/budget'
 import { fmtDollars, fmtSigned } from '@/lib/format'
 import { tabularNums } from '@/lib/sx'
-import { brand } from '@/lib/theme'
 
 /** Read-only breakdown of the month's budget total — editing happens in the ledger below. */
 export function BudgetedPanel({ totals }: { totals: BudgetTotals }) {
@@ -24,13 +23,13 @@ export function BudgetedPanel({ totals }: { totals: BudgetTotals }) {
         <Typography variant="body" sx={{ flex: 1 }}>
           Savings
         </Typography>
-        <Typography sx={{ fontWeight: 600, ...tabularNums }}>{fmtDollars(savings)}</Typography>
+        <Typography variant="bodyStrong" sx={tabularNums}>{fmtDollars(savings)}</Typography>
       </ListRow>
       <ListRow last gap={1.25}>
         <Typography variant="body" sx={{ flex: 1 }}>
           Spending
         </Typography>
-        <Typography sx={{ fontWeight: 600, ...tabularNums }}>{fmtDollars(spending)}</Typography>
+        <Typography variant="bodyStrong" sx={tabularNums}>{fmtDollars(spending)}</Typography>
       </ListRow>
 
       <Row
@@ -41,14 +40,13 @@ export function BudgetedPanel({ totals }: { totals: BudgetTotals }) {
           py: 1.75,
           borderTop: '1px solid',
           borderColor: 'divider',
-          bgcolor: 'grey.50',
-          borderRadius: '0 0 14px 14px',
+          bgcolor: 'background.sunken',
         }}
       >
         <Typography variant="label" sx={{ fontWeight: 600, color: 'text.secondary' }}>
           Unbudgeted income
         </Typography>
-        <Typography sx={{ fontSize: 19, fontWeight: 700, letterSpacing: '-0.02em', color: surplus < 0 ? brand.red[600] : 'text.primary', ...tabularNums }}>
+        <Typography variant="title" sx={{ color: surplus < 0 ? 'error.main' : 'text.primary', ...tabularNums }}>
           {fmtSigned(surplus)}
         </Typography>
       </Row>

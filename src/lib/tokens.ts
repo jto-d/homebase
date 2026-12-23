@@ -199,7 +199,8 @@ export const radius = {
 
 /** Spacing with a name. Everything else is a plain MUI spacing number. */
 export const space = {
-  "dialogInset": "22px"
+  "dialogInset": "22px",
+  "trackInset": "3px"
 } as const
 
 export const shadow = {

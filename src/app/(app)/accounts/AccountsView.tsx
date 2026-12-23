@@ -116,7 +116,7 @@ export function AccountsView({ accounts: all, loadError }: { accounts: Account[]
   return (
     <Stack gap={3} sx={{ maxWidth: 820, mx: 'auto' }}>
       <Row justify="between" align="end">
-        <Stat hero label="Net worth" value={loadError ? '—' : fmtNet(total)} />
+        <Stat size="xl" label="Net worth" value={loadError ? '—' : fmtNet(total)} />
         <Row gap={1.5}>
           {partner && (
             <Segmented

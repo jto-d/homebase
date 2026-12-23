@@ -123,6 +123,7 @@ spacing:
   6: 48px
   8: 64px
   dialogInset: 22px
+  trackInset: 3px
 
 motion:
   fast: { duration: 180ms, timingFunction: ease }
@@ -231,6 +232,7 @@ Spacing is a multiple of 8px, written as the MUI number (`px: 2.5` is 20px). Row
 footers in a card share the same 20px side inset, so their edges line up.
 
 - **space.dialogInset**: Side padding inside a dialog.
+- **space.trackInset**: Between a control track and the thumb inside it.
 
 ## Elevation & Depth
 

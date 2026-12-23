@@ -17,6 +17,7 @@ import { budgetTotals, buildBudgetTree, monthOrdinal, type BudgetNodeData } from
 import { NEW_CATEGORY, NEW_GROUP, NEW_INCOME, NEW_LINE_ITEM } from '@/lib/budgetDefaults'
 import { monthLabel } from '@/lib/format'
 import { memberLabel } from '@/lib/members'
+import { icon, radius, space } from '@/lib/tokens'
 import type { ActionResult } from '@/server/action'
 import type { BudgetMonth } from '@/server/budget'
 import { useHousehold } from '../HouseholdContext'
@@ -125,9 +126,7 @@ export function BudgetView({
   return (
     <Stack gap={3} sx={{ maxWidth: 1180, mx: 'auto' }}>
       <Row justify="between" gap={1.5} wrap>
-        <Typography variant="h5" sx={{ fontSize: 21 }}>
-          Budget
-        </Typography>
+        <Typography variant="pageTitle">Budget</Typography>
         <Row gap={1.25} wrap>
           {members.length > 1 && <Segmented value={shown.ownerId} onChange={(id) => go({ ownerId: id })} options={personOptions} />}
           <MonthStepper value={shown} onChange={go} min={budgetStart} />
@@ -141,10 +140,10 @@ export function BudgetView({
               color: 'text.secondary',
               border: '1px solid',
               borderColor: 'divider',
-              borderRadius: '9px',
+              borderRadius: radius.control,
             }}
           >
-            <MoreHorizIcon sx={{ fontSize: 18 }} />
+            <MoreHorizIcon sx={{ fontSize: icon.lg }} />
           </IconButton>
           <Menu anchorEl={menuAnchor} open={menuAnchor != null} onClose={() => setMenuAnchor(null)}>
             <MenuItem
@@ -153,7 +152,6 @@ export function BudgetView({
                 setMenuAnchor(null)
                 setConfirmCopy('lastMonth')
               }}
-              sx={{ fontSize: 13.5 }}
             >
               Copy from last month
             </MenuItem>
@@ -163,7 +161,6 @@ export function BudgetView({
                   setMenuAnchor(null)
                   setConfirmCopy('partner')
                 }}
-                sx={{ fontSize: 13.5 }}
               >
                 Copy from {memberLabel(other)}
               </MenuItem>
@@ -221,13 +218,13 @@ export function BudgetView({
         subtitle={monthLabel(month.year, month.month)}
         width={400}
       >
-        <Box sx={{ px: '22px', pb: '4px' }}>
-          <Typography variant="body" sx={{ color: 'grey.500', lineHeight: 1.5 }}>
+        <Box sx={{ px: space.dialogInset, pb: 0.5 }}>
+          <Typography variant="paragraph" sx={{ color: 'text.secondary' }}>
             Last month&apos;s amounts replace this month&apos;s. Categories stay as they are. This
             cannot be undone.
           </Typography>
         </Box>
-        <Row justify="end" gap="10px" sx={{ p: '16px 22px 20px' }}>
+        <Row justify="end" gap={1.25} sx={{ px: space.dialogInset, pt: 2, pb: 2.5 }}>
           <Button variant="subtle" size="small" onClick={() => setConfirmCopy(null)}>
             Cancel
           </Button>
@@ -252,19 +249,20 @@ export function BudgetView({
           subtitle={monthLabel(month.year, month.month)}
           width={400}
         >
-          <Box sx={{ px: '22px', pb: '4px' }}>
-            <Typography variant="body" sx={{ color: 'grey.500', lineHeight: 1.5 }}>
+          <Box sx={{ px: space.dialogInset, pb: 0.5 }}>
+            <Typography variant="paragraph" sx={{ color: 'text.secondary' }}>
               Their categories and this month&apos;s amounts replace{' '}
               {ownerId === me.id ? 'yours' : `${memberLabel(viewed ?? me)}'s`}. Categories that only exist
               here are deleted, and any transactions filed under them become unfiled. This cannot be undone.
             </Typography>
           </Box>
-          <Row justify="end" gap="10px" sx={{ p: '16px 22px 20px' }}>
+          <Row justify="end" gap={1.25} sx={{ px: space.dialogInset, pt: 2, pb: 2.5 }}>
             <Button variant="subtle" size="small" onClick={() => setConfirmCopy(null)}>
               Cancel
             </Button>
             <Button
               variant="contained"
+              color="error"
               size="small"
               onClick={() => {
                 setConfirmCopy(null)
@@ -272,7 +270,6 @@ export function BudgetView({
                 setCollapsed({})
                 run(() => actions.copyBudgetFrom({ fromOwnerId: other.id, toOwnerId: ownerId, ...month }))
               }}
-              sx={{ bgcolor: 'error.main', '&:hover': { bgcolor: 'error.dark' } }}
             >
               Copy budget
             </Button>

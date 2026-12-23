@@ -8,7 +8,7 @@ import DeleteOutlinedIcon from '@mui/icons-material/DeleteOutlined'
 import { EditableLabel, EditableMoney, ListRow, PanelHeader, Row, SurfaceCard } from '@/components/ui'
 import { fmtDollars } from '@/lib/format'
 import { tabularNums } from '@/lib/sx'
-import { brand } from '@/lib/theme'
+import { icon, radius } from '@/lib/tokens'
 
 export interface IncomeRow {
   id: string
@@ -43,9 +43,9 @@ export function IncomePanel({
             size="small"
             title="Add income source"
             onClick={onAdd}
-            sx={{ width: 30, height: 30, borderRadius: '7px', color: 'text.secondary' }}
+            sx={{ width: 30, height: 30, borderRadius: radius.inner, color: 'text.secondary' }}
           >
-            <AddIcon sx={{ fontSize: 17 }} />
+            <AddIcon sx={{ fontSize: icon.lg }} />
           </IconButton>
         }
       />
@@ -68,19 +68,19 @@ export function IncomePanel({
             sx={{
               width: 24,
               height: 24,
-              borderRadius: '6px',
+              borderRadius: radius.inner,
               color: 'text.disabled',
-              '&:hover': { color: brand.red[500], bgcolor: brand.red[50] },
+              '&:hover': { color: 'error.main', bgcolor: 'error.light' },
             }}
           >
-            <DeleteOutlinedIcon sx={{ fontSize: 15 }} />
+            <DeleteOutlinedIcon sx={{ fontSize: icon.md }} />
           </IconButton>
         </ListRow>
       ))}
 
       {income.length === 0 && (
         <Box sx={{ px: 2.5, py: 3.5, textAlign: 'center' }}>
-          <Typography variant="body" sx={{ color: 'text.tertiary' }}>
+          <Typography variant="paragraph" sx={{ color: 'text.tertiary' }}>
             No income yet. Add a source to start.
           </Typography>
         </Box>
@@ -94,14 +94,13 @@ export function IncomePanel({
           py: 1.75,
           borderTop: '1px solid',
           borderColor: 'divider',
-          bgcolor: 'grey.50',
-          borderRadius: '0 0 14px 14px',
+          bgcolor: 'background.sunken',
         }}
       >
         <Typography variant="label" sx={{ fontWeight: 600, color: 'text.secondary' }}>
           Total monthly income
         </Typography>
-        <Typography sx={{ fontSize: 19, fontWeight: 700, letterSpacing: '-0.02em', ...tabularNums }}>
+        <Typography variant="title" sx={tabularNums}>
           {fmtDollars(total)}
         </Typography>
       </Row>
