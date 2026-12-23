@@ -155,14 +155,15 @@ export function SplitView({ month, data }: { month: MonthSel; data: SplitMonth }
         </SurfaceCard>
       </LoadingArea>
 
-      <SettleUpDialog
-        open={settleOpen}
-        onClose={() => setSettleOpen(false)}
-        debtor={debtor}
-        creditor={creditor}
-        amountOwed={outstanding.amount}
-        onSubmit={(input) => send(createSettlement(input))}
-      />
+      {settleOpen && (
+        <SettleUpDialog
+          onClose={() => setSettleOpen(false)}
+          debtor={debtor}
+          creditor={creditor}
+          amountOwed={outstanding.amount}
+          onSubmit={(input) => send(createSettlement(input))}
+        />
+      )}
     </Stack>
   )
 }

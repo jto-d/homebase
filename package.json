@@ -7,6 +7,7 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
+    "lint": "oxlint",
     "db:migrate": "prisma migrate dev",
     "db:studio": "prisma studio",
     "ds:theme": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/ds-theme.ts",
@@ -41,6 +42,7 @@
     "@types/react-dom": "^19",
     "@types/ws": "^8.18.1",
     "dotenv": "^17.4.2",
+    "oxlint": "1.99.0",
     "prisma": "^7.8.0",
     "typescript": "^5",
     "yaml": "^2.9.1"

@@ -88,7 +88,7 @@ export async function uncountedCharges(householdId: string, ownerId: string, dat
   const [uncategorized, splitUndecided] = await Promise.all([
     // Joint charges count too: until filed, they could land in either budget.
     sum({ splits: { none: {} }, OR: [{ ownerId }, { ownerId: null }] }),
-    sum({ splits: { some: { budget: { ownerId } } }, NOT: await filedWhere(householdId) }),
+    filedWhere(householdId).then((filed) => sum({ splits: { some: { budget: { ownerId } } }, NOT: filed })),
   ])
   return { uncategorized, splitUndecided }
 }

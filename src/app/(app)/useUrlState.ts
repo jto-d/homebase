@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useOptimistic, useTransition } from 'react'
+import { useEffect, useEffectEvent, useOptimistic, useTransition } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { currentMonth, type MonthSel } from '@/components/MonthStepper'
 
@@ -27,10 +27,13 @@ export function useUrlState<T extends MonthSel>(loaded: T) {
   }
 
   // With no month in the URL the server used its own clock. Ours wins if they differ.
-  useEffect(() => {
+  const goToCurrentMonth = useEffectEvent(() => {
     const now = currentMonth()
-    if (!asked && (now.year !== loaded.year || now.month !== loaded.month)) go(now as Partial<T>, 'replace')
-    // Only when the URL loses its month, not on every render.
+    if (now.year !== loaded.year || now.month !== loaded.month) go(now as Partial<T>, 'replace')
+  })
+  // Only when the URL loses its month, not on every render.
+  useEffect(() => {
+    if (!asked) goToCurrentMonth()
   }, [asked])
 
   return { shown, go, loading }

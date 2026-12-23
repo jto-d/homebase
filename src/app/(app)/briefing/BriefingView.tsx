@@ -283,7 +283,6 @@ export function BriefingView({ data }: { data: Digest }) {
 
       {splitFor && (
         <SplitShareDialog
-          open
           onClose={() => setSplitFor(null)}
           merchant={splitFor.charges.length === 1 ? splitFor.charges[0]!.merchant : plural(splitFor.charges.length, 'charge')}
           amount={total(splitFor.charges)}

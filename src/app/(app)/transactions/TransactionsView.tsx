@@ -308,7 +308,6 @@ export function TransactionsView({ month, data }: { month: MonthSel; data: Trans
 
       {splitFor && counterpartyFor(splitFor) && (
         <SplitShareDialog
-          open={splitFor != null}
           onClose={() => setSplitFor(null)}
           merchant={splitFor.merchant}
           amount={splitFor.amount}

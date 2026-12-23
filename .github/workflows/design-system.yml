@@ -1,4 +1,4 @@
-name: Design system
+name: Checks
 
 on:
   push:
@@ -19,4 +19,5 @@ jobs:
       - run: corepack enable
       # Skips `prisma generate`, which this check doesn't need.
       - run: pnpm install --frozen-lockfile --ignore-scripts
+      - run: pnpm lint
       - run: pnpm ds:validate --ci
