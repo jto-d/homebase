@@ -125,7 +125,8 @@ On the client:
 
 - Wrap action calls in `attempt()` (`src/lib/attempt.ts`), so a dropped connection becomes an
   `{ error }` instead of a crash.
-- Month and person live in the URL through `useUrlState`. Wrap what they select in `LoadingArea`,
+- Month and person live in the URL through `useUrlState`. Briefing already has both people's charges, so it
+  sets `ownerId` with `history.pushState` and skips the reload. Wrap what they select in `LoadingArea`,
   which blocks edits to the old month while the next one loads.
 - Edits that must not flicker back (amounts) use `useOptimistic`.
 - Next runs a client's actions one at a time. Anything slow has to be a route instead, or every edit

@@ -51,7 +51,7 @@ const showError = (message: string) => toast.error(message, { id: ERROR_TOAST, d
 export function BriefingView({ data }: { data: Digest }) {
   const { me, partner, members } = useHousehold()
   const asked = useSearchParams().get('ownerId')
-  const [person, setPerson] = useState(members.some((m) => m.id === asked) ? asked! : me.id)
+  const person = members.find((m) => m.id === asked)?.id ?? me.id
   const [edits, setEdits] = useState<Record<string, Edit>>({})
   const [deleting, setDeleting] = useState<Charge | null>(null)
   const [noteFor, setNoteFor] = useState<Charge[] | null>(null)
@@ -187,7 +187,7 @@ export function BriefingView({ data }: { data: Digest }) {
           {partner ? (
             <Segmented
               value={person}
-              onChange={setPerson}
+              onChange={(id) => window.history.pushState(null, '', `?ownerId=${id}`)}
               options={members.map((m) => ({
                 value: m.id,
                 label: `${m.id === me.id ? 'You' : nameOf(m.id)} ${theirs(m.id).length}`,
