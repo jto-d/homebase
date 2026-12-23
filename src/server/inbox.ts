@@ -49,11 +49,11 @@ const historyKey = (ownerId: string | null, merchant: string) => `${ownerId}:${m
 async function charges(viewer: Viewer, where: Prisma.TransactionWhereInput, limit: number) {
   const { householdId, userId } = viewer
   const scoped = { AND: [{ householdId }, where] }
-  const [filed, leaves, members, total, rows] = await Promise.all([
+  const [filed, leaves, members, all, rows] = await Promise.all([
     filedWhere(householdId),
     fileableLeaves(householdId),
     membersOf(householdId),
-    prisma.transaction.count({ where: scoped }),
+    prisma.transaction.aggregate({ _count: true, _sum: { amount: true }, where: scoped }),
     prisma.transaction.findMany({
       where: scoped,
       orderBy: TRANSACTION_ORDER,
@@ -98,7 +98,8 @@ async function charges(viewer: Viewer, where: Prisma.TransactionWhereInput, limi
   }
 
   return {
-    total,
+    total: all._count,
+    totalAmount: all._sum.amount?.toNumber() ?? 0,
     charges: rows.map((row) => {
       const payer = members.find((m) => m.id === row.ownerId)
       return {
