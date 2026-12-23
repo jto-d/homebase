@@ -54,8 +54,16 @@ export function NoteDialog({
           label="Note"
           size="small"
           autoFocus
+          multiline
+          minRows={2}
+          maxRows={8}
           value={note}
           onChange={(e) => setNote(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key !== 'Enter' || e.shiftKey || e.nativeEvent.isComposing) return
+            e.preventDefault()
+            save()
+          }}
           helperText="Your agent reads this on its next run and suggests again."
           slotProps={{ htmlInput: { maxLength: 500 } }}
         />
