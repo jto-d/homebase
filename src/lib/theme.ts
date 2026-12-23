@@ -57,6 +57,10 @@ export const theme = createTheme({
             '&:hover': { backgroundColor: palette.hover.control },
           },
         },
+        {
+          props: { variant: 'subtle', size: 'small' },
+          style: { padding: '4px 10px', fontSize: typography.body.fontSize },
+        },
       ],
     },
     MuiIconButton: {
