@@ -321,17 +321,20 @@ export async function setTransactionCategory(
     select: {
       amount: true,
       ownerId: true,
+      shared: true,
       splits: { select: { amount: true, budget: { select: { ownerId: true } } } },
     },
   })
   if (!txn) throw new UserFacingError('Transaction not found')
   const payerId = txn.ownerId ?? userId
-  // Preserve the existing ratio, not just the true/false decision — a
-  // custom split re-categorised should land at the same cents, not reset
-  // to a fresh 50/50.
-  const partnerCents = txn.splits.some((s) => s.budget.ownerId !== payerId)
-    ? txn.splits.filter((s) => s.budget.ownerId !== payerId).reduce((sum, s) => sum + toCents(s.amount.toNumber()), 0)
-    : null
+  // Preserve the decision and its cents: a custom split re-categorised should
+  // not reset to a fresh 50/50, and "not split" ($0) should not become undecided.
+  const partnerCents =
+    txn.shared == null
+      ? null
+      : txn.splits
+          .filter((s) => s.budget.ownerId !== payerId)
+          .reduce((sum, s) => sum + toCents(s.amount.toNumber()), 0)
 
   await refileTransaction(
     householdId,

@@ -618,9 +618,10 @@ export async function copyBudgetFrom(
       where: { budgetId: { in: old.map((node) => node.id) } },
       select: { transactionId: true },
     })
-    await tx.transactionSplit.deleteMany({
-      where: { transactionId: { in: [...new Set(filed.map((split) => split.transactionId))] } },
-    })
+    const unfiled = [...new Set(filed.map((split) => split.transactionId))]
+    await tx.transactionSplit.deleteMany({ where: { transactionId: { in: unfiled } } })
+    // The split decision goes too, or picking a new category would revive it.
+    await tx.transaction.updateMany({ where: { id: { in: unfiled } }, data: { shared: null } })
 
     // Children and month overrides cascade with their node.
     await tx.budgetNode.deleteMany({ where: { householdId, ownerId: toOwnerId } })
