@@ -212,7 +212,7 @@ export function BriefingView({ data }: { data: Digest }) {
 
         {ready.length > 0 && (
           <Row gap={2} wrap>
-            <Button variant="contained" onClick={() => desk.approve(ready)}>
+            <Button variant="contained" onClick={(e) => e.detail < 2 && desk.approve(ready)}>
               Approve all {ready.length}
             </Button>
             <Typography variant="body" sx={{ flex: '1 1 240px', color: 'text.secondary', ...tabularNums }}>

@@ -215,6 +215,11 @@ badge.
 - Order transactions with `id` last. A bank sync gives a whole batch the same `createdAt`, and ties reorder
   after an update.
 
+**Briefing**
+
+- Buttons that file a charge skip clicks with `e.detail` of 2 or more. The filed group leaves at once, so the
+  second half of a double-click would land on the next group's button.
+
 **Plaid**
 
 - A positive amount is money out. Zero or less is a refund or deposit, and is skipped.

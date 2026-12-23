@@ -69,7 +69,7 @@ export function BriefingGroup({ group, desk }: { group: ChargeGroup; desk: Desk 
           variant="outlined"
           size="small"
           aria-label={`Approve ${what}`}
-          onClick={() => desk.approve(charges)}
+          onClick={(e) => e.detail < 2 && desk.approve(charges)}
           sx={{ flex: 'none' }}
         >
           Approve
