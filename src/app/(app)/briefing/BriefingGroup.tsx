@@ -4,7 +4,7 @@ import Button from '@mui/material/Button'
 import Typography from '@mui/material/Typography'
 import { Row, Stack } from '@/components/ui'
 import { fmtMoney, plural } from '@/lib/format'
-import { tabularNums } from '@/lib/sx'
+import { focusOutline, tabularNums } from '@/lib/sx'
 import type { Desk } from './BriefingView'
 import { ChargeRow } from './ChargeRow'
 import { common, historyWords, total, type Charge, type ChargeGroup } from './digest'
@@ -51,7 +51,7 @@ export function BriefingGroup({ group, desk }: { group: ChargeGroup; desk: Desk 
       component="article"
       tabIndex={-1}
       gap={0.75}
-      sx={{ py: 2.5, borderTop: '1px solid', borderColor: 'divider', outline: 'none' }}
+      sx={{ py: 2.5, borderTop: '1px solid', borderColor: 'divider', ...focusOutline }}
     >
       <Row align="start" justify="between" gap={1.5} wrap>
         <Typography variant="paragraph" sx={{ flex: '1 1 240px', textWrap: 'pretty', ...tabularNums }}>

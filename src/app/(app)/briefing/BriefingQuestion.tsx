@@ -5,7 +5,7 @@ import Button from '@mui/material/Button'
 import Typography from '@mui/material/Typography'
 import { Row, Stack } from '@/components/ui'
 import { fmtMoney } from '@/lib/format'
-import { tabularNums } from '@/lib/sx'
+import { focusOutline, tabularNums } from '@/lib/sx'
 import type { Desk } from './BriefingView'
 import { ChargeRow } from './ChargeRow'
 import { historyWords, leafName, splitWords, total, type Charge, type ChargeGroup } from './digest'
@@ -83,7 +83,7 @@ export function BriefingQuestion({ group, desk }: { group: ChargeGroup; desk: De
       component="article"
       tabIndex={-1}
       gap={1}
-      sx={{ py: 2.5, borderTop: '1px solid', borderColor: 'divider', outline: 'none' }}
+      sx={{ py: 2.5, borderTop: '1px solid', borderColor: 'divider', ...focusOutline }}
     >
       <Row justify="between" align="baseline" gap={2}>
         <Typography variant="panelTitle" component="h3">
