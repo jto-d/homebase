@@ -19,7 +19,7 @@ import {
   type SplitInput,
 } from '@/lib/budget'
 import { publicMessage, UserFacingError } from '@/lib/errors'
-import { fileableLeaves } from './budget'
+import { fileableLeaves, filedWhere } from './budget'
 import { assertMember } from './household'
 import { requireHousehold, type Viewer } from './session'
 
@@ -35,15 +35,6 @@ export const TRANSACTION_ORDER: Prisma.TransactionOrderByWithRelationInput[] = [
   { createdAt: 'desc' },
   { id: 'desc' },
 ]
-
-/**
- * The filed rule: splits exist and the share is decided. A solo household has no
- * share to decide, so splits are enough. Matches `isFiled` in TransactionsView.
- */
-export async function filedWhere(householdId: string): Promise<Prisma.TransactionWhereInput> {
-  const paired = (await prisma.user.count({ where: { householdId } })) > 1
-  return { splits: { some: {} }, ...(paired ? { shared: { not: null } } : {}) }
-}
 
 /** The columns `filingOf` needs. */
 export const FILING_SELECT = {

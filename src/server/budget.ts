@@ -4,6 +4,7 @@
  * Functions taking `householdId` do no auth of their own — callers gate first:
  * a `get*` wrapper for reads, `action()` for writes, a bearer token for MCP.
  */
+import type { Prisma } from '@prisma/client'
 import { prisma } from '@/lib/prisma'
 import {
   budgetLeaves,
@@ -65,6 +66,34 @@ async function seedIfEmpty(householdId: string, ownerId: string): Promise<void> 
 }
 
 /**
+ * The filed rule: splits exist and the share is decided. A solo household has no
+ * share to decide, so splits are enough. Matches `isFiled` in TransactionsView.
+ * Only filed charges count as spending.
+ */
+export async function filedWhere(householdId: string): Promise<Prisma.TransactionWhereInput> {
+  const paired = (await prisma.user.count({ where: { householdId } })) > 1
+  return { splits: { some: {} }, ...(paired ? { shared: { not: null } } : {}) }
+}
+
+/** One person's charges in a date range that no budget counts yet, by what they are waiting for. */
+export async function uncountedCharges(householdId: string, ownerId: string, date: ReturnType<typeof monthRange>) {
+  const sum = async (where: Prisma.TransactionWhereInput) => {
+    const { _count, _sum } = await prisma.transaction.aggregate({
+      _count: true,
+      _sum: { amount: true },
+      where: { AND: [{ householdId, date }, where] },
+    })
+    return { count: _count, total: _sum.amount?.toNumber() ?? 0 }
+  }
+  const [uncategorized, splitUndecided] = await Promise.all([
+    // Joint charges count too: until filed, they could land in either budget.
+    sum({ splits: { none: {} }, OR: [{ ownerId }, { ownerId: null }] }),
+    sum({ splits: { some: { budget: { ownerId } } }, NOT: await filedWhere(householdId) }),
+  ])
+  return { uncategorized, splitUndecided }
+}
+
+/**
  * Balance through the end of the month before `sel`, per rollsOver node:
  * accrued budget minus spend since the later of the household's budget
  * start and the node's own creation. No extra queries when nothing rolls over.
@@ -75,12 +104,14 @@ async function carriedBalances({
   sel,
   nodes,
   household,
+  filed,
 }: {
   householdId: string
   ownerId: string
   sel: { year: number; month: number }
   nodes: readonly { id: string; rollsOver: boolean; createdAt: Date }[]
   household: { budgetStartYear: number | null; budgetStartMonth: number | null } | null
+  filed: Prisma.TransactionWhereInput
 }): Promise<Map<string, number>> {
   const rollsOverNodes = nodes.filter((n) => n.rollsOver)
   const result = new Map<string, number>()
@@ -108,7 +139,7 @@ async function carriedBalances({
       _sum: { amount: true },
       where: {
         budget: { householdId, ownerId, rollsOver: true },
-        transaction: { date: { gte: monthRange(globalStart).gte, lt: monthRange(sel).gte } },
+        transaction: { ...filed, date: { gte: monthRange(globalStart).gte, lt: monthRange(sel).gte } },
       },
     }),
     prisma.budgetNodeMonth.findMany({
@@ -145,10 +176,10 @@ async function carriedBalances({
 /**
  * One person's whole budget for one month.
  *
- * Five queries, none of them per-row: the nodes (with just this month's
- * overrides joined in), the income sources, the household's budget start, a
- * grouped sum over splits for the month, and a grouped sum over savings
- * contributions for the year to date.
+ * No query is per-row: the nodes (with just this month's overrides joined in),
+ * the income sources, the household's budget start, a grouped sum over filed
+ * splits for the month, a grouped sum over savings contributions for the year to
+ * date, the filed splits behind the daily pace, and what is not counted yet.
  *
  * The list comes back flat, with `parentId` on each node; `buildBudgetTree`
  * on the client shapes it and applies the roll-up rule. Nesting it into the
@@ -165,8 +196,9 @@ export async function budgetMonth(
   await seedIfEmpty(householdId, ownerId)
 
   const range = monthRange({ year, month })
+  const filed = await filedWhere(householdId)
   const lastMonthStart = new Date(Date.UTC(year, month - 2, 1))
-  const [nodes, income, household, monthSpend, ytdContributed, trendSplits] = await Promise.all([
+  const [nodes, income, household, monthSpend, ytdContributed, trendSplits, uncounted] = await Promise.all([
     prisma.budgetNode.findMany({
       where: { householdId, ownerId },
       orderBy: { position: 'asc' },
@@ -185,7 +217,7 @@ export async function budgetMonth(
       _sum: { amount: true },
       where: {
         budget: { householdId, ownerId },
-        transaction: { date: range },
+        transaction: { ...filed, date: range },
       },
     }),
     // Cumulative through the selected month — that's the year-to-date figure.
@@ -197,10 +229,11 @@ export async function budgetMonth(
     prisma.transactionSplit.findMany({
       where: {
         budget: { householdId, ownerId },
-        transaction: { date: { gte: lastMonthStart, lt: range.lt } },
+        transaction: { ...filed, date: { gte: lastMonthStart, lt: range.lt } },
       },
       select: { budgetId: true, amount: true, transaction: { select: { date: true } } },
     }),
+    uncountedCharges(householdId, ownerId, range),
   ])
 
   const spentBy = new Map(monthSpend.map((row) => [row.budgetId, row._sum.amount]))
@@ -219,7 +252,7 @@ export async function budgetMonth(
     const i = date.getUTCDate() - 1
     series[i] = roundCents(series[i] + split.amount.toNumber())
   }
-  const carriedByNode = await carriedBalances({ householdId, ownerId, sel: { year, month }, nodes, household })
+  const carriedByNode = await carriedBalances({ householdId, ownerId, sel: { year, month }, nodes, household, filed })
 
   return {
     nodes: nodes.map((node) => {
@@ -251,6 +284,7 @@ export async function budgetMonth(
     })),
     dailySpend,
     lastMonthDailySpend,
+    ...uncounted,
   }
 }
 

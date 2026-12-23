@@ -95,7 +95,7 @@ const handler = createMcpHandler(
       'get_budget',
       {
         description:
-          "One person's budget for a month. A parent's figures already include its children. remaining = budget + carried - spent. On a line marked savings, spent is the amount contributed. `uncategorized` is that person's and joint charges missing from these figures. `splitUndecided` is charges counted in full until their split is decided. If either is not zero, say the figures are incomplete.",
+          "One person's budget for a month. A parent's figures already include its children. remaining = budget + carried - spent. On a line marked savings, spent is the amount contributed. Only filed charges count. `uncategorized` is that person's and joint charges with no category yet, and `splitUndecided` is charges whose split is not decided: neither is in these figures. If either is not zero, say the figures are incomplete.",
         inputSchema: z.strictObject({
           month,
           person: person.optional().describe('First name or email. Default: the caller.'),

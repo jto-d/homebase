@@ -5,17 +5,19 @@ import Alert from '@mui/material/Alert'
 import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
 import IconButton from '@mui/material/IconButton'
+import MuiLink from '@mui/material/Link'
 import Menu from '@mui/material/Menu'
 import MenuItem from '@mui/material/MenuItem'
 import Typography from '@mui/material/Typography'
 import MoreHorizIcon from '@mui/icons-material/MoreHoriz'
+import Link from 'next/link'
 import { MemberAvatar } from '@/components/MemberAvatar'
 import { MonthStepper, type MonthSel } from '@/components/MonthStepper'
 import { AppDialog, Row, Segmented, Stack } from '@/components/ui'
 import { attempt } from '@/lib/attempt'
 import { budgetTotals, buildBudgetTree, monthOrdinal, type BudgetNodeData } from '@/lib/budget'
 import { NEW_CATEGORY, NEW_GROUP, NEW_INCOME, NEW_LINE_ITEM } from '@/lib/budgetDefaults'
-import { monthLabel } from '@/lib/format'
+import { fmtMoney, monthLabel } from '@/lib/format'
 import { memberLabel } from '@/lib/members'
 import { icon, radius, space } from '@/lib/tokens'
 import type { ActionResult } from '@/server/action'
@@ -115,6 +117,7 @@ export function BudgetView({
   // The household caps at two, so "the other person" is whoever isn't on screen.
   const viewed = members.find((m) => m.id === ownerId)
   const other = members.find((m) => m.id !== ownerId)
+  const waiting = data.uncategorized.count + data.splitUndecided.count
   const atBudgetStart = budgetStart != null && monthOrdinal(month) <= monthOrdinal(budgetStart)
 
   const personOptions = members.map((m) => ({
@@ -177,6 +180,15 @@ export function BudgetView({
 
       <LoadingArea loading={loading}>
         <SummaryStrip totals={totals} sel={month} />
+        {waiting > 0 && (
+          <Typography variant="paragraph" sx={{ color: 'text.secondary' }}>
+            {fmtMoney(data.uncategorized.total + data.splitUndecided.total)} in {waiting} charge{waiting === 1 ? '' : 's'}{' '}
+            {waiting === 1 ? "isn't" : "aren't"} counted yet.{' '}
+            <MuiLink component={Link} href="/transactions">
+              Review
+            </MuiLink>
+          </Typography>
+        )}
 
         <Box
           sx={{
