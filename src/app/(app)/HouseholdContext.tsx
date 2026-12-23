@@ -2,7 +2,7 @@
 
 import { createContext, useContext } from 'react'
 import type { Member } from '@/components/MemberAvatar'
-import type { MonthSel } from '@/components/MonthStepper'
+import type { MonthSel } from '@/lib/date'
 
 export interface HouseholdContextValue {
   me: Member

@@ -1,14 +1,8 @@
 import type { Prisma } from '@prisma/client'
 import { prisma } from '@/lib/prisma'
-import {
-  budgetLeaves,
-  monthOrdinal,
-  monthRange,
-  rentNodeIds,
-  roundCents,
-  savingsNodeIds,
-} from '@/lib/budget'
+import { budgetLeaves, rentNodeIds, roundCents, savingsNodeIds } from '@/lib/budget'
 import { DEFAULT_GROUPS, DEFAULT_INCOME } from '@/lib/budgetDefaults'
+import { addMonths, daysInMonth, monthOrdinal, monthRange, utcDayOfMonth, utcMonth } from '@/lib/date'
 import { UserFacingError } from '@/lib/errors'
 import { assertMember } from './household'
 import { requireHousehold } from './session'
@@ -94,7 +88,7 @@ async function carriedBalances({
       : null
 
   const effectiveStart = (node: { createdAt: Date }) => {
-    const created = { year: node.createdAt.getUTCFullYear(), month: node.createdAt.getUTCMonth() + 1 }
+    const created = utcMonth(node.createdAt)
     return householdStart && monthOrdinal(householdStart) > monthOrdinal(created) ? householdStart : created
   }
 
@@ -154,7 +148,7 @@ export async function budgetMonth(
 
   const range = monthRange({ year, month })
   const filed = await filedWhere(householdId)
-  const lastMonthStart = new Date(Date.UTC(year, month - 2, 1))
+  const lastMonth = addMonths({ year, month }, -1)
   const [nodes, income, household, monthSpend, ytdContributed, trendSplits, uncounted] = await Promise.all([
     prisma.budgetNode.findMany({
       where: { householdId, ownerId },
@@ -185,7 +179,7 @@ export async function budgetMonth(
     prisma.transactionSplit.findMany({
       where: {
         budget: { householdId, ownerId },
-        transaction: { ...filed, date: { gte: lastMonthStart, lt: range.lt } },
+        transaction: { ...filed, date: { gte: monthRange(lastMonth).gte, lt: range.lt } },
       },
       select: { budgetId: true, amount: true, transaction: { select: { date: true } } },
     }),
@@ -195,15 +189,14 @@ export async function budgetMonth(
   const spentBy = new Map(monthSpend.map((row) => [row.budgetId, row._sum.amount]))
   const contributedYtdBy = new Map(ytdContributed.map((row) => [row.nodeId, row._sum.contributed]))
   const savings = savingsNodeIds(nodes)
-  const days = (y: number, m: number) => new Date(Date.UTC(y, m, 0)).getUTCDate()
-  const dailySpend: number[] = Array(days(year, month)).fill(0)
-  const lastMonthDailySpend: number[] = Array(days(year, month - 1)).fill(0)
+  const dailySpend: number[] = Array(daysInMonth({ year, month })).fill(0)
+  const lastMonthDailySpend: number[] = Array(daysInMonth(lastMonth)).fill(0)
   const rent = rentNodeIds(nodes)
   for (const split of trendSplits) {
     if (savings.has(split.budgetId) || rent.has(split.budgetId)) continue
     const date = split.transaction.date
     const series = date < range.gte ? lastMonthDailySpend : dailySpend
-    const i = date.getUTCDate() - 1
+    const i = utcDayOfMonth(date) - 1
     series[i] = roundCents(series[i] + split.amount.toNumber())
   }
   const carriedByNode = await carriedBalances({ householdId, ownerId, sel: { year, month }, nodes, household, filed })
@@ -558,7 +551,7 @@ export async function copyBudgetFromLastMonth(
   if (month < 1 || month > 12) throw new UserFacingError('That month does not exist')
   await assertMember(householdId, ownerId)
 
-  const prev = month === 1 ? { year: year - 1, month: 12 } : { year, month: month - 1 }
+  const prev = addMonths({ year, month }, -1)
   const household = await prisma.household.findUnique({
     where: { id: householdId },
     select: { budgetStartYear: true, budgetStartMonth: true },

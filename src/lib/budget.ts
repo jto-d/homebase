@@ -1,37 +1,5 @@
 import type { Prisma } from '@prisma/client'
-import { UserFacingError } from './errors'
-
-export interface MonthSel {
-  year: number
-  month: number
-}
-
-export function monthRange({ year, month }: MonthSel): { gte: Date; lt: Date } {
-  return {
-    gte: new Date(Date.UTC(year, month - 1, 1)),
-    lt: new Date(Date.UTC(year, month, 1)),
-  }
-}
-
-export function parseDateOnly(input: string): Date {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(input)) {
-    throw new UserFacingError('Date must look like 2026-08-09')
-  }
-  const date = new Date(`${input}T00:00:00.000Z`)
-  if (Number.isNaN(date.getTime())) throw new UserFacingError('That date does not exist')
-  return date
-}
-
-export function monthOrdinal({ year, month }: MonthSel): number {
-  return year * 12 + (month - 1)
-}
-
-export function yearToMonthRange({ year, month }: MonthSel): { gte: Date; lt: Date } {
-  return {
-    gte: new Date(Date.UTC(year, 0, 1)),
-    lt: new Date(Date.UTC(year, month, 1)),
-  }
-}
+import { currentDayOfMonth, currentMonth, daysInMonth, monthOrdinal, type MonthSel } from './date'
 
 export function toCents(amount: number): number {
   return Math.round(amount * 100)
@@ -131,24 +99,24 @@ export interface BudgetPace {
 
 export function budgetPace(totals: BudgetTotals, sel: MonthSel, now: Date = new Date()): BudgetPace {
   const leftToSpend = roundCents(totals.budgeted - totals.spent)
-  const daysInMonth = new Date(Date.UTC(sel.year, sel.month, 0)).getUTCDate()
-  const nowOrdinal = now.getFullYear() * 12 + now.getMonth()
-  const selOrdinal = sel.year * 12 + (sel.month - 1)
+  const days = daysInMonth(sel)
+  const nowOrdinal = monthOrdinal(currentMonth(now))
+  const selOrdinal = monthOrdinal(sel)
 
   let elapsed: number
   let daysLeft: number
   if (selOrdinal < nowOrdinal) {
-    elapsed = daysInMonth
+    elapsed = days
     daysLeft = 0
   } else if (selOrdinal > nowOrdinal) {
     elapsed = 0
-    daysLeft = daysInMonth
+    daysLeft = days
   } else {
-    elapsed = now.getDate()
-    daysLeft = daysInMonth - elapsed + 1
+    elapsed = currentDayOfMonth(now)
+    daysLeft = days - elapsed + 1
   }
 
-  const monthFraction = elapsed / daysInMonth
+  const monthFraction = elapsed / days
   return {
     leftToSpend,
     daysLeft,
@@ -293,6 +261,5 @@ export function monthFromParams(params: Record<string, string | string[] | undef
   if (Number.isInteger(year) && Number.isInteger(month) && year >= 2000 && year < 2100 && month >= 1 && month <= 12) {
     return { year, month }
   }
-  const now = new Date()
-  return { year: now.getFullYear(), month: now.getMonth() + 1 }
+  return currentMonth()
 }

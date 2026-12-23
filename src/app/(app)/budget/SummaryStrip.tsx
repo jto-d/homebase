@@ -3,8 +3,8 @@
 import Box from '@mui/material/Box'
 import Typography from '@mui/material/Typography'
 import { Dot, Row, Stat, SurfaceCard, VDivider } from '@/components/ui'
-import type { MonthSel } from '@/lib/budget'
 import { budgetPace, type BudgetTotals } from '@/lib/budget'
+import type { MonthSel } from '@/lib/date'
 import { fmtDollars, fmtSigned } from '@/lib/format'
 import { radius } from '@/lib/tokens'
 

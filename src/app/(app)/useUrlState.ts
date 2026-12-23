@@ -2,7 +2,7 @@
 
 import { useEffect, useEffectEvent, useOptimistic, useTransition } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
-import { currentMonth, type MonthSel } from '@/components/MonthStepper'
+import { currentMonth, type MonthSel } from '@/lib/date'
 
 export function useUrlState<T extends MonthSel>(loaded: T) {
   const router = useRouter()

@@ -1,6 +1,7 @@
 import type { Prisma } from '@prisma/client'
 import { prisma } from '@/lib/prisma'
-import { buildBudgetTree, monthRange, parseDateOnly, roundCents, type BudgetTreeNode } from '@/lib/budget'
+import { buildBudgetTree, roundCents, type BudgetTreeNode } from '@/lib/budget'
+import { isoDay, monthRange, parseDateOnly } from '@/lib/date'
 import { publicMessage, UserFacingError } from '@/lib/errors'
 import { memberLabel } from '@/lib/members'
 import { budgetMonth, fileableLeaves, filedWhere, uncountedCharges } from './budget'
@@ -98,7 +99,7 @@ export async function chargesWithHistory(viewer: Viewer, where: Prisma.Transacti
       const payer = members.find((m) => m.id === row.ownerId)
       return {
         id: row.id,
-        date: row.date.toISOString().slice(0, 10),
+        date: isoDay(row.date),
         merchant: row.merchant,
         amount: row.amount.toNumber(),
         originalAmount: row.originalAmount?.toNumber() ?? null,

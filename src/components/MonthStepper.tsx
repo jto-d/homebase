@@ -5,25 +5,10 @@ import ChevronRightIcon from '@mui/icons-material/ChevronRight'
 import IconButton from '@mui/material/IconButton'
 import Typography from '@mui/material/Typography'
 import { Row } from '@/components/ui'
-import { monthOrdinal } from '@/lib/budget'
+import { addMonths, currentMonth, monthOrdinal, type MonthSel } from '@/lib/date'
 import { monthLabel } from '@/lib/format'
 import { tabularNums } from '@/lib/sx'
 import { icon, radius, shadow, space } from '@/lib/tokens'
-
-export interface MonthSel {
-  year: number
-  month: number
-}
-
-export function currentMonth(): MonthSel {
-  const now = new Date()
-  return { year: now.getFullYear(), month: now.getMonth() + 1 }
-}
-
-export function step({ year, month }: MonthSel, delta: number): MonthSel {
-  const next = monthOrdinal({ year, month }) + delta
-  return { year: Math.floor(next / 12), month: (next % 12) + 1 }
-}
 
 export function MonthStepper({
   value,
@@ -38,7 +23,7 @@ export function MonthStepper({
 }) {
   const here = monthOrdinal(value)
   const atStart = min != null && here <= monthOrdinal(min)
-  const atEnd = here >= monthOrdinal(max ?? step(currentMonth(), 12))
+  const atEnd = here >= monthOrdinal(max ?? addMonths(currentMonth(), 12))
 
   const arrowSx = (disabled: boolean) => ({
     width: 32,
@@ -67,7 +52,7 @@ export function MonthStepper({
         size="small"
         aria-label="Previous month"
         disabled={atStart}
-        onClick={() => onChange(step(value, -1))}
+        onClick={() => onChange(addMonths(value, -1))}
         sx={arrowSx(atStart)}
       >
         <ChevronLeftIcon sx={{ fontSize: icon.lg }} />
@@ -79,7 +64,7 @@ export function MonthStepper({
         size="small"
         aria-label="Next month"
         disabled={atEnd}
-        onClick={() => onChange(step(value, 1))}
+        onClick={() => onChange(addMonths(value, 1))}
         sx={arrowSx(atEnd)}
       >
         <ChevronRightIcon sx={{ fontSize: icon.lg }} />
