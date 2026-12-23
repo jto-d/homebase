@@ -192,7 +192,7 @@ a model makes the next `prisma migrate dev` drop its table: only do that when as
 - Every tool gets its `Viewer` from the bearer token (`src/server/mcpAuth.ts`), never from an
   argument. `requireHousehold()` reads the browser session and doesn't work here.
 - `MCP_TOKENS` holds one token per person, as `<token>=<email>,<token>=<email>`. Empty rejects everything.
-- Tool inputs are `z.strictObject`: a misspelled `partnerPercent` must fail, not file at 0%.
+- Tool inputs are `z.strictObject`: a misspelled `partnerPercent` must fail, not be ignored.
 - Never return `PlaidItem` fields; the row holds the bank access token.
 
 ## Styling — MUI
