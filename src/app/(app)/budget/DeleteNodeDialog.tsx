@@ -4,6 +4,7 @@ import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
 import Typography from '@mui/material/Typography'
 import { AppDialog, Row } from '@/components/ui'
+import { space } from '@/lib/tokens'
 
 export interface PendingDelete {
   id: string
@@ -34,8 +35,8 @@ export function DeleteNodeDialog({
 
   return (
     <AppDialog open onClose={onClose} title="Delete this?" width={400}>
-      <Box sx={{ px: '22px', pb: '8px' }}>
-        <Typography sx={{ fontSize: 14, color: 'text.secondary', lineHeight: 1.6 }}>
+      <Box sx={{ px: space.dialogInset, pb: 0.5 }}>
+        <Typography variant="paragraph" sx={{ color: 'text.secondary' }}>
           {bold(node.label)}
           {node.childCount > 0 && (
             <>
@@ -46,27 +47,11 @@ export function DeleteNodeDialog({
           will be permanently deleted. This cannot be undone.
         </Typography>
       </Box>
-      <Row justify="end" gap={1} sx={{ px: '22px', py: '18px' }}>
-        <Button
-          variant="outlined"
-          size="small"
-          onClick={onClose}
-          sx={{ borderRadius: '8px', textTransform: 'none', fontWeight: 500 }}
-        >
+      <Row justify="end" gap={1.25} sx={{ px: space.dialogInset, pt: 2, pb: 2.5 }}>
+        <Button variant="subtle" size="small" onClick={onClose}>
           Cancel
         </Button>
-        <Button
-          variant="contained"
-          size="small"
-          onClick={onConfirm}
-          sx={{
-            borderRadius: '8px',
-            textTransform: 'none',
-            fontWeight: 600,
-            bgcolor: 'error.main',
-            '&:hover': { bgcolor: 'error.dark' },
-          }}
-        >
+        <Button variant="contained" color="error" size="small" onClick={onConfirm}>
           Delete
         </Button>
       </Row>

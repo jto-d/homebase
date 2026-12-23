@@ -7,8 +7,10 @@ import CircularProgress from '@mui/material/CircularProgress'
 import MenuItem from '@mui/material/MenuItem'
 import Stack from '@mui/material/Stack'
 import TextField from '@mui/material/TextField'
+import Typography from '@mui/material/Typography'
 import { AppDialog } from '@/components/ui'
 import { memberLabel } from '@/lib/members'
+import { space } from '@/lib/tokens'
 import type { Member } from '@/components/MemberAvatar'
 
 const JOINT = '__joint__'
@@ -85,7 +87,7 @@ export function LinkBankDialog({
       subtitle={subtitle}
       width={420}
     >
-      <Stack spacing={2} sx={{ p: '4px 22px 22px' }}>
+      <Stack spacing={2} sx={{ px: space.dialogInset, pt: 0.5, pb: space.dialogInset }}>
         <TextField label="Belongs to" size="small" select value={owner} onChange={(e) => setOwner(e.target.value)}>
           {members.map((m) => (
             <MenuItem key={m.id} value={m.id}>
@@ -94,7 +96,11 @@ export function LinkBankDialog({
           ))}
           <MenuItem value={JOINT}>Joint account</MenuItem>
         </TextField>
-        {error && <Stack sx={{ fontSize: 13, color: 'error.main' }}>{error}</Stack>}
+        {error && (
+          <Typography variant="body" sx={{ color: 'error.main' }}>
+            {error}
+          </Typography>
+        )}
         <Button
           variant="contained"
           onClick={handleConnect}

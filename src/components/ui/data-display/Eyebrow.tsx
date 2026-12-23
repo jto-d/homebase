@@ -1,19 +1,20 @@
 'use client'
 
 import Typography from '@mui/material/Typography'
-import type { SxProps, Theme } from '@mui/material/styles'
+import type { LayoutSx } from '@/lib/sx'
 
 /** Small uppercase section label. */
-export function Eyebrow({ children, sx }: { children: React.ReactNode; sx?: SxProps<Theme> }) {
+export function Eyebrow({
+  children,
+  color = 'text.tertiary',
+  sx,
+}: {
+  children: React.ReactNode
+  color?: string
+  sx?: LayoutSx
+}) {
   return (
-    <Typography
-      variant="overline"
-      component="div"
-      sx={[
-        { color: 'grey.500', display: 'block', lineHeight: 1.4 },
-        ...(Array.isArray(sx) ? sx : sx ? [sx] : []),
-      ]}
-    >
+    <Typography variant="overline" component="div" sx={{ color, ...sx }}>
       {children}
     </Typography>
   )

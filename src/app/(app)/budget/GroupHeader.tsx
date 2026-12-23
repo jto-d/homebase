@@ -9,7 +9,7 @@ import ExpandMoreIcon from '@mui/icons-material/ExpandMore'
 import { CatGlyph, EditableLabel, ProgressBar, Row } from '@/components/ui'
 import { fmtDollars } from '@/lib/format'
 import { tabularNums } from '@/lib/sx'
-import { brand } from '@/lib/theme'
+import { icon as iconSize, motion, radius } from '@/lib/tokens'
 
 /** The grey band that opens a group. Its money is the sum of the group's rows. */
 export function GroupHeader({
@@ -46,21 +46,21 @@ export function GroupHeader({
         cursor: 'pointer',
         px: 2.5,
         py: 1.5,
-        bgcolor: 'grey.50',
+        bgcolor: 'background.sunken',
         borderBottom: '1px solid',
         borderTop: '1px solid',
         borderColor: 'divider',
-        '&:hover': { bgcolor: 'grey.100' },
-        transition: 'background 0.15s ease',
+        '&:hover': { bgcolor: 'hover.control' },
+        transition: `background-color ${motion.fast}`,
       }}
     >
       <ExpandMoreIcon
         sx={{
-          fontSize: 16,
+          fontSize: iconSize.md,
           color: 'text.secondary',
           flexShrink: 0,
           transform: collapsed ? 'rotate(-90deg)' : 'none',
-          transition: 'transform 0.18s ease',
+          transition: `transform ${motion.fast}`,
         }}
       />
       <CatGlyph icon={icon} size={26} />
@@ -69,17 +69,17 @@ export function GroupHeader({
         <Box onClick={(e) => e.stopPropagation()}>
           <EditableLabel value={label} onChange={onRename} size={13} weight={700} />
         </Box>
-        <Box component="span" sx={{ fontSize: 11, fontWeight: 600, letterSpacing: '0.04em', color: 'text.disabled' }}>
+        <Typography variant="note" sx={{ color: 'text.tertiary' }}>
           {childCount}
-        </Box>
+        </Typography>
       </Box>
       <Row gap={1.5}>
-        <Typography variant="label" sx={{ color: over ? brand.red[600] : 'text.secondary', ...tabularNums }}>
+        <Typography variant="label" sx={{ color: over ? 'error.main' : 'text.secondary', ...tabularNums }}>
           {fmtDollars(spent)}{' '}
-          <Box component="span" sx={{ color: 'text.disabled' }}>/ {fmtDollars(budget)}</Box>
+          <Box component="span" sx={{ color: 'text.tertiary' }}>/ {fmtDollars(budget)}</Box>
         </Typography>
         <Box sx={{ width: 52 }}>
-          <ProgressBar value={ratio} color={over ? brand.red[500] : brand.teal[600]} thin />
+          <ProgressBar value={ratio} color={over ? 'chart.over' : 'chart.spent'} thin />
         </Box>
         <IconButton
           size="small"
@@ -88,9 +88,9 @@ export function GroupHeader({
             e.stopPropagation()
             onAdd()
           }}
-          sx={{ width: 28, height: 28, borderRadius: '7px', color: 'text.secondary' }}
+          sx={{ width: 28, height: 28, borderRadius: radius.inner, color: 'text.secondary' }}
         >
-          <AddIcon sx={{ fontSize: 16 }} />
+          <AddIcon sx={{ fontSize: iconSize.md }} />
         </IconButton>
         <IconButton
           size="small"
@@ -102,12 +102,12 @@ export function GroupHeader({
           sx={{
             width: 28,
             height: 28,
-            borderRadius: '7px',
+            borderRadius: radius.inner,
             color: 'text.disabled',
-            '&:hover': { color: brand.red[500], bgcolor: brand.red[50] },
+            '&:hover': { color: 'error.main', bgcolor: 'error.light' },
           }}
         >
-          <DeleteOutlinedIcon sx={{ fontSize: 15 }} />
+          <DeleteOutlinedIcon sx={{ fontSize: iconSize.md }} />
         </IconButton>
       </Row>
     </Row>

@@ -10,7 +10,7 @@ import ExpandMoreIcon from '@mui/icons-material/ExpandMore'
 import { CatGlyph, EditableLabel, EditableMoney, ListRow, ProgressBar, Row } from '@/components/ui'
 import { fmtDollars, fmtSigned } from '@/lib/format'
 import { tabularNums } from '@/lib/sx'
-import { brand } from '@/lib/theme'
+import { icon as iconSize, motion, radius } from '@/lib/tokens'
 import { COL_W } from './ColHeader'
 
 interface LedgerRowProps {
@@ -82,19 +82,19 @@ export function LedgerRow({
       last={last}
       direction="column"
       hover={!!expandable}
+      indent={indent}
       onClick={onToggleExpand}
-      sx={{ py: 1.375, pl: indent ? 5 : 2.5 }}
     >
       <Row gap={1}>
-        <Row gap={1.375} min0 sx={{ flex: 1 }}>
+        <Row gap={1.5} min0 sx={{ flex: 1 }}>
           {expandable && (
             <ExpandMoreIcon
               sx={{
-                fontSize: 16,
+                fontSize: iconSize.md,
                 color: 'text.secondary',
                 flexShrink: 0,
                 transform: collapsed ? 'rotate(-90deg)' : 'none',
-                transition: 'transform 0.18s ease',
+                transition: `transform ${motion.fast}`,
               }}
             />
           )}
@@ -102,7 +102,7 @@ export function LedgerRow({
           <Box onClick={(e) => e.stopPropagation()} sx={{ minWidth: 0 }}>
             <EditableLabel value={label} onChange={onRename} size={14} weight={500} />
             {rollsOver && carried !== 0 && (
-              <Typography sx={{ ...tabularNums, fontSize: 11, color: 'text.disabled' }}>
+              <Typography variant="note" sx={{ ...tabularNums, color: 'text.tertiary' }}>
                 {carried > 0 ? '+' : '−'}
                 {fmtDollars(Math.abs(carried))} carried
               </Typography>
@@ -114,7 +114,7 @@ export function LedgerRow({
           {onBudget ? (
             <EditableMoney value={budget} onChange={onBudget} weight={500} />
           ) : (
-            <Typography sx={{ ...tabularNums, fontSize: 14, fontWeight: 500, color: 'text.primary' }}>
+            <Typography variant="bodyStrong" sx={{ ...tabularNums, fontWeight: 500 }}>
               {fmtDollars(budget)}
             </Typography>
           )}
@@ -124,7 +124,7 @@ export function LedgerRow({
           {onSpent ? (
             <EditableMoney value={spent} onChange={onSpent} weight={500} />
           ) : (
-            <Typography sx={{ ...tabularNums, fontSize: 14, fontWeight: 500, color: 'text.disabled' }}>
+            <Typography variant="bodyStrong" sx={{ ...tabularNums, fontWeight: 500, color: 'text.tertiary' }}>
               {rollsOver ? fmtSigned(netSpent) : fmtDollars(spent)}
             </Typography>
           )}
@@ -136,7 +136,7 @@ export function LedgerRow({
             sx={{
               ...tabularNums,
               // Amber before red: "nearly out" is worth knowing a week early.
-              color: over ? brand.red[600] : remaining < budget * 0.12 ? brand.amber[700] : 'text.secondary',
+              color: over ? 'error.main' : remaining < budget * 0.12 ? 'warning.main' : 'text.secondary',
             }}
           >
             {fmtSigned(remaining)}
@@ -155,13 +155,13 @@ export function LedgerRow({
               sx={{
                 width: 24,
                 height: 24,
-                borderRadius: '6px',
-                color: rollsOver ? brand.teal[600] : 'text.disabled',
-                bgcolor: rollsOver ? brand.teal[50] : 'transparent',
-                '&:hover': { color: rollsOver ? brand.teal[700] : 'text.secondary', bgcolor: 'grey.100' },
+                borderRadius: radius.inner,
+                color: rollsOver ? 'primary.main' : 'text.disabled',
+                bgcolor: rollsOver ? 'primary.light' : 'transparent',
+                '&:hover': { color: rollsOver ? 'primary.dark' : 'text.secondary', bgcolor: 'hover.control' },
               }}
             >
-              <AutorenewIcon sx={{ fontSize: 15 }} />
+              <AutorenewIcon sx={{ fontSize: iconSize.md }} />
             </IconButton>
           )}
           {onAdd && (
@@ -175,12 +175,12 @@ export function LedgerRow({
               sx={{
                 width: 24,
                 height: 24,
-                borderRadius: '6px',
+                borderRadius: radius.inner,
                 color: 'text.disabled',
-                '&:hover': { color: 'text.secondary', bgcolor: 'grey.100' },
+                '&:hover': { color: 'text.secondary', bgcolor: 'hover.control' },
               }}
             >
-              <AddIcon sx={{ fontSize: 15 }} />
+              <AddIcon sx={{ fontSize: iconSize.md }} />
             </IconButton>
           )}
           <IconButton
@@ -193,12 +193,12 @@ export function LedgerRow({
             sx={{
               width: 24,
               height: 24,
-              borderRadius: '6px',
+              borderRadius: radius.inner,
               color: 'text.disabled',
-              '&:hover': { color: brand.red[500], bgcolor: brand.red[50] },
+              '&:hover': { color: 'error.main', bgcolor: 'error.light' },
             }}
           >
-            <DeleteOutlinedIcon sx={{ fontSize: 15 }} />
+            <DeleteOutlinedIcon sx={{ fontSize: iconSize.md }} />
           </IconButton>
         </Row>
       </Row>
@@ -219,8 +219,8 @@ function AnnualLimitBar({
   onAnnualLimit: (v: number) => void
 }) {
   const ratio = annualLimit > 0 ? ytd / annualLimit : 0
-  const barColor = ratio >= 1 ? brand.red[500] : ratio >= 0.85 ? brand.gold[500] : brand.teal[600]
-  const textColor = ratio >= 1 ? brand.red[600] : ratio >= 0.85 ? brand.amber[700] : 'text.secondary'
+  const barColor = ratio >= 1 ? 'chart.over' : ratio >= 0.85 ? 'chart.warning' : 'chart.spent'
+  const textColor = ratio >= 1 ? 'error.main' : ratio >= 0.85 ? 'warning.main' : 'text.secondary'
 
   return (
     <Box sx={{ mt: 1, maxWidth: 340 }} onClick={(e) => e.stopPropagation()}>
@@ -228,7 +228,7 @@ function AnnualLimitBar({
         <Typography variant="note" sx={{ color: 'text.tertiary' }}>
           Annual limit · YTD
         </Typography>
-        <Row gap="2px">
+        <Row gap={0.25}>
           <Typography variant="note" sx={{ color: textColor, fontWeight: 600, ...tabularNums }}>
             {fmtDollars(ytd)} of
           </Typography>

@@ -6,11 +6,11 @@ import { Dot, Row, Stat, SurfaceCard, VDivider } from '@/components/ui'
 import type { MonthSel } from '@/lib/budget'
 import { budgetPace, type BudgetTotals } from '@/lib/budget'
 import { fmtDollars, fmtSigned } from '@/lib/format'
-import { brand } from '@/lib/theme'
+import { radius } from '@/lib/tokens'
 
 const LEGEND = [
-  { c: brand.teal[600], label: 'Spent' },
-  { c: brand.teal[200], label: 'Left to spend' },
+  { c: 'chart.spent', label: 'Spent' },
+  { c: 'chart.remaining', label: 'Left to spend' },
 ]
 
 /** The runway view: one hero number (what's left), spend pace against the days remaining. */
@@ -27,54 +27,58 @@ export function SummaryStrip({ totals, sel }: { totals: BudgetTotals; sel: Month
   return (
     <SurfaceCard>
       <Row align="stretch" sx={{ py: 2.5, px: 1 }}>
-        <Stat
-          label="Left to spend"
-          value={fmtDollars(leftToSpend)}
-          valueSize={40}
-          color={brand.teal[700]}
-          sub={
-            <Row inline gap="8px">
-              <span>{daysLeft} day{daysLeft !== 1 ? 's' : ''} to go</span>
-              <Dot size={3} color="grey.300" />
-              <span>{fmtDollars(perDay)} / day</span>
-            </Row>
-          }
-          sx={{ ...cellSx, flex: 1.5 }}
-        />
+        <Box sx={{ ...cellSx, flex: 1.5 }}>
+          <Stat
+            label="Left to spend"
+            value={fmtDollars(leftToSpend)}
+            size="hero"
+            color="primary.main"
+            sub={
+              <Row inline gap={1}>
+                <span>{daysLeft} day{daysLeft !== 1 ? 's' : ''} to go</span>
+                <Dot size={3} color="dividerStrong" />
+                <span>{fmtDollars(perDay)} / day</span>
+              </Row>
+            }
+          />
+        </Box>
         <VDivider sx={{ my: 0.75 }} />
-        <Stat
-          label="Spending remaining"
-          value={fmtSigned(spendingRemaining)}
-          valueColor={spendingRemaining < 0 ? brand.red[600] : undefined}
-          sub="outside savings"
-          sx={cellSx}
-        />
+        <Box sx={cellSx}>
+          <Stat
+            label="Spending remaining"
+            value={fmtSigned(spendingRemaining)}
+            valueColor={spendingRemaining < 0 ? 'error.main' : undefined}
+            sub="outside savings"
+          />
+        </Box>
         <VDivider sx={{ my: 0.75 }} />
-        <Stat
-          label="Overspent so far"
-          value={fmtDollars(overspent)}
-          valueColor={overspent > 0 ? brand.amber[700] : undefined}
-          sub="above an even pace"
-          sx={cellSx}
-        />
+        <Box sx={cellSx}>
+          <Stat
+            label="Overspent so far"
+            value={fmtDollars(overspent)}
+            valueColor={overspent > 0 ? 'warning.main' : undefined}
+            sub="above an even pace"
+          />
+        </Box>
         <VDivider sx={{ my: 0.75 }} />
-        <Stat
-          label="Unbudgeted"
-          value={fmtSigned(unbudgeted)}
-          valueColor={unbudgeted < 0 ? brand.red[600] : undefined}
-          sub="income minus budget"
-          sx={cellSx}
-        />
+        <Box sx={cellSx}>
+          <Stat
+            label="Unbudgeted"
+            value={fmtSigned(unbudgeted)}
+            valueColor={unbudgeted < 0 ? 'error.main' : undefined}
+            sub="income minus budget"
+          />
+        </Box>
       </Row>
 
       <Box sx={{ px: 3.5, pb: 2.5 }}>
-        <Row align="stretch" sx={{ height: 8, borderRadius: 999, overflow: 'hidden', bgcolor: 'grey.100' }}>
-          {spentFrac > 0 && <Box sx={{ width: `${Math.min(100, spentFrac * 100)}%`, bgcolor: brand.teal[600] }} />}
-          {leftFrac > 0 && <Box sx={{ width: `${leftFrac * 100}%`, bgcolor: brand.teal[200] }} />}
+        <Row align="stretch" sx={{ height: 8, borderRadius: radius.pill, overflow: 'hidden', bgcolor: 'background.control' }}>
+          {spentFrac > 0 && <Box sx={{ width: `${Math.min(100, spentFrac * 100)}%`, bgcolor: 'chart.spent' }} />}
+          {leftFrac > 0 && <Box sx={{ width: `${leftFrac * 100}%`, bgcolor: 'chart.remaining' }} />}
         </Row>
         <Row gap={2} wrap sx={{ mt: 1.25 }}>
           {LEGEND.map(({ c, label }) => (
-            <Row key={label} inline gap="7px">
+            <Row key={label} inline gap={1}>
               <Dot size={9} color={c} />
               <Typography variant="label" sx={{ color: 'text.secondary' }}>
                 {label}

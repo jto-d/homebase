@@ -3,7 +3,7 @@
 import { useCallback, useState } from 'react'
 import Box from '@mui/material/Box'
 import TextField from '@mui/material/TextField'
-import { brand } from '@/lib/theme'
+import { motion, radius, shadow } from '@/lib/tokens'
 
 interface EditableLabelProps {
   value: string
@@ -33,10 +33,10 @@ export function EditableLabel({ value, onChange, size = 14, weight = 500 }: Edit
           height: 28,
           border: '1px solid',
           borderColor: 'primary.main',
-          borderRadius: '7px',
+          borderRadius: radius.inner,
           px: 1,
-          bgcolor: '#fff',
-          boxShadow: `0 0 0 2px ${brand.accentSoft}`,
+          bgcolor: 'background.paper',
+          boxShadow: shadow.focusRing,
         }}
       >
         <TextField
@@ -70,15 +70,15 @@ export function EditableLabel({ value, onChange, size = 14, weight = 500 }: Edit
         px: 0.5,
         cursor: 'text',
         border: '1px solid transparent',
-        borderRadius: '7px',
+        borderRadius: radius.inner,
         bgcolor: 'transparent',
         fontFamily: 'inherit',
         fontSize: size,
         fontWeight: weight,
         color: 'text.primary',
         textAlign: 'left',
-        '&:hover': { bgcolor: 'grey.50', borderColor: 'divider' },
-        transition: 'background 0.15s ease',
+        '&:hover': { bgcolor: 'hover.row', borderColor: 'divider' },
+        transition: `background-color ${motion.fast}`,
       }}
     >
       {value}

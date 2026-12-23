@@ -175,7 +175,7 @@ export function TransactionsView({ month, data }: { month: MonthSel; data: Trans
               transition: 'transform 0.18s ease',
             }}
           />
-          <Eyebrow sx={{ color: tone, lineHeight: 1 }}>{title}</Eyebrow>
+          <Eyebrow color={tone}>{title}</Eyebrow>
           <Box
             sx={{
               display: 'inline-grid',

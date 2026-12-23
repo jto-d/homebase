@@ -34,7 +34,7 @@ import LocalPharmacyIcon from '@mui/icons-material/LocalPharmacyOutlined'
 import PublicIcon from '@mui/icons-material/PublicOutlined'
 import CategoryIcon from '@mui/icons-material/CategoryOutlined'
 import PercentIcon from '@mui/icons-material/PercentOutlined'
-import { brand } from '@/lib/theme'
+import { radius } from '@/lib/tokens'
 
 /**
  * Icon slugs a budget node can carry. Stored as a string on `BudgetNode.icon`
@@ -82,12 +82,10 @@ const ICON_MAP: Record<string, React.ElementType> = {
 }
 
 const TONE_STYLES = {
-  neutral: { bgcolor: 'grey.100', color: 'text.secondary' },
-  // Literal, not `primary.50`: createTheme generates no numeric shades for
-  // `primary`, so that token resolves to nothing and the glyph loses its ground.
-  accent: { bgcolor: brand.teal[50], color: 'primary.main' },
-  amber: { bgcolor: brand.gold[50], color: brand.amber[700] },
-  red: { bgcolor: brand.red[50], color: brand.red[600] },
+  neutral: { bgcolor: 'background.control', color: 'text.secondary' },
+  accent: { bgcolor: 'primary.light', color: 'primary.main' },
+  amber: { bgcolor: 'warning.light', color: 'warning.main' },
+  red: { bgcolor: 'error.light', color: 'error.main' },
 } as const
 
 type Tone = keyof typeof TONE_STYLES
@@ -108,7 +106,7 @@ export function CatGlyph({ icon, size = 32, tone = 'neutral', sx }: CatGlyphProp
       sx={{
         width: size,
         height: size,
-        borderRadius: `${Math.round(size * 0.3)}px`,
+        borderRadius: radius.control,
         flexShrink: 0,
         display: 'grid',
         placeItems: 'center',

@@ -1,7 +1,7 @@
 'use client'
 
 import Box from '@mui/material/Box'
-import { brand } from '@/lib/theme'
+import { motion, radius, shadow, space } from '@/lib/tokens'
 
 export interface SegmentedOption {
   value: string
@@ -25,10 +25,10 @@ export function Segmented({ value, onChange, options, size = 'md' }: SegmentedPr
     <Box
       sx={{
         display: 'inline-flex',
-        p: '3px',
-        gap: '2px',
-        background: brand.zinc[100],
-        borderRadius: '9px',
+        p: space.trackInset,
+        gap: 0.25,
+        bgcolor: 'background.control',
+        borderRadius: radius.control,
         border: '1px solid',
         borderColor: 'divider',
       }}
@@ -44,20 +44,19 @@ export function Segmented({ value, onChange, options, size = 'md' }: SegmentedPr
             sx={{
               display: 'inline-flex',
               alignItems: 'center',
-              gap: '6px',
+              gap: 0.75,
               height: innerH,
-              px: '12px',
+              px: 1.5,
               border: 'none',
               cursor: 'pointer',
-              borderRadius: '7px',
+              borderRadius: radius.inner,
+              typography: 'body',
               fontFamily: 'inherit',
-              fontSize: '13px',
               fontWeight: 600,
-              letterSpacing: '-0.005em',
-              background: active ? '#fff' : 'transparent',
-              color: active ? brand.zinc[950] : brand.zinc[500],
-              boxShadow: active ? '0 1px 2px rgba(16,24,32,.05)' : 'none',
-              transition: 'background 180ms ease, color 180ms ease',
+              bgcolor: active ? 'background.paper' : 'transparent',
+              color: active ? 'text.primary' : 'text.secondary',
+              boxShadow: active ? shadow.raised : 'none',
+              transition: `background-color ${motion.fast}, color ${motion.fast}`,
             }}
           >
             {o.icon}

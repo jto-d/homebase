@@ -5,11 +5,11 @@ import Button from '@mui/material/Button'
 import Collapse from '@mui/material/Collapse'
 import Typography from '@mui/material/Typography'
 import AddIcon from '@mui/icons-material/Add'
-import { Row, SurfaceCard } from '@/components/ui'
+import { Eyebrow, Row, SurfaceCard } from '@/components/ui'
 import type { BudgetTotals, BudgetTreeNode } from '@/lib/budget'
 import { fmtDollars, fmtSigned } from '@/lib/format'
 import { tabularNums } from '@/lib/sx'
-import { brand } from '@/lib/theme'
+import { icon } from '@/lib/tokens'
 import { COL_W, ColHeader } from './ColHeader'
 import { GroupHeader } from './GroupHeader'
 import { LedgerRow } from './LedgerRow'
@@ -134,7 +134,7 @@ export function BudgetLedger({
 
             {group.children.length === 0 && (
               <Box sx={{ p: 2.5, textAlign: 'center' }}>
-                <Typography variant="body" sx={{ color: 'text.tertiary' }}>
+                <Typography variant="paragraph" sx={{ color: 'text.tertiary' }}>
                   Nothing in here yet. Add a category.
                 </Typography>
               </Box>
@@ -145,46 +145,25 @@ export function BudgetLedger({
 
       <Row sx={{ px: 2.5, py: 1.25, borderBottom: '1px solid', borderColor: 'divider' }}>
         <Button
+          variant="subtle"
           size="small"
-          startIcon={<AddIcon sx={{ fontSize: 14 }} />}
+          startIcon={<AddIcon sx={{ fontSize: icon.sm }} />}
           onClick={onAddGroup}
-          sx={{
-            textTransform: 'none',
-            fontSize: 12,
-            fontWeight: 500,
-            color: 'text.disabled',
-            px: 1,
-            py: 0.5,
-            borderRadius: '7px',
-            '&:hover': { color: 'text.secondary', bgcolor: 'grey.100' },
-          }}
+          sx={{ typography: 'label', color: 'text.tertiary', '&:hover': { color: 'text.secondary' } }}
         >
           Add group
         </Button>
       </Row>
 
-      <Row gap={1} sx={{ px: 2.5, py: 1.875, borderTop: '1px solid', borderColor: 'grey.300', bgcolor: 'grey.50' }}>
-        <Typography
-          sx={{
-            flex: 1,
-            fontSize: 13,
-            fontWeight: 700,
-            letterSpacing: '0.01em',
-            textTransform: 'uppercase',
-            color: 'text.secondary',
-          }}
-        >
+      <Row gap={1} sx={{ px: 2.5, py: 1.75, borderTop: '1px solid', borderColor: 'dividerStrong', bgcolor: 'background.sunken' }}>
+        <Eyebrow color="text.secondary" sx={{ flex: 1 }}>
           Total budgeted
-        </Typography>
+        </Eyebrow>
         {[totals.budgeted, totals.spent, totalCarried + totals.budgeted - totals.spent].map((v, i) => (
-          <Box key={i} sx={{ width: COL_W, textAlign: 'right', ...(i === 2 ? { pr: '8px' } : {}) }}>
+          <Box key={i} sx={{ width: COL_W, textAlign: 'right', ...(i === 2 ? { pr: 1 } : {}) }}>
             <Typography
-              sx={{
-                ...tabularNums,
-                fontSize: 15,
-                fontWeight: 700,
-                color: i === 2 && v < 0 ? brand.red[600] : 'text.primary',
-              }}
+              variant="bodyStrong"
+              sx={{ ...tabularNums, color: i === 2 && v < 0 ? 'error.main' : 'text.primary' }}
             >
               {i === 2 ? fmtSigned(v) : fmtDollars(v)}
             </Typography>

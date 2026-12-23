@@ -3,8 +3,7 @@
 import { useCallback, useState } from 'react'
 import Box from '@mui/material/Box'
 import TextField from '@mui/material/TextField'
-import Typography from '@mui/material/Typography'
-import { brand } from '@/lib/theme'
+import { motion, radius, shadow } from '@/lib/tokens'
 import { fmtDollars, fmtMoney } from '@/lib/format'
 import { roundCents } from '@/lib/budget'
 
@@ -46,13 +45,13 @@ export function EditableMoney({ value, onChange, muted, precise, color, size = 1
           height: 28,
           border: '1px solid',
           borderColor: 'primary.main',
-          borderRadius: '7px',
+          borderRadius: radius.inner,
           px: 1,
-          bgcolor: '#fff',
-          boxShadow: `0 0 0 2px ${brand.accentSoft}`,
+          bgcolor: 'background.paper',
+          boxShadow: shadow.focusRing,
         }}
       >
-        <Typography sx={{ color: 'text.disabled', fontSize: size, fontWeight: weight }}>$</Typography>
+        <Box component="span" sx={{ color: 'text.tertiary', fontSize: size, fontWeight: weight }}>$</Box>
         <TextField
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
@@ -76,7 +75,7 @@ export function EditableMoney({ value, onChange, muted, precise, color, size = 1
               },
             },
           }}
-          sx={{ ml: '2px' }}
+          sx={{ ml: 0.25 }}
         />
       </Box>
     )
@@ -99,15 +98,15 @@ export function EditableMoney({ value, onChange, muted, precise, color, size = 1
         px: 1,
         cursor: 'text',
         border: '1px solid transparent',
-        borderRadius: '7px',
+        borderRadius: radius.inner,
         bgcolor: 'transparent',
         fontFamily: 'inherit',
         fontVariantNumeric: 'tabular-nums',
         fontSize: size,
         fontWeight: weight,
         color: color || (muted && value === 0 ? 'text.disabled' : 'text.primary'),
-        '&:hover': { bgcolor: 'grey.50', borderColor: 'divider' },
-        transition: 'background 0.15s ease',
+        '&:hover': { bgcolor: 'hover.row', borderColor: 'divider' },
+        transition: `background-color ${motion.fast}`,
       }}
     >
       {value === 0 && muted ? '—' : precise ? fmtMoney(value) : fmtDollars(value)}

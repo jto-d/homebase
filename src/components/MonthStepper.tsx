@@ -8,7 +8,7 @@ import { Row } from '@/components/ui'
 import { monthOrdinal } from '@/lib/budget'
 import { monthLabel } from '@/lib/format'
 import { tabularNums } from '@/lib/sx'
-import { brand } from '@/lib/theme'
+import { icon, radius, shadow, space } from '@/lib/tokens'
 
 export interface MonthSel {
   year: number
@@ -51,24 +51,24 @@ export function MonthStepper({
   const arrowSx = (disabled: boolean) => ({
     width: 32,
     height: 32,
-    borderRadius: '7px',
+    borderRadius: radius.inner,
     color: disabled ? 'text.disabled' : 'text.secondary',
     '&:hover': {
-      bgcolor: disabled ? 'transparent' : '#fff',
-      boxShadow: disabled ? 'none' : brand.shadow.sm,
+      bgcolor: disabled ? 'transparent' : 'background.paper',
+      boxShadow: disabled ? 'none' : shadow.raised,
     },
   })
 
   return (
     <Row
       inline
-      gap="2px"
+      gap={0.25}
       sx={{
-        p: '3px',
-        bgcolor: 'grey.100',
+        p: space.trackInset,
+        bgcolor: 'background.control',
         border: '1px solid',
         borderColor: 'divider',
-        borderRadius: '9px',
+        borderRadius: radius.control,
       }}
     >
       <IconButton
@@ -78,7 +78,7 @@ export function MonthStepper({
         onClick={() => onChange(step(value, -1))}
         sx={arrowSx(atStart)}
       >
-        <ChevronLeftIcon sx={{ fontSize: 17 }} />
+        <ChevronLeftIcon sx={{ fontSize: icon.lg }} />
       </IconButton>
       <Typography variant="bodyStrong" sx={{ minWidth: 130, textAlign: 'center', ...tabularNums }}>
         {monthLabel(value.year, value.month)}
@@ -90,7 +90,7 @@ export function MonthStepper({
         onClick={() => onChange(step(value, 1))}
         sx={arrowSx(atEnd)}
       >
-        <ChevronRightIcon sx={{ fontSize: 17 }} />
+        <ChevronRightIcon sx={{ fontSize: icon.lg }} />
       </IconButton>
     </Row>
   )

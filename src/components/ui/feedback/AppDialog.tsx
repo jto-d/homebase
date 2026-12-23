@@ -5,6 +5,7 @@ import Dialog from '@mui/material/Dialog'
 import IconButton from '@mui/material/IconButton'
 import Typography from '@mui/material/Typography'
 import CloseIcon from '@mui/icons-material/Close'
+import { icon, space } from '@/lib/tokens'
 import { Row } from '../layout/Flex'
 
 export function AppDialog({
@@ -39,27 +40,28 @@ export function AppDialog({
         },
       }}
     >
-      <Row align="start" justify="between" sx={{ p: '20px 22px 14px', flex: 'none' }}>
+      <Row align="start" justify="between" sx={{ px: space.dialogInset, pt: 2.5, pb: 1.75, flex: 'none' }}>
         <Box>
-          <Typography
-            component="h2"
-            sx={{ m: 0, fontSize: 20, fontWeight: 600, letterSpacing: '-0.015em', color: 'text.primary' }}
-          >
+          <Typography variant="title" component="h2">
             {title}
           </Typography>
-          {subtitle && <Typography sx={{ mt: '4px', fontSize: 13, color: 'grey.500' }}>{subtitle}</Typography>}
+          {subtitle && (
+            <Typography variant="body" sx={{ mt: 0.5, color: 'text.tertiary' }}>
+              {subtitle}
+            </Typography>
+          )}
         </Box>
         <IconButton
           onClick={onClose}
           aria-label="Close"
           sx={{
             color: 'text.disabled',
-            mt: '-2px',
-            mr: '-6px',
-            '&:hover': { bgcolor: 'grey.100', color: 'text.secondary' },
+            mt: -0.25,
+            mr: -0.75,
+            '&:hover': { bgcolor: 'hover.control', color: 'text.secondary' },
           }}
         >
-          <CloseIcon sx={{ fontSize: 18 }} />
+          <CloseIcon sx={{ fontSize: icon.lg }} />
         </IconButton>
       </Row>
       {children}
