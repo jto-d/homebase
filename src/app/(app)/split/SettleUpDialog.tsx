@@ -7,6 +7,7 @@ import Stack from '@mui/material/Stack'
 import TextField from '@mui/material/TextField'
 import Typography from '@mui/material/Typography'
 import { AppDialog } from '@/components/ui'
+import { today } from '@/lib/date'
 import { memberLabel } from '@/lib/members'
 import { space } from '@/lib/tokens'
 import type { Member } from '@/components/MemberAvatar'
@@ -28,7 +29,7 @@ interface SettleUpDialogProps {
 export function SettleUpDialog({ onClose, debtor, creditor, amountOwed, onSubmit }: SettleUpDialogProps) {
   const [fromUserId, setFromUserId] = useState(debtor.id)
   const [amount, setAmount] = useState(String(amountOwed))
-  const [date, setDate] = useState(() => new Date().toISOString().slice(0, 10))
+  const [date, setDate] = useState(() => today())
   const [note, setNote] = useState('')
   const [error, setError] = useState<string | null>(null)
 
