@@ -21,6 +21,7 @@ interface EditableMoneyProps {
 export function EditableMoney({ value, onChange, muted, precise, color, size = 14, weight = 500 }: EditableMoneyProps) {
   const [editing, setEditing] = useState(false)
   const [draft, setDraft] = useState('')
+  const [byKeyboard, setByKeyboard] = useState(false)
 
   const commit = useCallback(() => {
     const cleaned = draft.replace(/[^0-9.]/g, '')
@@ -51,8 +52,11 @@ export function EditableMoney({ value, onChange, muted, precise, color, size = 1
           onChange={(e) => setDraft(e.target.value)}
           onBlur={commit}
           onKeyDown={(e) => {
+            if (e.key !== 'Enter' && e.key !== 'Escape') return
+            e.preventDefault()
+            setByKeyboard(true)
             if (e.key === 'Enter') commit()
-            else if (e.key === 'Escape') setEditing(false)
+            else setEditing(false)
           }}
           variant="standard"
           autoFocus
@@ -78,8 +82,10 @@ export function EditableMoney({ value, onChange, muted, precise, color, size = 1
   return (
     <Box
       component="button"
+      autoFocus={byKeyboard}
       onClick={() => {
         setDraft(value ? String(value) : '')
+        setByKeyboard(false)
         setEditing(true)
       }}
       title="Click to edit"
