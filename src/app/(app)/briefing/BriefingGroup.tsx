@@ -3,11 +3,11 @@
 import Button from '@mui/material/Button'
 import Typography from '@mui/material/Typography'
 import { Row, Stack } from '@/components/ui'
-import { fmtMoney } from '@/lib/format'
+import { fmtMoney, plural } from '@/lib/format'
 import { tabularNums } from '@/lib/sx'
 import type { Desk } from './BriefingView'
 import { ChargeRow } from './ChargeRow'
-import { common, historyWords, plural, total, type Charge, type ChargeGroup } from './digest'
+import { common, historyWords, total, type Charge, type ChargeGroup } from './digest'
 import { Expander } from './Expander'
 import { CategoryWord, SplitWord } from './Word'
 

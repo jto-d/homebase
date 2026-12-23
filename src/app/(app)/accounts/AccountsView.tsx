@@ -15,7 +15,7 @@ import { MemberAvatar, type Member } from '@/components/MemberAvatar'
 import { LinkBankDialog } from '@/components/LinkBankDialog'
 import { CatGlyph, EditableLabel, Eyebrow, ListRow, Row, Segmented, Stack, Stat, SurfaceCard } from '@/components/ui'
 import { attempt } from '@/lib/attempt'
-import { fmtDollars, fmtMoney } from '@/lib/format'
+import { fmtDollars, fmtMoney, fmtNet } from '@/lib/format'
 import { memberLabel } from '@/lib/members'
 import { tabularNums, truncate } from '@/lib/sx'
 import { icon as iconSize, motion } from '@/lib/tokens'
@@ -188,10 +188,6 @@ export function AccountsView({ accounts: all, loadError }: { accounts: Account[]
 
 function capitalize(s: string): string {
   return s.charAt(0).toUpperCase() + s.slice(1)
-}
-
-function fmtNet(n: number): string {
-  return (n < 0 ? '−' : '') + fmtDollars(n)
 }
 
 function AccountRow({

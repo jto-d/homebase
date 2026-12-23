@@ -12,6 +12,7 @@ import {
 } from '@/lib/budget'
 import { monthRange, parseDateOnly, type MonthSel } from '@/lib/date'
 import { publicMessage, UserFacingError } from '@/lib/errors'
+import { fmtMoney } from '@/lib/format'
 import { fileableLeaves, filedWhere } from './budget'
 import { assertMember } from './household'
 import { requireHousehold, type Viewer } from './session'
@@ -341,7 +342,7 @@ async function fileTransaction(
   const now = filingOf(txn, userId, leaves)
   if (filed > 0 && !overwrite) {
     throw new UserFacingError(
-      `${txn.merchant} is already filed under ${now.category}, partner share $${(now.partnerAmount ?? 0).toFixed(2)}. Set overwrite to change it.`
+      `${txn.merchant} is already filed under ${now.category}, partner share ${fmtMoney(now.partnerAmount ?? 0)}. Set overwrite to change it.`
     )
   }
 

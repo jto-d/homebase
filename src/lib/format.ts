@@ -12,6 +12,14 @@ export function fmtSigned(amount: number): string {
   return (amount < 0 ? '−' : '+') + '$' + Math.round(Math.abs(amount)).toLocaleString('en-US')
 }
 
+export function fmtNet(n: number): string {
+  return (n < 0 ? '−' : '') + fmtDollars(n)
+}
+
+export function plural(n: number, noun: string): string {
+  return `${n} ${noun}${n === 1 ? '' : 's'}`
+}
+
 export function clamp01(x: number): number {
   return Math.max(0, Math.min(1, x))
 }
@@ -30,4 +38,11 @@ export function fmtDay(iso: string): string {
     day: 'numeric',
     timeZone: 'UTC',
   })
+}
+
+export function whenRan(iso: string): string {
+  const ran = new Date(iso)
+  const time = ran.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })
+  const isToday = ran.toDateString() === new Date().toDateString()
+  return `${isToday ? 'today' : ran.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })} at ${time}`
 }

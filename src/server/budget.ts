@@ -4,6 +4,7 @@ import { budgetLeaves, rentNodeIds, roundCents, savingsNodeIds } from '@/lib/bud
 import { DEFAULT_GROUPS, DEFAULT_INCOME } from '@/lib/budgetDefaults'
 import { addMonths, daysInMonth, monthOrdinal, monthRange, utcDayOfMonth, utcMonth } from '@/lib/date'
 import { UserFacingError } from '@/lib/errors'
+import { plural } from '@/lib/format'
 import { assertMember } from './household'
 import { requireHousehold } from './session'
 
@@ -356,7 +357,7 @@ export async function deleteBudgetNode(householdId: string, { id }: { id: string
   const filed = await prisma.transactionSplit.count({ where: { budgetId: { in: ids } } })
   if (filed > 0) {
     throw new UserFacingError(
-      `${filed} transaction${filed === 1 ? '' : 's'} still filed under this — refile them first`
+      `${plural(filed, 'transaction')} still filed under this — refile them first`
     )
   }
 

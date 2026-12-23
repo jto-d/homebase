@@ -1,4 +1,5 @@
 import { shareCents, sumMoney } from '@/lib/budget'
+import { plural } from '@/lib/format'
 import type { WaitingCharge } from '@/server/briefing'
 
 export interface Charge extends WaitingCharge {
@@ -16,8 +17,6 @@ export interface ChargeGroup {
 export const total = (charges: readonly Charge[]) => sumMoney(charges, (c) => c.amount)
 
 export const partnerShare = (c: Charge) => shareCents(c.amount, c.partnerPercent ?? 0) / 100
-
-export const plural = (n: number, noun: string) => `${n} ${noun}${n === 1 ? '' : 's'}`
 
 export function common<T>(values: readonly T[]): T | undefined {
   return new Set(values).size === 1 ? values[0] : undefined

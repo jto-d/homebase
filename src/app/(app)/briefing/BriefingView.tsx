@@ -12,7 +12,7 @@ import { MemberAvatar } from '@/components/MemberAvatar'
 import { Row, Segmented, Stack } from '@/components/ui'
 import { attempt } from '@/lib/attempt'
 import { roundCents, sumMoney } from '@/lib/budget'
-import { fmtMoney } from '@/lib/format'
+import { fmtMoney, plural, whenRan } from '@/lib/format'
 import { memberLabel } from '@/lib/members'
 import { tabularNums } from '@/lib/sx'
 import type { ActionResult } from '@/server/action'
@@ -22,7 +22,7 @@ import { SplitShareDialog } from '../transactions/SplitShareDialog'
 import * as actions from './actions'
 import { BriefingGroup } from './BriefingGroup'
 import { BriefingQuestion } from './BriefingQuestion'
-import { partnerShare, plural, sortDigest, total, type Charge, type Edit } from './digest'
+import { partnerShare, sortDigest, total, type Charge, type Edit } from './digest'
 import { NoteDialog } from './NoteDialog'
 
 export interface Desk {
@@ -36,13 +36,6 @@ export interface Desk {
   tell: (charges: Charge[]) => void
   setAmount: (charge: Charge, amount: number) => void
   remove: (charge: Charge) => void
-}
-
-function whenRan(iso: string): string {
-  const ran = new Date(iso)
-  const time = ran.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })
-  const isToday = ran.toDateString() === new Date().toDateString()
-  return `${isToday ? 'today' : ran.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })} at ${time}`
 }
 
 const ERROR_TOAST = 'briefing-error'
