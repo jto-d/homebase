@@ -191,7 +191,10 @@ a model makes the next `prisma migrate dev` drop its table: only do that when as
 `/api/mcp` lets an outside AI agent clear the transaction inbox. **Homebase itself never calls an LLM.**
 
 - `src/app/api/mcp/route.ts` holds tool definitions only. The work happens in `src/server/`
-  (`inbox.ts` for reads, `fileTransactions` in `transactions.ts` for writes).
+  (`inbox.ts` for reads, `briefing.ts` and `fileTransactions` in `transactions.ts` for writes).
+- `propose_transactions` saves suggestions without asking; a person approves them on Briefing. It must
+  never file a charge. `file_transactions` is only for charges the person approved in chat.
+- Only filed charges count in budgets (`filedWhere` in `budget.ts`). Any new spending query needs that filter.
 - Every tool gets its `Viewer` from the bearer token (`src/server/mcpAuth.ts`), never from an
   argument. `requireHousehold()` reads the browser session and doesn't work here.
 - `MCP_TOKENS` holds one token per person, as `<token>=<email>,<token>=<email>`. Empty rejects everything.
