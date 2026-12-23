@@ -7,6 +7,7 @@ import Stack from '@mui/material/Stack'
 import TextField from '@mui/material/TextField'
 import Typography from '@mui/material/Typography'
 import { AppDialog } from '@/components/ui'
+import { today } from '@/lib/date'
 import { memberLabel } from '@/lib/members'
 import { space } from '@/lib/tokens'
 import type { Member } from '@/components/MemberAvatar'
@@ -23,7 +24,7 @@ interface AddTransactionDialogProps {
 
 export function AddTransactionDialog({ open, onClose, members, meId, onSubmit }: AddTransactionDialogProps) {
   const [merchant, setMerchant] = useState('')
-  const [date, setDate] = useState(() => new Date().toISOString().slice(0, 10))
+  const [date, setDate] = useState(() => today())
   const [amount, setAmount] = useState('')
   const [payer, setPayer] = useState(meId)
   const [error, setError] = useState<string | null>(null)
