@@ -17,7 +17,7 @@ import { MonthStepper, type MonthSel } from '@/components/MonthStepper'
 import { Eyebrow, ProgressBar, Segmented, Stack, SurfaceCard } from '@/components/ui'
 import { attempt } from '@/lib/attempt'
 import { memberLabel } from '@/lib/members'
-import { brand } from '@/lib/theme'
+import { icon, motion, radius } from '@/lib/tokens'
 import type { ActionResult } from '@/server/action'
 import type { syncPlaidTransactions } from '@/server/plaid'
 import type { Transaction, TransactionsMonth } from '@/server/transactions'
@@ -164,15 +164,15 @@ export function TransactionsView({ month, data }: { month: MonthSel; data: Trans
             pt: 2,
             pb: collapsed ? 2 : 0.5,
             cursor: 'pointer',
-            '&:hover': { bgcolor: 'grey.50' },
+            '&:hover': { bgcolor: 'hover.row' },
           }}
         >
           <ExpandMoreIcon
             sx={{
-              fontSize: 16,
+              fontSize: icon.md,
               color: 'text.secondary',
               transform: collapsed ? 'rotate(-90deg)' : 'none',
-              transition: 'transform 0.18s ease',
+              transition: `transform ${motion.fast}`,
             }}
           />
           <Eyebrow color={tone}>{title}</Eyebrow>
@@ -182,12 +182,11 @@ export function TransactionsView({ month, data }: { month: MonthSel; data: Trans
               placeItems: 'center',
               minWidth: 20,
               height: 18,
-              px: '6px',
-              borderRadius: '999px',
-              bgcolor: 'grey.100',
+              px: 0.75,
+              borderRadius: radius.pill,
+              bgcolor: 'background.control',
               color: 'text.secondary',
-              fontSize: 11,
-              fontWeight: 600,
+              typography: 'note',
             }}
           >
             {items.length}
@@ -224,9 +223,7 @@ export function TransactionsView({ month, data }: { month: MonthSel; data: Trans
   return (
     <Stack gap={3} sx={{ maxWidth: 1040, mx: 'auto' }}>
       <Stack direction="row" align="center" justify="between">
-        <Typography variant="h5" sx={{ fontWeight: 700 }}>
-          Transactions
-        </Typography>
+        <Typography variant="pageTitle">Transactions</Typography>
         <Stack direction="row" gap={1.5} align="center">
           <MonthStepper value={shown} onChange={go} min={budgetStart} />
           <Button
@@ -257,15 +254,15 @@ export function TransactionsView({ month, data }: { month: MonthSel; data: Trans
 
       <LoadingArea loading={loading}>
         <SurfaceCard>
-          <Stack direction="row" align="center" justify="between" gap={2.5} sx={{ px: 2.5, py: 1.75, borderBottom: '1px solid', borderColor: 'divider', bgcolor: 'grey.50' }}>
+          <Stack direction="row" align="center" justify="between" gap={2.5} sx={{ px: 2.5, py: 1.75, borderBottom: '1px solid', borderColor: 'divider', bgcolor: 'background.sunken' }}>
             <Stack sx={{ minWidth: 220 }} gap={0.5}>
               <Stack direction="row" justify="between">
                 <Eyebrow>Filed</Eyebrow>
-                <Typography variant="caption" sx={{ fontWeight: 600 }}>
+                <Typography variant="label" sx={{ fontWeight: 600 }}>
                   {filed.length} of {total}
                 </Typography>
               </Stack>
-              <ProgressBar value={filedPct} color={brand.teal[600]} thin />
+              <ProgressBar value={filedPct} color="chart.spent" thin />
             </Stack>
             <Segmented
               value={tab}
@@ -278,23 +275,23 @@ export function TransactionsView({ month, data }: { month: MonthSel; data: Trans
             />
           </Stack>
 
-          {tab !== 'filed' && renderGroup('Needs assignment', brand.amber[700], unfiled)}
+          {tab !== 'filed' && renderGroup('Needs assignment', 'warning.main', unfiled)}
           {tab !== 'unfiled' && renderGroup('Filed', 'text.secondary', filed)}
 
           {total > 0 && unfiled.length === 0 && tab !== 'filed' && (
             <Stack align="center" gap={1} sx={{ py: 6, px: 3, textAlign: 'center' }}>
-              <Box sx={{ width: 44, height: 44, borderRadius: '999px', bgcolor: brand.accentSoft, display: 'grid', placeItems: 'center' }}>
-                <CheckCircleOutlineIcon sx={{ color: brand.teal[700] }} />
+              <Box sx={{ width: 44, height: 44, borderRadius: radius.pill, bgcolor: 'primary.light', display: 'grid', placeItems: 'center' }}>
+                <CheckCircleOutlineIcon sx={{ color: 'primary.main' }} />
               </Box>
-              <Typography sx={{ fontWeight: 600 }}>Everything&rsquo;s filed</Typography>
-              <Typography variant="body2" sx={{ color: 'text.secondary' }}>
+              <Typography variant="panelTitle">Everything&rsquo;s filed</Typography>
+              <Typography variant="paragraph" sx={{ color: 'text.secondary' }}>
                 All {total} transactions are assigned to a budget{partner ? ', a split, or both' : ''}.
               </Typography>
             </Stack>
           )}
 
           {total === 0 && (
-            <Typography variant="body2" sx={{ color: 'text.secondary', p: 3 }}>
+            <Typography variant="paragraph" sx={{ color: 'text.secondary', px: 2.5, py: 3 }}>
               Nothing this month.
             </Typography>
           )}

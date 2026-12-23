@@ -3,9 +3,9 @@
 import { signIn } from 'next-auth/react'
 import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
-import Card from '@mui/material/Card'
 import Stack from '@mui/material/Stack'
 import Typography from '@mui/material/Typography'
+import { SurfaceCard } from '@/components/ui'
 
 export default function LoginPage() {
   return (
@@ -18,12 +18,12 @@ export default function LoginPage() {
         p: 2,
       }}
     >
-      <Card sx={{ p: 5, width: '100%', maxWidth: 380 }}>
-        <Stack spacing={3} sx={{ alignItems: 'center', textAlign: 'center' }}>
-          <Typography variant="h4" sx={{ fontWeight: 700, color: 'primary.main' }}>
+      <SurfaceCard sx={{ width: '100%', maxWidth: 380 }}>
+        <Stack spacing={3} sx={{ p: 5, alignItems: 'center', textAlign: 'center' }}>
+          <Typography variant="wordmark" sx={{ color: 'primary.main' }}>
             Homebase
           </Typography>
-          <Typography variant="body2" sx={{ color: 'text.secondary' }}>
+          <Typography variant="paragraph" sx={{ color: 'text.secondary' }}>
             Shared personal finance for two.
           </Typography>
           <Button
@@ -36,7 +36,7 @@ export default function LoginPage() {
             Continue with Google
           </Button>
         </Stack>
-      </Card>
+      </SurfaceCard>
     </Box>
   )
 }

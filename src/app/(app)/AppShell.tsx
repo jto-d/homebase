@@ -59,14 +59,14 @@ export function AppShell({ data, children }: { data: HouseholdData; children: Re
             py: 2,
             borderBottom: '1px solid',
             borderColor: 'divider',
-            bgcolor: '#fff',
+            bgcolor: 'background.paper',
           }}
         >
           <Typography
             component={Link}
             href="/budget"
-            variant="h6"
-            sx={{ fontWeight: 700, color: 'primary.main', textDecoration: 'none' }}
+            variant="title"
+            sx={{ color: 'primary.main', textDecoration: 'none' }}
           >
             Homebase
           </Typography>

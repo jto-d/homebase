@@ -10,6 +10,8 @@ import { MemberAvatar } from '@/components/MemberAvatar'
 import type { Member } from '@/components/MemberAvatar'
 import { fmtMoney } from '@/lib/format'
 import { memberLabel } from '@/lib/members'
+import { tabularNums } from '@/lib/sx'
+import { space } from '@/lib/tokens'
 
 interface SplitShareDialogProps {
   open: boolean
@@ -24,8 +26,6 @@ interface SplitShareDialogProps {
   onSubmit: (counterpartyAmount: number) => Promise<boolean>
   onUnsplit: () => Promise<boolean>
 }
-
-const buttonSx = { borderRadius: '8px', textTransform: 'none' as const, fontWeight: 600 }
 
 /**
  * Any ratio the two one-click chips (50/50, all-on-payer) don't cover — a
@@ -76,8 +76,8 @@ export function SplitShareDialog({
 
   return (
     <AppDialog open={open} onClose={onClose} title={`Split "${merchant}"`} subtitle={fmtMoney(amount)} width={420}>
-      <Stack gap={2.5} sx={{ px: '22px', pb: '22px' }}>
-        <Box sx={{ px: '6px' }}>
+      <Stack gap={2.5} sx={{ px: space.dialogInset, pb: space.dialogInset }}>
+        <Box sx={{ px: 0.75 }}>
           <Slider
             value={pct}
             onChange={(_e, v) => setPct(v as number)}
@@ -90,24 +90,24 @@ export function SplitShareDialog({
           />
         </Box>
 
-        <Row justify="between" sx={{ px: '2px' }}>
+        <Row justify="between" sx={{ px: 0.25 }}>
           <Row gap={1}>
             <MemberAvatar member={counterparty} size={26} />
             <Stack gap={0}>
-              <Typography variant="caption" sx={{ color: 'text.secondary', lineHeight: 1.3 }}>
+              <Typography variant="label" sx={{ color: 'text.secondary' }}>
                 {memberLabel(counterparty)}
               </Typography>
-              <Typography variant="body2" sx={{ fontWeight: 700, lineHeight: 1.3 }}>
+              <Typography variant="bodyStrong" sx={tabularNums}>
                 {fmtMoney(counterpartyShare)}
               </Typography>
             </Stack>
           </Row>
           <Row gap={1}>
             <Stack gap={0} sx={{ alignItems: 'flex-end' }}>
-              <Typography variant="caption" sx={{ color: 'text.secondary', lineHeight: 1.3 }}>
+              <Typography variant="label" sx={{ color: 'text.secondary' }}>
                 {memberLabel(payer)}
               </Typography>
-              <Typography variant="body2" sx={{ fontWeight: 700, lineHeight: 1.3 }}>
+              <Typography variant="bodyStrong" sx={tabularNums}>
                 {fmtMoney(payerShare)}
               </Typography>
             </Stack>
@@ -115,17 +115,21 @@ export function SplitShareDialog({
           </Row>
         </Row>
 
-        {error && <Typography sx={{ fontSize: 13, color: 'error.main' }}>{error}</Typography>}
+        {error && (
+          <Typography variant="body" sx={{ color: 'error.main' }}>
+            {error}
+          </Typography>
+        )}
 
         <Row justify="between">
-          <Button size="small" onClick={handleUnsplit} sx={{ ...buttonSx, color: 'text.secondary' }}>
+          <Button variant="subtle" size="small" onClick={handleUnsplit}>
             Unsplit
           </Button>
           <Row gap={1}>
-            <Button variant="outlined" size="small" onClick={onClose} sx={buttonSx}>
+            <Button variant="subtle" size="small" onClick={onClose}>
               Cancel
             </Button>
-            <Button variant="contained" size="small" onClick={handleSubmit} sx={buttonSx}>
+            <Button variant="contained" size="small" onClick={handleSubmit}>
               Save
             </Button>
           </Row>

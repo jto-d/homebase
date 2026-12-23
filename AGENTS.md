@@ -207,8 +207,8 @@ one, edit `DESIGN.md` and run `pnpm ds:theme`, which regenerates `src/lib/tokens
 
 Before using or building a component, read the `<Name>.meta.ts` files next to the ones in
 `src/components`. **After editing UI code, run `pnpm ds:validate` and fix what it reports.** Claude Code
-runs it by itself after every edit; other agents have to run it. Old errors are listed in
-`ds-baseline.json`, which shrinks as they get fixed. Never add to it by hand.
+runs it by itself after every edit; other agents have to run it. `ds-baseline.json` is empty: every
+error is a new one, so fix it rather than adding it there.
 
 `AppRouterCacheProvider` must stay above `ThemeProvider` in `src/app/layout.tsx` or you get hydration
 class mismatches.

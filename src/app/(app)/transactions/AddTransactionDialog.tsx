@@ -5,8 +5,10 @@ import Button from '@mui/material/Button'
 import MenuItem from '@mui/material/MenuItem'
 import Stack from '@mui/material/Stack'
 import TextField from '@mui/material/TextField'
+import Typography from '@mui/material/Typography'
 import { AppDialog } from '@/components/ui'
 import { memberLabel } from '@/lib/members'
+import { space } from '@/lib/tokens'
 import type { Member } from '@/components/MemberAvatar'
 
 const JOINT = '__joint__'
@@ -51,7 +53,7 @@ export function AddTransactionDialog({ open, onClose, members, meId, onSubmit }:
 
   return (
     <AppDialog open={open} onClose={() => { reset(); onClose() }} title="Add a transaction" width={420}>
-      <Stack spacing={2} sx={{ p: '4px 22px 22px' }}>
+      <Stack spacing={2} sx={{ px: space.dialogInset, pt: 0.5, pb: space.dialogInset }}>
         <TextField
           label="Merchant"
           size="small"
@@ -87,7 +89,9 @@ export function AddTransactionDialog({ open, onClose, members, meId, onSubmit }:
           <MenuItem value={JOINT}>Joint account</MenuItem>
         </TextField>
         {error && (
-          <Stack sx={{ fontSize: 13, color: 'error.main' }}>{error}</Stack>
+          <Typography variant="body" sx={{ color: 'error.main' }}>
+            {error}
+          </Typography>
         )}
         <Button variant="contained" onClick={handleSubmit} sx={{ alignSelf: 'flex-start' }}>
           Add transaction
