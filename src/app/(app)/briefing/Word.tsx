@@ -5,6 +5,7 @@ import Box from '@mui/material/Box'
 import Menu from '@mui/material/Menu'
 import MenuItem from '@mui/material/MenuItem'
 import Typography from '@mui/material/Typography'
+import { COARSE } from '@/lib/sx'
 import { motion, radius } from '@/lib/tokens'
 import { leafName, splitWords } from './digest'
 
@@ -41,6 +42,7 @@ function Word({
           textUnderlineOffset: '4px',
           transition: `background-color ${motion.fast}`,
           '&::before': { content: '""', position: 'absolute', inset: '-8px 0' },
+          [COARSE]: { '&::before': { inset: '-12px 0' } },
           '@media (hover: hover)': { '&:hover': { bgcolor: 'primary.light' } },
         }}
       >

@@ -1,6 +1,7 @@
 'use client'
 
 import Box from '@mui/material/Box'
+import { COARSE, TOUCH_SIZE } from '@/lib/sx'
 import { motion, radius, shadow, space } from '@/lib/tokens'
 
 export interface SegmentedOption {
@@ -44,6 +45,7 @@ export function Segmented({ value, onChange, options, size = 'md' }: SegmentedPr
               alignItems: 'center',
               gap: 0.75,
               height: innerH,
+              [COARSE]: { height: TOUCH_SIZE },
               px: 1.5,
               border: 'none',
               cursor: 'pointer',

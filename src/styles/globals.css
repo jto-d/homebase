@@ -14,3 +14,10 @@ body {
 *::-webkit-scrollbar {
   display: none;
 }
+
+/* Undo is on a timer, so it gets a 44px target around its 32px button. */
+[data-sonner-toast] [data-button]::after {
+  content: '';
+  position: absolute;
+  inset: -6px;
+}

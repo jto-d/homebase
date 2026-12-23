@@ -50,6 +50,8 @@ export default function RootLayout({
               toastOptions={{
                 actionButtonStyle: {
                   fontFamily: 'inherit',
+                  position: 'relative',
+                  height: 32,
                   background: palette.primary.main,
                   color: palette.primary.contrastText,
                 },

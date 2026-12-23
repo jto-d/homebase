@@ -6,6 +6,7 @@ import TextField from '@mui/material/TextField'
 import { motion, radius, shadow } from '@/lib/tokens'
 import { fmtDollars, fmtMoney } from '@/lib/format'
 import { roundCents } from '@/lib/budget'
+import { COARSE, TOUCH_SIZE } from '@/lib/sx'
 
 interface EditableMoneyProps {
   value: number
@@ -35,6 +36,7 @@ export function EditableMoney({ value, onChange, muted, precise, color, size = 1
           display: 'inline-flex',
           alignItems: 'center',
           height: 28,
+          [COARSE]: { height: TOUCH_SIZE },
           border: '1px solid',
           borderColor: 'primary.main',
           borderRadius: radius.inner,
@@ -86,6 +88,7 @@ export function EditableMoney({ value, onChange, muted, precise, color, size = 1
         alignItems: 'center',
         justifyContent: 'flex-end',
         height: 28,
+        [COARSE]: { height: TOUCH_SIZE },
         minWidth: 64,
         px: 1,
         cursor: 'text',
