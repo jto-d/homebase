@@ -4,8 +4,9 @@ import { useState } from 'react'
 import Button from '@mui/material/Button'
 import TextField from '@mui/material/TextField'
 import { AppDialog, Stack } from '@/components/ui'
+import { plural } from '@/lib/format'
 import { space } from '@/lib/tokens'
-import { plural, type Charge } from './digest'
+import type { Charge } from './digest'
 
 export function NoteDialog({
   charges,

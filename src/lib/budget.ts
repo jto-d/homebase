@@ -1,5 +1,6 @@
 import type { Prisma } from '@prisma/client'
 import { currentDayOfMonth, currentMonth, daysInMonth, monthOrdinal, type MonthSel } from './date'
+import { fmtMoney } from './format'
 
 export function toCents(amount: number): number {
   return Math.round(amount * 100)
@@ -216,8 +217,8 @@ export function validateSplits(amount: number, splits: readonly SplitInput[]): S
       ok: false,
       error:
         diff > 0
-          ? `Splits are $${diff.toFixed(2)} short of the transaction total`
-          : `Splits are $${Math.abs(diff).toFixed(2)} over the transaction total`,
+          ? `Splits are ${fmtMoney(diff)} short of the transaction total`
+          : `Splits are ${fmtMoney(Math.abs(diff))} over the transaction total`,
     }
   }
 

@@ -18,7 +18,7 @@ import { attempt } from '@/lib/attempt'
 import { budgetTotals, buildBudgetTree, type BudgetNodeData } from '@/lib/budget'
 import { NEW_CATEGORY, NEW_GROUP, NEW_INCOME, NEW_LINE_ITEM } from '@/lib/budgetDefaults'
 import { monthOrdinal, type MonthSel } from '@/lib/date'
-import { fmtMoney, monthLabel } from '@/lib/format'
+import { fmtMoney, monthLabel, plural } from '@/lib/format'
 import { memberLabel } from '@/lib/members'
 import { icon, radius, space } from '@/lib/tokens'
 import type { ActionResult } from '@/server/action'
@@ -169,7 +169,7 @@ export function BudgetView({
         <SummaryStrip totals={totals} sel={month} />
         {waiting > 0 && (
           <Typography variant="paragraph" sx={{ color: 'text.secondary' }}>
-            {fmtMoney(data.uncategorized.total + data.splitUndecided.total)} in {waiting} charge{waiting === 1 ? '' : 's'}{' '}
+            {fmtMoney(data.uncategorized.total + data.splitUndecided.total)} in {plural(waiting, 'charge')}{' '}
             {waiting === 1 ? "isn't" : "aren't"} counted yet.{' '}
             <MuiLink component={Link} href={`/briefing?ownerId=${ownerId}`}>
               Review
