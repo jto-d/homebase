@@ -3,12 +3,11 @@
 import { useOptimistic, useRef, useState, useSyncExternalStore, useTransition } from 'react'
 import Link from 'next/link'
 import { useSearchParams } from 'next/navigation'
-import Alert from '@mui/material/Alert'
 import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
 import MuiLink from '@mui/material/Link'
-import Snackbar from '@mui/material/Snackbar'
 import Typography from '@mui/material/Typography'
+import { toast } from 'sonner'
 import { MemberAvatar } from '@/components/MemberAvatar'
 import { Row, Segmented, Stack } from '@/components/ui'
 import { attempt } from '@/lib/attempt'
@@ -52,13 +51,15 @@ function whenRan(iso: string): string {
   return `${isToday ? 'today' : ran.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })} at ${time}`
 }
 
+/** One error at a time: a new one replaces the last, and the next save that works clears it. */
+const ERROR_TOAST = 'briefing-error'
+const showError = (message: string) => toast.error(message, { id: ERROR_TOAST, duration: Infinity, closeButton: true })
+
 export function BriefingView({ data }: { data: Digest }) {
   const { me, partner, members } = useHousehold()
   const asked = useSearchParams().get('ownerId')
   const [person, setPerson] = useState(members.some((m) => m.id === asked) ? asked! : me.id)
   const [edits, setEdits] = useState<Record<string, Edit>>({})
-  const [error, setError] = useState<string | null>(null)
-  const [approved, setApproved] = useState<{ items: { id: string; category: string | null }[]; skipped: number } | null>(null)
   const [noteFor, setNoteFor] = useState<Charge[] | null>(null)
   const [splitFor, setSplitFor] = useState<{ charges: Charge[]; onPick: (percent: number) => void } | null>(null)
   const [, startTransition] = useTransition()
@@ -88,8 +89,8 @@ export function BriefingView({ data }: { data: Digest }) {
 
   async function send<T>(sent: Promise<ActionResult<T>>) {
     const result = await attempt(sent)
-    setError(result.error ?? null)
-    if (result.error) setApproved(null)
+    if (result.error) showError(result.error)
+    else toast.dismiss(ERROR_TOAST)
     return result.data
   }
 
@@ -114,9 +115,16 @@ export function BriefingView({ data }: { data: Digest }) {
         hide(items.map((i) => i.id))
         const result = await send(actions.approve({ items }))
         if (!result) return
-        setApproved({
-          items: result.done.map((id) => ({ id, category: saved.get(id) ?? null })),
-          skipped: result.skipped.length,
+        const done = result.done.map((id) => ({ id, category: saved.get(id) ?? null }))
+        const message = [
+          done.length > 0 ? `Approved ${plural(done.length, 'charge')}.` : null,
+          result.skipped.length > 0
+            ? `Skipped ${plural(result.skipped.length, 'charge')} already approved or changed since you loaded this.`
+            : null,
+        ]
+        toast(message.filter(Boolean).join(' '), {
+          duration: 20_000,
+          action: done.length > 0 ? { label: 'Undo', onClick: () => undo(done) } : undefined,
         })
       })
     },
@@ -136,14 +144,11 @@ export function BriefingView({ data }: { data: Digest }) {
       }),
   }
 
-  function undo() {
-    if (!approved) return
-    const { items } = approved
-    setApproved(null)
+  function undo(items: { id: string; category: string | null }[]) {
     startTransition(async () => {
       const result = await send(actions.undo({ items }))
       if (result?.skipped.length) {
-        setError(`${plural(result.skipped.length, 'charge')} changed after you approved, so nothing was undone there.`)
+        showError(`${plural(result.skipped.length, 'charge')} changed after you approved, so nothing was undone there.`)
       }
     })
   }
@@ -297,37 +302,6 @@ export function BriefingView({ data }: { data: Digest }) {
           }}
         />
       )}
-
-      {/* Fixed, because the click that failed may be far down the page. */}
-      <Snackbar open={error != null} anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}>
-        <Alert severity="error" variant="filled" onClose={() => setError(null)}>
-          {error}
-        </Alert>
-      </Snackbar>
-      <Snackbar
-        open={approved != null}
-        autoHideDuration={20_000}
-        onClose={(_e, why) => why !== 'clickaway' && setApproved(null)}
-        anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
-        message={
-          approved &&
-          [
-            approved.items.length > 0 ? `Approved ${plural(approved.items.length, 'charge')}.` : null,
-            approved.skipped > 0
-              ? `Skipped ${plural(approved.skipped, 'charge')} already approved or changed since you loaded this.`
-              : null,
-          ]
-            .filter(Boolean)
-            .join(' ')
-        }
-        action={
-          approved && approved.items.length > 0 ? (
-            <Button size="small" color="inherit" onClick={undo}>
-              Undo
-            </Button>
-          ) : null
-        }
-      />
     </Stack>
   )
 }
