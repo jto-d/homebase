@@ -4,12 +4,12 @@ import { useState, useTransition } from 'react'
 import { signOut } from 'next-auth/react'
 import Alert from '@mui/material/Alert'
 import Button from '@mui/material/Button'
-import Card from '@mui/material/Card'
 import Stack from '@mui/material/Stack'
 import TextField from '@mui/material/TextField'
 import Typography from '@mui/material/Typography'
 import { MemberAvatar } from '@/components/MemberAvatar'
 import { currentMonth, MonthStepper, type MonthSel } from '@/components/MonthStepper'
+import { SurfaceCard } from '@/components/ui'
 import { attempt } from '@/lib/attempt'
 import { memberLabel } from '@/lib/members'
 import { useHousehold } from '../HouseholdContext'
@@ -52,34 +52,32 @@ export function SettingsView() {
 
   return (
     <Stack spacing={3} sx={{ maxWidth: 560, mx: 'auto' }}>
-      <Typography variant="h5" sx={{ fontWeight: 700 }}>
-        Settings
-      </Typography>
+      <Typography variant="pageTitle">Settings</Typography>
 
-      <Card sx={{ p: 3 }}>
-        <Stack spacing={2}>
-          <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>
+      <SurfaceCard>
+        <Stack spacing={2} sx={{ p: 2.5 }}>
+          <Typography variant="panelTitle">
             Household
           </Typography>
 
           <Stack direction="row" spacing={2} sx={{ alignItems: 'center' }}>
             <MemberAvatar member={me} />
-            <Typography variant="body2">{memberLabel(me)} (you)</Typography>
+            <Typography variant="paragraph">{memberLabel(me)} (you)</Typography>
           </Stack>
 
           {partner ? (
             <Stack direction="row" spacing={2} sx={{ alignItems: 'center' }}>
               <MemberAvatar member={partner} />
               <Stack>
-                <Typography variant="body2">{memberLabel(partner)}</Typography>
-                <Typography variant="caption" sx={{ color: 'text.secondary' }}>
+                <Typography variant="paragraph">{memberLabel(partner)}</Typography>
+                <Typography variant="label" sx={{ color: 'text.secondary' }}>
                   {partner.email}
                 </Typography>
               </Stack>
             </Stack>
           ) : (
             <>
-              <Typography variant="body2" sx={{ color: 'text.secondary' }}>
+              <Typography variant="paragraph" sx={{ color: 'text.secondary' }}>
                 Send your partner a link to join. It works once and never expires.
               </Typography>
 
@@ -115,15 +113,15 @@ export function SettingsView() {
             </>
           )}
         </Stack>
-      </Card>
+      </SurfaceCard>
 
-      <Card sx={{ p: 3 }}>
-        <Stack spacing={2}>
-          <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>
+      <SurfaceCard>
+        <Stack spacing={2} sx={{ p: 2.5 }}>
+          <Typography variant="panelTitle">
             Budget
           </Typography>
 
-          <Typography variant="body2" sx={{ color: 'text.secondary' }}>
+          <Typography variant="paragraph" sx={{ color: 'text.secondary' }}>
             The month your budget begins. Earlier months are hidden from the stepper, for both of
             you.
           </Typography>
@@ -137,13 +135,15 @@ export function SettingsView() {
             </Button>
           </Stack>
         </Stack>
-      </Card>
+      </SurfaceCard>
 
-      <Card sx={{ p: 3 }}>
-        <Button color="inherit" onClick={() => signOut({ callbackUrl: '/login' })}>
-          Sign out
-        </Button>
-      </Card>
+      <SurfaceCard>
+        <Stack sx={{ p: 2.5, alignItems: 'flex-start' }}>
+          <Button color="inherit" onClick={() => signOut({ callbackUrl: '/login' })}>
+            Sign out
+          </Button>
+        </Stack>
+      </SurfaceCard>
     </Stack>
   )
 }

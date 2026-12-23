@@ -14,7 +14,7 @@ import MoreHorizIcon from '@mui/icons-material/MoreHoriz'
 import { EditableMoney, ListRow, Row, Stack } from '@/components/ui'
 import { MemberAvatar } from '@/components/MemberAvatar'
 import type { Member } from '@/components/MemberAvatar'
-import { brand } from '@/lib/theme'
+import { icon, radius } from '@/lib/tokens'
 import { fmtDay, fmtMoney } from '@/lib/format'
 import { toCents } from '@/lib/budget'
 import type { Transaction } from '@/server/transactions'
@@ -43,14 +43,19 @@ interface TransactionRowProps {
   last?: boolean
 }
 
-const chipBase = {
+const chip = {
   display: 'inline-flex',
   alignItems: 'center',
-  gap: '6px',
+  gap: 0.75,
+  px: 1.25,
+  py: 0.5,
   border: '1px solid',
-  borderRadius: '999px',
+  borderColor: 'divider',
+  borderRadius: radius.pill,
+  bgcolor: 'background.paper',
+  color: 'text.secondary',
+  typography: 'body',
   fontFamily: 'inherit',
-  fontSize: 12.5,
   cursor: 'pointer',
   whiteSpace: 'nowrap',
 } as const
@@ -81,10 +86,10 @@ export function TransactionRow({
   return (
     <ListRow last={last} gap={2}>
       <Stack sx={{ flex: 1, minWidth: 0 }}>
-        <Typography variant="body2" noWrap sx={{ fontWeight: 600 }}>
+        <Typography variant="bodyStrong" noWrap>
           {txn.merchant}
         </Typography>
-        <Typography variant="caption" noWrap sx={{ color: 'text.secondary' }}>
+        <Typography variant="label" noWrap sx={{ color: 'text.secondary' }}>
           {fmtDay(txn.date)} · {payerLabel}
           {accountLabel && ` · ${accountLabel}`}
         </Typography>
@@ -96,23 +101,23 @@ export function TransactionRow({
           component="button"
           onClick={(e) => setMenuAnchor(e.currentTarget)}
           sx={{
-            ...chipBase,
-            px: hasCategory ? '10px' : '11px',
-            py: '5px',
-            borderColor: hasCategory ? 'transparent' : 'divider',
-            bgcolor: hasCategory ? brand.accentSoft : '#fff',
-            color: hasCategory ? brand.teal[700] : 'text.secondary',
-            fontWeight: hasCategory ? 600 : 500,
+            ...chip,
+            ...(hasCategory && {
+              borderColor: 'transparent',
+              bgcolor: 'primary.light',
+              color: 'primary.main',
+              fontWeight: 600,
+            }),
           }}
         >
-          {hasCategory ? <CheckIcon sx={{ fontSize: 13 }} /> : <AddIcon sx={{ fontSize: 13 }} />}
+          {hasCategory ? <CheckIcon sx={{ fontSize: icon.sm }} /> : <AddIcon sx={{ fontSize: icon.sm }} />}
           {hasCategory ? currentPath : 'Budget'}
-          {hasCategory && <ExpandMoreIcon sx={{ fontSize: 14, opacity: 0.7 }} />}
+          {hasCategory && <ExpandMoreIcon sx={{ fontSize: icon.sm, opacity: 0.7 }} />}
         </Box>
         <Menu anchorEl={menuAnchor} open={menuAnchor != null} onClose={() => setMenuAnchor(null)}>
           {categoryGroups.flatMap((g) => [
             <MenuItem key={`${g.group}-label`} disabled divider sx={{ opacity: '1 !important' }}>
-              <Typography variant="overline" sx={{ color: 'text.disabled' }}>
+              <Typography variant="overline" sx={{ color: 'text.tertiary' }}>
                 {g.group}
               </Typography>
             </MenuItem>,
@@ -148,15 +153,15 @@ export function TransactionRow({
             <Box
               component="button"
               onClick={() => onSetShared(true)}
-              sx={{ ...chipBase, px: '11px', py: '5px', borderColor: 'divider', bgcolor: '#fff', color: 'text.secondary', fontWeight: 500 }}
+              sx={chip}
             >
-              <AddIcon sx={{ fontSize: 13 }} />
+              <AddIcon sx={{ fontSize: icon.sm }} />
               Split 50/50
             </Box>
             <Box
               component="button"
               onClick={() => onSetShared(false)}
-              sx={{ ...chipBase, px: '11px', py: '5px', borderColor: 'divider', bgcolor: '#fff', color: 'text.secondary', fontWeight: 500 }}
+              sx={chip}
             >
               File
             </Box>
@@ -167,7 +172,7 @@ export function TransactionRow({
             component="button"
             onClick={onOpenSplit}
             title="Click to change the split"
-            sx={{ ...chipBase, px: '10px', py: '4px', borderColor: 'divider', bgcolor: '#fff', color: 'text.primary', fontWeight: 600 }}
+            sx={{ ...chip, color: 'text.primary', fontWeight: 600 }}
           >
             <MemberAvatar member={counterparty} size={19} />
             {Math.abs((counterpartyAmount ?? 0) - txn.amount / 2) < 0.01
@@ -182,7 +187,7 @@ export function TransactionRow({
             component="button"
             onClick={() => onSetShared(null)}
             title="Click to undo"
-            sx={{ ...chipBase, px: '11px', py: '5px', borderColor: 'divider', bgcolor: '#fff', color: 'text.secondary', fontWeight: 500 }}
+            sx={chip}
           >
             Not split
           </Box>
@@ -226,7 +231,7 @@ export function TransactionRow({
           </Menu>
         </>
       ) : (
-        <Box sx={{ width: 34, flex: 'none' }} />
+        <Box sx={{ width: 30, flex: 'none' }} />
       )}
 
       <IconButton size="small" aria-label={`Delete ${txn.merchant}`} onClick={onDelete}>

@@ -18,6 +18,7 @@ import { attempt } from '@/lib/attempt'
 import { fmtDollars, fmtMoney } from '@/lib/format'
 import { memberLabel } from '@/lib/members'
 import { tabularNums, truncate } from '@/lib/sx'
+import { icon as iconSize, motion } from '@/lib/tokens'
 import type { Account } from '@/server/accounts'
 import type { ActionResult } from '@/server/action'
 import { useHousehold } from '../HouseholdContext'
@@ -81,16 +82,16 @@ export function AccountsView({ accounts: all, loadError }: { accounts: Account[]
           align="center"
           gap={1.25}
           onClick={() => setClosed((p) => ({ ...p, [label]: !p[label] }))}
-          sx={{ px: 2.5, py: 1.5, bgcolor: 'grey.50', borderBottom: '1px solid', borderColor: 'divider', cursor: 'pointer', '&:hover': { bgcolor: 'grey.100' } }}
+          sx={{ px: 2.5, py: 1.5, bgcolor: 'background.sunken', borderBottom: '1px solid', borderColor: 'divider', cursor: 'pointer', '&:hover': { bgcolor: 'hover.control' } }}
         >
           <ExpandMoreIcon
-            sx={{ fontSize: 16, color: 'text.secondary', transform: collapsed ? 'rotate(-90deg)' : 'none', transition: 'transform 0.18s ease' }}
+            sx={{ fontSize: iconSize.md, color: 'text.secondary', transform: collapsed ? 'rotate(-90deg)' : 'none', transition: `transform ${motion.fast}` }}
           />
           <CatGlyph icon={icon} tone={tone} size={26} />
           <Eyebrow sx={{ flex: 1 }}>
-            {label} <Box component="span" sx={{ color: 'text.disabled', fontWeight: 600 }}>{items.length}</Box>
+            {label} {items.length}
           </Eyebrow>
-          <Typography variant="body2" sx={{ fontWeight: 600, ...tabularNums }}>
+          <Typography variant="bodyStrong" sx={tabularNums}>
             {fmtNet(groupTotal)}
           </Typography>
         </Stack>
@@ -149,14 +150,14 @@ export function AccountsView({ accounts: all, loadError }: { accounts: Account[]
         <Alert severity="error">{loadError}</Alert>
       ) : all.length === 0 ? (
         <Stack align="center" gap={1.5} sx={{ py: 8, textAlign: 'center' }}>
-          <Typography sx={{ color: 'text.secondary' }}>No accounts linked yet.</Typography>
+          <Typography variant="paragraph" sx={{ color: 'text.secondary' }}>No accounts linked yet.</Typography>
           <Button variant="contained" startIcon={<AddIcon />} onClick={() => setLinkOpen(true)}>
             Link account
           </Button>
         </Stack>
       ) : accounts.length === 0 ? (
         <Stack align="center" gap={1.5} sx={{ py: 8, textAlign: 'center' }}>
-          <Typography sx={{ color: 'text.secondary' }}>
+          <Typography variant="paragraph" sx={{ color: 'text.secondary' }}>
             No accounts for {view === me.id ? memberLabel(me) : partner ? memberLabel(partner) : ''}.
           </Typography>
         </Stack>
@@ -165,9 +166,9 @@ export function AccountsView({ accounts: all, loadError }: { accounts: Account[]
           {renderGroup('Cash', 'wallet', 'neutral', cash)}
           {renderGroup('Investments', 'trendingUp', 'accent', investments)}
           {renderGroup('Credit cards', 'creditCard', 'neutral', credit)}
-          <Row justify="between" align="center" sx={{ px: 2.5, py: 1.75, bgcolor: 'grey.50', borderTop: '1px solid', borderColor: 'divider' }}>
+          <Row justify="between" align="center" sx={{ px: 2.5, py: 1.75, bgcolor: 'background.sunken', borderTop: '1px solid', borderColor: 'divider' }}>
             <Eyebrow>Net worth</Eyebrow>
-            <Typography sx={{ fontWeight: 700, ...tabularNums }}>{fmtNet(total)}</Typography>
+            <Typography variant="bodyStrong" sx={tabularNums}>{fmtNet(total)}</Typography>
           </Row>
         </SurfaceCard>
       )}
@@ -223,41 +224,41 @@ function AccountRow({
           <Box onClick={(e) => e.stopPropagation()} sx={{ minWidth: 0 }}>
             <EditableLabel value={name} onChange={onRename} size={14} weight={600} />
           </Box>
-          <Typography variant="caption" noWrap sx={{ color: 'text.secondary', ...truncate }}>
+          <Typography variant="label" noWrap sx={{ color: 'text.secondary', ...truncate }}>
             {subLine}
           </Typography>
         </Stack>
-        <Typography variant="body2" sx={{ fontWeight: 600, ...tabularNums }}>
+        <Typography variant="bodyStrong" sx={tabularNums}>
           {isInvestment ? fmtDollars(account.balance) : fmtMoney(account.balance)}
         </Typography>
         {isInvestment && (
-          <ExpandMoreIcon sx={{ fontSize: 18, color: 'text.secondary', transform: expanded ? 'none' : 'rotate(-90deg)', transition: 'transform 0.18s ease' }} />
+          <ExpandMoreIcon sx={{ fontSize: iconSize.lg, color: 'text.secondary', transform: expanded ? 'none' : 'rotate(-90deg)', transition: `transform ${motion.fast}` }} />
         )}
       </ListRow>
       {isInvestment && (
         <Collapse in={expanded}>
-          <Box sx={{ px: 2.5, pb: 2, pl: '68px', bgcolor: 'grey.50', borderBottom: last ? 'none' : '1px solid', borderColor: 'divider' }}>
+          <Box sx={{ px: 2.5, pb: 2, pl: 8, bgcolor: 'background.sunken', borderBottom: last ? 'none' : '1px solid', borderColor: 'divider' }}>
             {account.holdings.length === 0 ? (
-              <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', pt: 1.5 }}>
+              <Typography variant="label" sx={{ color: 'text.secondary', display: 'block', pt: 1.5 }}>
                 Holdings aren&rsquo;t available for this account — tracked by balance only.
               </Typography>
             ) : (
               account.holdings.map((h, i) => (
                 <Row key={i} justify="between" gap={1.5} sx={{ py: 1, borderBottom: i === account.holdings.length - 1 ? 'none' : '1px solid', borderColor: 'divider' }}>
                   <Row gap={1} sx={{ flex: 1, minWidth: 0 }}>
-                    <Typography variant="body2" sx={{ fontWeight: 600, ...tabularNums }}>
+                    <Typography variant="bodyStrong" sx={tabularNums}>
                       {h.ticker}
                     </Typography>
-                    <Typography variant="caption" noWrap sx={{ color: 'text.secondary', ...truncate }}>
+                    <Typography variant="label" noWrap sx={{ color: 'text.secondary', ...truncate }}>
                       {h.name}
                     </Typography>
                   </Row>
                   {h.detail && (
-                    <Typography variant="caption" sx={{ color: 'text.secondary', flex: 'none', ...tabularNums }}>
+                    <Typography variant="label" sx={{ color: 'text.secondary', flex: 'none', ...tabularNums }}>
                       {h.detail}
                     </Typography>
                   )}
-                  <Typography variant="body2" sx={{ width: 90, textAlign: 'right', fontWeight: 600, flex: 'none', ...tabularNums }}>
+                  <Typography variant="bodyStrong" sx={{ width: 90, textAlign: 'right', flex: 'none', ...tabularNums }}>
                     {fmtDollars(h.value)}
                   </Typography>
                 </Row>

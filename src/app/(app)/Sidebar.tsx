@@ -5,6 +5,7 @@ import ListItemButton from '@mui/material/ListItemButton'
 import ListItemText from '@mui/material/ListItemText'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
+import { radius } from '@/lib/tokens'
 
 export const SIDEBAR_WIDTH = 200
 
@@ -35,7 +36,7 @@ export function Sidebar() {
         p: 1.5,
         borderRight: '1px solid',
         borderColor: 'divider',
-        bgcolor: '#fff',
+        bgcolor: 'background.paper',
       }}
     >
       {NAV_ITEMS.map(({ href, label }) => {
@@ -46,11 +47,11 @@ export function Sidebar() {
             component={Link}
             href={href}
             selected={active}
-            sx={{ borderRadius: 1, color: active ? 'primary.main' : 'text.secondary' }}
+            sx={{ borderRadius: radius.control, color: active ? 'primary.main' : 'text.secondary' }}
           >
             <ListItemText
               primary={label}
-              slotProps={{ primary: { sx: { fontSize: 14, fontWeight: active ? 600 : 500 } } }}
+              slotProps={{ primary: { sx: { typography: 'bodyStrong', fontWeight: active ? 600 : 500 } } }}
             />
           </ListItemButton>
         )

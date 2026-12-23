@@ -6,9 +6,9 @@ import { signIn, useSession } from 'next-auth/react'
 import Alert from '@mui/material/Alert'
 import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
-import Card from '@mui/material/Card'
 import Stack from '@mui/material/Stack'
 import Typography from '@mui/material/Typography'
+import { SurfaceCard } from '@/components/ui'
 import { joinHousehold, stashInviteCode } from './actions'
 
 function Frame({ children }: { children: React.ReactNode }) {
@@ -16,14 +16,14 @@ function Frame({ children }: { children: React.ReactNode }) {
     <Box
       sx={{ minHeight: '100vh', display: 'grid', placeItems: 'center', bgcolor: 'background.default', p: 2 }}
     >
-      <Card sx={{ p: 5, width: '100%', maxWidth: 420 }}>
-        <Stack spacing={3} sx={{ alignItems: 'center', textAlign: 'center' }}>
-          <Typography variant="h4" sx={{ fontWeight: 700, color: 'primary.main' }}>
+      <SurfaceCard sx={{ width: '100%', maxWidth: 420 }}>
+        <Stack spacing={3} sx={{ p: 5, alignItems: 'center', textAlign: 'center' }}>
+          <Typography variant="wordmark" sx={{ color: 'primary.main' }}>
             Homebase
           </Typography>
           {children}
         </Stack>
-      </Card>
+      </SurfaceCard>
     </Box>
   )
 }
@@ -46,7 +46,7 @@ export function JoinCard({
   if (!preview) {
     return (
       <Frame>
-        <Typography variant="body2" sx={{ color: 'text.secondary' }}>
+        <Typography variant="paragraph" sx={{ color: 'text.secondary' }}>
           This invite link isn&apos;t valid. Ask your partner to send a new one.
         </Typography>
       </Frame>
@@ -59,7 +59,7 @@ export function JoinCard({
   if (householdFull && !joining) {
     return (
       <Frame>
-        <Typography variant="body2" sx={{ color: 'text.secondary' }}>
+        <Typography variant="paragraph" sx={{ color: 'text.secondary' }}>
           {inviterName}&apos;s household is already full. Homebase is built for two people.
         </Typography>
       </Frame>
@@ -89,10 +89,10 @@ export function JoinCard({
 
   return (
     <Frame>
-      <Typography variant="body1">
+      <Typography variant="paragraph">
         <strong>{inviterName}</strong> invited you to share their Homebase.
       </Typography>
-      <Typography variant="body2" sx={{ color: 'text.secondary' }}>
+      <Typography variant="paragraph" sx={{ color: 'text.secondary' }}>
         You&apos;ll both see the same budgets, transactions, and accounts. This can&apos;t be undone.
       </Typography>
 

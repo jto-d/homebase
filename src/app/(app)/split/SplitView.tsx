@@ -5,6 +5,7 @@ import Alert from '@mui/material/Alert'
 import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
 import IconButton from '@mui/material/IconButton'
+import MuiLink from '@mui/material/Link'
 import Typography from '@mui/material/Typography'
 import Link from 'next/link'
 import DeleteOutlineIcon from '@mui/icons-material/DeleteOutlineOutlined'
@@ -16,7 +17,6 @@ import { attempt } from '@/lib/attempt'
 import { fmtDay, fmtMoney } from '@/lib/format'
 import { memberLabel } from '@/lib/members'
 import { tabularNums } from '@/lib/sx'
-import { brand } from '@/lib/theme'
 import type { ActionResult } from '@/server/action'
 import type { SplitMonth } from '@/server/split'
 import { useHousehold } from '../HouseholdContext'
@@ -41,14 +41,12 @@ export function SplitView({ month, data }: { month: MonthSel; data: SplitMonth }
   if (partner == null) {
     return (
       <Stack gap={2} sx={{ maxWidth: 640, mx: 'auto', py: 8, textAlign: 'center' }} align="center">
-        <Typography variant="h5" sx={{ fontWeight: 700 }}>
-          Split
-        </Typography>
-        <Typography sx={{ color: 'text.secondary' }}>
+        <Typography variant="pageTitle">Split</Typography>
+        <Typography variant="paragraph" sx={{ color: 'text.secondary' }}>
           Pair up with someone to track who owes who.{' '}
-          <Link href="/settings" style={{ color: brand.teal[700] }}>
+          <MuiLink component={Link} href="/settings">
             Invite a partner
-          </Link>
+          </MuiLink>
           .
         </Typography>
       </Stack>
@@ -68,9 +66,7 @@ export function SplitView({ month, data }: { month: MonthSel; data: SplitMonth }
   return (
     <Stack gap={3} sx={{ maxWidth: 720, mx: 'auto' }}>
       <Stack direction="row" align="center" justify="between">
-        <Typography variant="h5" sx={{ fontWeight: 700 }}>
-          Split
-        </Typography>
+        <Typography variant="pageTitle">Split</Typography>
         <MonthStepper value={shown} onChange={go} min={budgetStart} />
       </Stack>
 
@@ -78,12 +74,12 @@ export function SplitView({ month, data }: { month: MonthSel; data: SplitMonth }
 
       <LoadingArea loading={loading}>
         <SurfaceCard>
-          <Row justify="between" align="center" gap={2} sx={{ p: 3 }}>
+          <Row justify="between" align="center" gap={2} sx={{ px: 2.5, py: 3 }}>
             <Row gap={1.5} align="center">
               <MemberAvatar member={square ? me : debtor} size={40} />
               <Stack gap={0.25}>
                 <Eyebrow>Balance</Eyebrow>
-                <Typography variant="h6" sx={{ fontWeight: 700 }}>
+                <Typography variant="title">
                   {square
                     ? "You're square"
                     : `${debtor.id === me.id ? 'You' : memberLabel(debtor)} ${debtor.id === me.id ? 'owe' : 'owes'} ${creditor.id === me.id ? 'you' : memberLabel(creditor)} ${fmtMoney(outstanding.amount)}`}
@@ -103,22 +99,22 @@ export function SplitView({ month, data }: { month: MonthSel; data: SplitMonth }
             <Eyebrow>This month&rsquo;s shared costs</Eyebrow>
           </Box>
           {items.length === 0 ? (
-            <Typography variant="body2" sx={{ color: 'text.secondary', p: 3, pt: 1 }}>
+            <Typography variant="paragraph" sx={{ color: 'text.secondary', px: 2.5, pt: 1, pb: 3 }}>
               Nothing shared this month.
             </Typography>
           ) : (
             items.map((item, i) => (
               <ListRow key={item.transactionId} last={i === items.length - 1 && settlements.length === 0}>
                 <Stack sx={{ flex: 1, minWidth: 0 }}>
-                  <Typography variant="body2" noWrap sx={{ fontWeight: 600 }}>
+                  <Typography variant="bodyStrong" noWrap>
                     {item.merchant}
                   </Typography>
-                  <Typography variant="caption" noWrap sx={{ color: 'text.secondary' }}>
+                  <Typography variant="label" noWrap sx={{ color: 'text.secondary' }}>
                     {fmtDay(item.date)} · Paid by {labelFor(item.payerUserId)}
                     {item.owed !== item.amount && ` · of ${fmtMoney(item.amount)}`}
                   </Typography>
                 </Stack>
-                <Typography variant="body2" sx={{ width: 96, textAlign: 'right', fontWeight: 600, ...tabularNums }}>
+                <Typography variant="bodyStrong" sx={{ width: 96, textAlign: 'right', ...tabularNums }}>
                   {fmtMoney(item.owed)}
                 </Typography>
               </ListRow>
@@ -133,16 +129,16 @@ export function SplitView({ month, data }: { month: MonthSel; data: SplitMonth }
               {settlements.map((s, i) => (
                 <ListRow key={s.id} last={i === settlements.length - 1}>
                   <Stack sx={{ flex: 1, minWidth: 0 }}>
-                    <Typography variant="body2" noWrap sx={{ fontWeight: 600 }}>
+                    <Typography variant="bodyStrong" noWrap>
                       {s.fromUserId === me.id ? 'You' : memberLabel(partner)} paid{' '}
                       {s.toUserId === me.id ? 'you' : memberLabel(partner)}
                     </Typography>
-                    <Typography variant="caption" noWrap sx={{ color: 'text.secondary' }}>
+                    <Typography variant="label" noWrap sx={{ color: 'text.secondary' }}>
                       {fmtDay(s.date)}
                       {s.note ? ` · ${s.note}` : ''}
                     </Typography>
                   </Stack>
-                  <Typography variant="body2" sx={{ width: 96, textAlign: 'right', fontWeight: 600, ...tabularNums }}>
+                  <Typography variant="bodyStrong" sx={{ width: 96, textAlign: 'right', ...tabularNums }}>
                     {fmtMoney(s.amount)}
                   </Typography>
                   <IconButton

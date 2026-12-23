@@ -5,8 +5,10 @@ import Button from '@mui/material/Button'
 import MenuItem from '@mui/material/MenuItem'
 import Stack from '@mui/material/Stack'
 import TextField from '@mui/material/TextField'
+import Typography from '@mui/material/Typography'
 import { AppDialog } from '@/components/ui'
 import { memberLabel } from '@/lib/members'
+import { space } from '@/lib/tokens'
 import type { Member } from '@/components/MemberAvatar'
 
 interface SettleUpDialogProps {
@@ -63,7 +65,7 @@ export function SettleUpDialog({ open, onClose, debtor, creditor, amountOwed, on
 
   return (
     <AppDialog open={open} onClose={onClose} title="Settle up" width={420}>
-      <Stack spacing={2} sx={{ p: '4px 22px 22px' }}>
+      <Stack spacing={2} sx={{ px: space.dialogInset, pt: 0.5, pb: space.dialogInset }}>
         <TextField label="Who paid" size="small" select value={fromUserId} onChange={(e) => setFromUserId(e.target.value)}>
           <MenuItem value={debtor.id}>{memberLabel(debtor)}</MenuItem>
           <MenuItem value={creditor.id}>{memberLabel(creditor)}</MenuItem>
@@ -94,7 +96,11 @@ export function SettleUpDialog({ open, onClose, debtor, creditor, amountOwed, on
           value={note}
           onChange={(e) => setNote(e.target.value)}
         />
-        {error && <Stack sx={{ fontSize: 13, color: 'error.main' }}>{error}</Stack>}
+        {error && (
+          <Typography variant="body" sx={{ color: 'error.main' }}>
+            {error}
+          </Typography>
+        )}
         <Button variant="contained" onClick={handleSubmit} sx={{ alignSelf: 'flex-start' }}>
           Record payment
         </Button>
