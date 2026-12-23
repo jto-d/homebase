@@ -396,12 +396,10 @@ export interface FileInput {
   id: string
   /** Category path, or null to unfile. */
   category: string | null
-  /** 0–100. Give this or `partnerAmount`, not both. Neither means 0. */
+  /** 0–100. Give this or `partnerAmount`, not both. Neither keeps the current share, or leaves it undecided. */
   partnerPercent?: number
   /** Dollars. */
   partnerAmount?: number
-  /** Set the category but leave the share undecided, so the charge stays in the inbox. */
-  categoryOnly?: boolean
   /** Required to change a transaction that is already filed. */
   overwrite?: boolean
 }
@@ -409,13 +407,10 @@ export interface FileInput {
 /** Set a transaction's category and partner share together, or unfile it. */
 async function fileTransaction(
   { userId, householdId }: Viewer,
-  { id, category, partnerPercent, partnerAmount, categoryOnly, overwrite }: FileInput
+  { id, category, partnerPercent, partnerAmount, overwrite }: FileInput
 ) {
   if (partnerPercent != null && partnerAmount != null) {
     throw new UserFacingError('Give partnerPercent or partnerAmount, not both')
-  }
-  if (categoryOnly && (partnerPercent != null || partnerAmount != null)) {
-    throw new UserFacingError('categoryOnly leaves the split undecided, so it takes no partner share')
   }
 
   const [txn, filed, leaves] = await Promise.all([
@@ -424,8 +419,8 @@ async function fileTransaction(
     fileableLeaves(householdId),
   ])
   if (!txn) throw new UserFacingError('Transaction not found')
+  const now = filingOf(txn, userId, leaves)
   if (filed > 0 && !overwrite) {
-    const now = filingOf(txn, userId, leaves)
     throw new UserFacingError(
       `${txn.merchant} is already filed under ${now.category}, partner share $${(now.partnerAmount ?? 0).toFixed(2)}. Set overwrite to change it.`
     )
@@ -439,17 +434,19 @@ async function fileTransaction(
   }
 
   const totalCents = toCents(amount)
+  const share = partnerAmount ?? now.partnerAmount
+  // Null = undecided: the charge gets its category and stays in the inbox.
   const shareCents =
-    partnerAmount != null ? toCents(partnerAmount) : Math.floor((totalCents * (partnerPercent ?? 0)) / 100)
-  if (!(shareCents >= 0 && shareCents <= totalCents)) {
+    partnerPercent != null ? Math.floor((totalCents * partnerPercent) / 100) : share == null ? null : toCents(share)
+  if (shareCents != null && !(shareCents >= 0 && shareCents <= totalCents)) {
     throw new UserFacingError('The partner share must be between $0 and the transaction total')
   }
 
   // Match in the tree of whoever is paying; at a full reimbursement that is only the partner.
-  const payable = leaves.filter((l) => (l.ownerId === payerId) === shareCents < totalCents)
+  const payable = leaves.filter((l) => (l.ownerId === payerId) === (shareCents ?? 0) < totalCents)
   const { path } = matchCategory(payable, category)[0]!
-  await refileTransaction(householdId, payerId, id, amount, path, categoryOnly ? null : shareCents)
-  return { merchant: txn.merchant, amount, category: path, partnerAmount: categoryOnly ? null : shareCents / 100 }
+  await refileTransaction(householdId, payerId, id, amount, path, shareCents)
+  return { merchant: txn.merchant, amount, category: path, partnerAmount: shareCents == null ? null : shareCents / 100 }
 }
 
 /** File a batch in order. One bad item is reported in place and doesn't stop the rest. */
