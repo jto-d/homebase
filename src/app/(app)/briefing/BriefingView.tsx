@@ -269,10 +269,8 @@ export function BriefingView({ data }: { data: Digest }) {
         <NoteDialog
           charges={noteFor}
           onClose={() => setNoteFor(null)}
-          onSubmit={(note) =>
-            startTransition(async () => {
-              await send(actions.setNote({ ids: noteFor.map((c) => c.id), note }))
-            })
+          onSubmit={async (note) =>
+            (await attempt(actions.setNote({ ids: noteFor.map((c) => c.id), note }))).error ?? null
           }
         />
       )}
