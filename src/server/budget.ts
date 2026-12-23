@@ -7,13 +7,11 @@
 import { prisma } from '@/lib/prisma'
 import {
   budgetLeaves,
-  monthLeftover,
   monthOrdinal,
   monthRange,
   rentNodeIds,
   roundCents,
   savingsNodeIds,
-  sumMoney,
 } from '@/lib/budget'
 import { DEFAULT_GROUPS, DEFAULT_INCOME } from '@/lib/budgetDefaults'
 import { UserFacingError } from '@/lib/errors'
@@ -145,79 +143,6 @@ async function carriedBalances({
 }
 
 /**
- * Balance through the end of the selected month for every accruing node
- * (`isSavings` or `rollsOver`) — what the Goals card totals as banked.
- *
- * `swept` is a second, independent term on top of whatever `carriedBalances`
- * already gives a rollover node: a deliberate one-time deposit, never
- * re-derived from budget-minus-spend, so it can't drift against the replay.
- * See the rollover-invariant note on `sweepUnspent`.
- *
- * Savings: lifetime contributed + lifetime swept, through `sel` — not
- * year-scoped like `ytd`, since a goal's progress shouldn't reset every
- * January. Rollover: `carried` (through the end of the *prior* month) plus
- * this month's own budget-minus-spend plus lifetime swept.
- */
-async function bankedBalances({
-  householdId,
-  ownerId,
-  sel,
-  nodes,
-  savings,
-  carriedByNode,
-  thisMonthByNode,
-}: {
-  householdId: string
-  ownerId: string
-  sel: { year: number; month: number }
-  nodes: readonly { id: string; rollsOver: boolean }[]
-  savings: Set<string>
-  carriedByNode: Map<string, number>
-  thisMonthByNode: Map<string, { budget: number; spent: number }>
-}): Promise<{ banked: Map<string, number>; monthSwept: number }> {
-  const accruing = nodes.filter((n) => n.rollsOver || savings.has(n.id))
-  const banked = new Map<string, number>()
-  if (accruing.length === 0) return { banked, monthSwept: 0 }
-
-  const selOrd = monthOrdinal(sel)
-  const rows = await prisma.budgetNodeMonth.findMany({
-    where: {
-      node: { householdId, ownerId },
-      OR: [{ contributed: { not: null } }, { swept: { not: null } }],
-    },
-    select: { nodeId: true, year: true, month: true, contributed: true, swept: true },
-  })
-
-  const contributedByNode = new Map<string, number>()
-  const sweptByNode = new Map<string, number>()
-  let monthSwept = 0
-  for (const row of rows) {
-    const ord = monthOrdinal({ year: row.year, month: row.month })
-    if (ord > selOrd) continue
-    if (row.contributed != null) {
-      contributedByNode.set(row.nodeId, (contributedByNode.get(row.nodeId) ?? 0) + row.contributed.toNumber())
-    }
-    if (row.swept != null) {
-      const amount = row.swept.toNumber()
-      sweptByNode.set(row.nodeId, (sweptByNode.get(row.nodeId) ?? 0) + amount)
-      if (ord === selOrd) monthSwept = roundCents(monthSwept + amount)
-    }
-  }
-
-  for (const node of accruing) {
-    const swept = sweptByNode.get(node.id) ?? 0
-    if (savings.has(node.id)) {
-      banked.set(node.id, roundCents((contributedByNode.get(node.id) ?? 0) + swept))
-    } else {
-      const thisMonth = thisMonthByNode.get(node.id) ?? { budget: 0, spent: 0 }
-      banked.set(node.id, roundCents((carriedByNode.get(node.id) ?? 0) + thisMonth.budget - thisMonth.spent + swept))
-    }
-  }
-
-  return { banked, monthSwept }
-}
-
-/**
  * One person's whole budget for one month.
  *
  * Five queries, none of them per-row: the nodes (with just this month's
@@ -296,24 +221,6 @@ export async function budgetMonth(
   }
   const carriedByNode = await carriedBalances({ householdId, ownerId, sel: { year, month }, nodes, household })
 
-  const thisMonthByNode = new Map(
-    nodes
-      .filter((n) => n.rollsOver)
-      .map((n) => [
-        n.id,
-        { budget: n.months[0]?.budget?.toNumber() ?? 0, spent: spentBy.get(n.id)?.toNumber() ?? 0 },
-      ])
-  )
-  const { banked: bankedByNode, monthSwept } = await bankedBalances({
-    householdId,
-    ownerId,
-    sel: { year, month },
-    nodes,
-    savings,
-    carriedByNode,
-    thisMonthByNode,
-  })
-
   return {
     nodes: nodes.map((node) => {
       const isSavingsNode = savings.has(node.id)
@@ -333,8 +240,6 @@ export async function budgetMonth(
           : (spentBy.get(node.id)?.toNumber() ?? 0),
         ytd: isSavingsNode ? (contributedYtdBy.get(node.id)?.toNumber() ?? 0) : 0,
         carried: carriedByNode.get(node.id) ?? 0,
-        goalTarget: node.goalTarget?.toNumber() ?? null,
-        banked: bankedByNode.get(node.id) ?? 0,
       }
     }),
     income: income.map((source) => ({
@@ -344,7 +249,6 @@ export async function budgetMonth(
       amount: source.amount.toNumber(),
       position: source.position,
     })),
-    monthSwept,
     dailySpend,
     lastMonthDailySpend,
   }
@@ -556,34 +460,6 @@ export async function setNodeAnnualLimit(
 }
 
 /**
- * Pass null to clear the target, dropping the node out of "Goals" back to a
- * plain accruing fund. Only meaningful on a fund that already accrues —
- * a resetting category has no balance to draw a bar against.
- */
-export async function setNodeGoal(
-  householdId: string,
-  { id, target }: { id: string; target?: number | null }
-): Promise<void> {
-  if (target != null && target < 0) throw new UserFacingError('A goal cannot be negative')
-
-  const nodes = await prisma.budgetNode.findMany({
-    where: { householdId },
-    select: { id: true, parentId: true, isSavings: true, rollsOver: true },
-  })
-  const node = nodes.find((n) => n.id === id)
-  if (!node) throw new UserFacingError('Budget not found')
-  if (nodes.some((n) => n.parentId === id)) {
-    throw new UserFacingError('This is calculated from its line items')
-  }
-  if (!node.rollsOver && !savingsNodeIds(nodes).has(id)) {
-    throw new UserFacingError('Only a savings or rollover fund can have a goal')
-  }
-
-  // A zero target would render a bar that is always full; treat it as "none".
-  await prisma.budgetNode.updateMany({ where: { id, householdId }, data: { goalTarget: target || null } })
-}
-
-/**
  * A savings node's transfer for one month — the number the YTD bar sums.
  *
  * A transfer is a fact about that month, not a standing figure.
@@ -632,85 +508,6 @@ export async function setNodeRollover(
   }
 
   await prisma.budgetNode.updateMany({ where: { id, householdId }, data: { rollsOver } })
-}
-
-/**
- * Move a slice of a month's unspent leftover into one or more accruing funds,
- * as a one-time deposit (`BudgetNodeMonth.swept`) — never a rewrite of the
- * source categories' own budget or spend, so a swept month's history stays
- * exactly what it was.
- *
- * No source id: the pool is every non-accruing leaf's unspent for the month
- * (`monthLeftover`), the same figure the Goals card's footer shows. Only an
- * accruing node (`isSavings` or `rollsOver`) can be a target — see the
- * rollover-invariant note on `bankedBalances` for why the two pools never mix.
- */
-export async function sweepUnspent(
-  householdId: string,
-  { ownerId, year, month, allocations }: { ownerId: string; year: number; month: number; allocations: readonly { nodeId: string; amount: number }[] }
-): Promise<void> {
-  if (month < 1 || month > 12) throw new UserFacingError('That month does not exist')
-  if (allocations.length === 0) throw new UserFacingError('Choose at least one fund')
-  if (allocations.some((a) => a.amount <= 0)) throw new UserFacingError('Amounts must be positive')
-  await assertMember(householdId, ownerId)
-
-  const nodes = await prisma.budgetNode.findMany({
-    where: { householdId, ownerId },
-    include: { months: { where: { year, month } } },
-  })
-  if (nodes.length === 0) throw new UserFacingError('Budget not found')
-
-  const savings = savingsNodeIds(nodes)
-  const accruing = new Set(nodes.filter((n) => n.rollsOver || savings.has(n.id)).map((n) => n.id))
-  for (const a of allocations) {
-    if (!accruing.has(a.nodeId)) throw new UserFacingError('That fund cannot hold a balance')
-  }
-
-  const [spendRows, alreadySwept, existingRows] = await Promise.all([
-    prisma.transactionSplit.groupBy({
-      by: ['budgetId'],
-      _sum: { amount: true },
-      where: { budget: { householdId, ownerId }, transaction: { date: monthRange({ year, month }) } },
-    }),
-    prisma.budgetNodeMonth.aggregate({
-      _sum: { swept: true },
-      where: { node: { householdId, ownerId }, year, month },
-    }),
-    prisma.budgetNodeMonth.findMany({
-      where: { nodeId: { in: allocations.map((a) => a.nodeId) }, year, month },
-      select: { nodeId: true, swept: true },
-    }),
-  ])
-  const spentBy = new Map(spendRows.map((row) => [row.budgetId, row._sum.amount?.toNumber() ?? 0]))
-  const leftoverNodes = nodes.map((n) => ({
-    id: n.id,
-    parentId: n.parentId,
-    budget: n.months[0]?.budget?.toNumber() ?? 0,
-    spent: spentBy.get(n.id) ?? 0,
-    isSavings: savings.has(n.id),
-    rollsOver: n.rollsOver,
-  }))
-  const pool = monthLeftover(leftoverNodes, alreadySwept._sum.swept?.toNumber() ?? 0)
-
-  const requested = roundCents(sumMoney(allocations, (a) => a.amount))
-  if (requested > pool + 0.001) {
-    throw new UserFacingError(`Only $${pool.toFixed(2)} is unswept this month`)
-  }
-
-  const existingSweptBy = new Map(existingRows.map((r) => [r.nodeId, r.swept?.toNumber() ?? 0]))
-  // ponytail: read-then-write, not a row lock — two confirms in the same
-  // instant could double-count. A two-person household won't race itself;
-  // move to a serializable transaction if that ever changes.
-  await prisma.$transaction(
-    allocations.map((a) => {
-      const swept = roundCents((existingSweptBy.get(a.nodeId) ?? 0) + a.amount)
-      return prisma.budgetNodeMonth.upsert({
-        where: { nodeId_year_month: { nodeId: a.nodeId, year, month } },
-        create: { nodeId: a.nodeId, year, month, swept },
-        update: { swept },
-      })
-    })
-  )
 }
 
 export async function addIncomeSource(

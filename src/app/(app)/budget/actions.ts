@@ -38,15 +38,6 @@ export const setRollover = action(z.object({ id, rollsOver: z.boolean() }), ({ h
   budget.setNodeRollover(householdId, input)
 )
 
-export const setGoal = action(z.object({ id, target: amount.nullable() }), ({ householdId }, input) =>
-  budget.setNodeGoal(householdId, input)
-)
-
-export const sweepUnspent = action(
-  z.object({ ownerId, ...monthFields, allocations: z.array(z.object({ nodeId: id, amount })) }),
-  ({ householdId }, input) => budget.sweepUnspent(householdId, input)
-)
-
 export const addIncome = action(z.object({ ownerId, label, amount }), ({ householdId }, input) =>
   budget.addIncomeSource(householdId, input)
 )

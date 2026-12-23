@@ -123,12 +123,6 @@ export async function getTransactionsMonth(sel: MonthSel) {
 export type TransactionsMonth = Awaited<ReturnType<typeof getTransactionsMonth>>
 export type Transaction = TransactionsMonth['transactions'][number]
 
-/** How many of the month's transactions have no budget yet, across both people. */
-export async function countUnfiled(sel: MonthSel): Promise<number> {
-  const { householdId } = await requireHousehold()
-  return prisma.transaction.count({ where: { householdId, date: monthRange(sel), splits: { none: {} } } })
-}
-
 /**
  * Splits may only target leaves outside a savings subtree. A parent's spend is
  * the sum of its children, so filing against one would count the money twice;

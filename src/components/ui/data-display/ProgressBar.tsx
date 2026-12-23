@@ -8,20 +8,18 @@ import { clamp01 } from '@/lib/format'
 export function ProgressBar({
   value,
   color = 'primary.main',
-  track = 'grey.100',
   thin = false,
   sx,
 }: {
   value: number
   color?: string
-  track?: string
   thin?: boolean
   sx?: SxProps<Theme>
 }) {
   return (
     <Box
       sx={[
-        { width: '100%', height: thin ? 5 : 8, borderRadius: 999, bgcolor: track, overflow: 'hidden' },
+        { width: '100%', height: thin ? 5 : 8, borderRadius: 999, bgcolor: 'grey.100', overflow: 'hidden' },
         ...(Array.isArray(sx) ? sx : sx ? [sx] : []),
       ]}
     >
