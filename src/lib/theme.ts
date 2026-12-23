@@ -2,6 +2,7 @@
 
 import type { CSSProperties } from 'react'
 import { createTheme } from '@mui/material/styles'
+import { COARSE, TOUCH_SIZE } from './sx'
 import { palette, radius, shadow, typography, typographyAliases } from './tokens'
 
 declare module '@mui/material/Button' {
@@ -47,7 +48,7 @@ export const theme = createTheme({
     },
     MuiButton: {
       defaultProps: { disableElevation: true },
-      styleOverrides: { root: { borderRadius: radius.control } },
+      styleOverrides: { root: { borderRadius: radius.control, [COARSE]: { minHeight: TOUCH_SIZE } } },
       variants: [
         {
           props: { variant: 'subtle' },
@@ -57,6 +58,9 @@ export const theme = createTheme({
           },
         },
       ],
+    },
+    MuiIconButton: {
+      styleOverrides: { root: { [COARSE]: { minWidth: TOUCH_SIZE, minHeight: TOUCH_SIZE } } },
     },
     MuiMenuItem: {
       styleOverrides: { root: typography.paragraph },
