@@ -2,7 +2,7 @@ import { CountryCode, Products, type Transaction as PlaidTransaction, type Accou
 import { prisma } from '@/lib/prisma'
 import { UserFacingError } from '@/lib/errors'
 import { plaidClient, plaid, upsertPlaidAccounts } from '@/lib/plaid'
-import { parseDateOnly, monthRange } from '@/lib/budget'
+import { monthRange, parseDateOnly } from '@/lib/date'
 import { assertMember } from './household'
 
 export async function syncPlaidTransactions(
