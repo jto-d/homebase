@@ -1,15 +1,14 @@
 'use client'
 
-import { useOptimistic, useRef, useState, useSyncExternalStore, useTransition } from 'react'
+import { useEffect, useOptimistic, useRef, useState, useSyncExternalStore, useTransition } from 'react'
 import Link from 'next/link'
-import { useSearchParams } from 'next/navigation'
+import { useRouter, useSearchParams } from 'next/navigation'
 import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
 import MuiLink from '@mui/material/Link'
 import Typography from '@mui/material/Typography'
 import { toast } from 'sonner'
-import { MemberAvatar } from '@/components/MemberAvatar'
-import { Row, Segmented, Stack } from '@/components/ui'
+import { Row, Stack } from '@/components/ui'
 import { attempt } from '@/lib/attempt'
 import { roundCents, sumMoney } from '@/lib/budget'
 import { fmtMoney, plural, whenRan } from '@/lib/format'
@@ -18,6 +17,7 @@ import { focusOutline, tabularNums } from '@/lib/sx'
 import type { ActionResult } from '@/server/action'
 import type { Digest } from '@/server/briefing'
 import { useHousehold } from '../HouseholdContext'
+import { PersonSwitch } from '../PersonSwitch'
 import { DeleteTransactionDialog } from '../transactions/DeleteTransactionDialog'
 import { SplitShareDialog } from '../transactions/SplitShareDialog'
 import * as actions from './actions'
@@ -49,7 +49,12 @@ const ERROR_TOAST = 'briefing-error'
 const showError = (message: string) => toast.error(message, { id: ERROR_TOAST, duration: Infinity, closeButton: true })
 
 export function BriefingView({ data }: { data: Digest }) {
-  const { me, partner, members } = useHousehold()
+  const { me, partner, members, waitingCount } = useHousehold()
+  const router = useRouter()
+  const loadedCount = data.charges.filter((c) => c.ownerId === me.id || c.ownerId === null).length
+  useEffect(() => {
+    if (loadedCount !== waitingCount) router.refresh()
+  }, [loadedCount, waitingCount, router])
   const asked = useSearchParams().get('ownerId')
   const person = members.find((m) => m.id === asked)?.id ?? me.id
   const [edits, setEdits] = useState<Record<string, Edit>>({})
@@ -181,18 +186,15 @@ export function BriefingView({ data }: { data: Digest }) {
         : 'That’s everything for now.'
 
   return (
-    <Stack gap={5} sx={{ maxWidth: 720, mx: 'auto' }}>
+    <Stack gap={5} sx={{ maxWidth: 720 }}>
       <Stack gap={2}>
         <Row justify="between" gap={2} wrap>
           {partner ? (
-            <Segmented
+            <PersonSwitch
               value={person}
               onChange={(id) => window.history.pushState(null, '', `?ownerId=${id}`)}
-              options={members.map((m) => ({
-                value: m.id,
-                label: `${m.id === me.id ? 'You' : nameOf(m.id)} ${theirs(m.id).length}`,
-                icon: <MemberAvatar member={m} size={20} />,
-              }))}
+              count={(id) => theirs(id).length}
+              sx={{ ml: -1.25 }}
             />
           ) : (
             <span />

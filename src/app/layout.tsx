@@ -15,6 +15,8 @@ const inter = Inter({
   variable: '--font-inter',
 })
 
+const toastOffset = { bottom: 'calc(var(--tab-bar-height) + 24px)' }
+
 const toasterStyle = {
   fontFamily: 'inherit',
   '--normal-bg': palette.background.paper,
@@ -45,6 +47,8 @@ export default function RootLayout({
             <AuthSessionProvider>{children}</AuthSessionProvider>
             <Toaster
               position="bottom-center"
+              offset={toastOffset}
+              mobileOffset={toastOffset}
               richColors
               style={toasterStyle}
               toastOptions={{

@@ -5,15 +5,13 @@ import { useRouter } from 'next/navigation'
 import Alert from '@mui/material/Alert'
 import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
-import CircularProgress from '@mui/material/CircularProgress'
 import Collapse from '@mui/material/Collapse'
 import Typography from '@mui/material/Typography'
 import AddIcon from '@mui/icons-material/AddOutlined'
-import RefreshIcon from '@mui/icons-material/RefreshOutlined'
 import ExpandMoreIcon from '@mui/icons-material/ExpandMoreOutlined'
 import { MemberAvatar, type Member } from '@/components/MemberAvatar'
 import { LinkBankDialog } from '@/components/LinkBankDialog'
-import { CatGlyph, EditableLabel, Eyebrow, ListRow, Row, Segmented, Stack, Stat, SurfaceCard } from '@/components/ui'
+import { CatGlyph, EditableLabel, Eyebrow, ListRow, Row, Stack, Stat, SurfaceCard } from '@/components/ui'
 import { attempt } from '@/lib/attempt'
 import { fmtDollars, fmtMoney, fmtNet } from '@/lib/format'
 import { memberLabel } from '@/lib/members'
@@ -22,6 +20,8 @@ import { icon as iconSize, motion } from '@/lib/tokens'
 import type { Account } from '@/server/accounts'
 import type { ActionResult } from '@/server/action'
 import { useHousehold } from '../HouseholdContext'
+import { PageHeader } from '../PageHeader'
+import { PersonSwitch } from '../PersonSwitch'
 import { createInvestmentLinkToken, linkInvestmentAccount, renameAccount } from './actions'
 
 const HOUSEHOLD = 'household'
@@ -114,34 +114,14 @@ export function AccountsView({ accounts: all, loadError }: { accounts: Account[]
   }
 
   return (
-    <Stack gap={3} sx={{ maxWidth: 820, mx: 'auto' }}>
-      <Row justify="between" align="end">
-        <Stat size="xl" label="Net worth" value={loadError ? '—' : fmtNet(total)} />
-        <Row gap={1.5}>
-          {partner && (
-            <Segmented
-              value={view}
-              onChange={setView}
-              options={[
-                { value: HOUSEHOLD, label: 'Household' },
-                { value: me.id, label: memberLabel(me), icon: <MemberAvatar member={me} size={18} /> },
-                { value: partner.id, label: memberLabel(partner), icon: <MemberAvatar member={partner} size={18} /> },
-              ]}
-            />
-          )}
-          <Button
-            variant="outlined"
-            startIcon={refreshing ? <CircularProgress size={16} /> : <RefreshIcon />}
-            disabled={refreshing}
-            onClick={() => startRefresh(() => router.refresh())}
-          >
-            Refresh
-          </Button>
-          <Button variant="contained" startIcon={<AddIcon />} onClick={() => setLinkOpen(true)}>
-            Link account
-          </Button>
-        </Row>
-      </Row>
+    <Stack gap={3}>
+      <PageHeader
+        heading={<Stat size="xl" label="Net worth" value={loadError ? '—' : fmtNet(total)} />}
+        people={partner && <PersonSwitch everyone={HOUSEHOLD} value={view} onChange={setView} />}
+        menu={[{ label: 'Refresh', disabled: refreshing, onClick: () => startRefresh(() => router.refresh()) }]}
+        busy={refreshing && 'Refreshing'}
+        add={{ label: 'Link account', onClick: () => setLinkOpen(true) }}
+      />
 
       {error && <Alert severity="error" onClose={() => setError(null)}>{error}</Alert>}
 

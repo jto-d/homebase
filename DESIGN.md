@@ -168,21 +168,21 @@ imported: `import { radius, shadow, motion, icon, space } from '@/lib/tokens'`.
 
 ## Colors
 
-- **text.primary**: Names, amounts and titles.
+- **text.primary**: Names, amounts, titles, and the active nav link or person.
 - **text.secondary**: Sub-lines, sentences, and icon buttons at rest.
-- **text.tertiary**: Eyebrows, counts, "carried" and YTD notes, Spent figures.
+- **text.tertiary**: Inactive nav links and people, eyebrows, counts, "carried" and YTD notes, Spent figures.
   - Avoid: On `background.control` or any `.light` tint. It drops below 4.5:1 there, use `text.secondary`.
 - **text.disabled**: Disabled controls, faint row icons, zero dashes.
   - Avoid: Text people need to read. It's 2.56:1 on white, use `text.tertiary`.
-- **background.default**: The page.
-- **background.paper**: Cards, sidebar, top bar, chips, inline editors.
+- **background.default**: The page and the top nav.
+- **background.paper**: Cards, the phone tab bar, chips, inline editors.
 - **background.sunken**: Group bands and footers inside a card.
 - **background.control**: Segmented and month tracks, progress track, count pills, neutral icon tile.
 - **hover.row**: Hover on white rows and inline editors.
 - **hover.control**: Hover on icon buttons, subtle buttons and sunken bands.
 - **divider**: Card borders and row lines.
 - **dividerStrong**: The line above the ledger total, and separator dots.
-- **primary.main**: The main button, links, active nav, active toggles.
+- **primary.main**: The main button, links, active toggles.
 - **primary.dark**: Hover on the main button.
 - **primary.light**: Filed chip, accent icon tile, edit ring.
   - Avoid: Numbered shades like `primary.50`. MUI resolves them to nothing, use `primary.light`.
@@ -227,6 +227,18 @@ Avoid `<Typography color="text.secondary">`. MUI 9 ignores palette paths in that
 renders black, use `sx={{ color: 'text.secondary' }}`.
 
 ## Layout
+
+`AppShell` caps every page at 1080px, so pages don't set their own width. Briefing keeps a narrower
+column, aligned to the left edge.
+
+Navigation is the top nav, and a tab bar below 900px. Only Briefing shows a number there, because it
+is the one page that waits for an answer.
+
+Every page starts with `PageHeader`, except Briefing, whose headline is a sentence. It holds the month
+or title, `PersonSwitch` when the page can show one person, and at most one filled button. Everything
+else goes in its menu.
+
+Page headings drop from `pageTitle` to `title` on phones, so the month fits beside the buttons.
 
 Spacing is a multiple of 8px, written as the MUI number (`px: 2.5` is 20px). Rows, headers and
 footers in a card share the same 20px side inset, so their edges line up.

@@ -9,6 +9,7 @@ export interface HouseholdContextValue {
   partner: Member | null
   members: Member[]
   budgetStart: MonthSel | null
+  waitingCount: number
 }
 
 const HouseholdContext = createContext<HouseholdContextValue | null>(null)

@@ -14,6 +14,7 @@ import { attempt } from '@/lib/attempt'
 import { currentMonth, type MonthSel } from '@/lib/date'
 import { memberLabel } from '@/lib/members'
 import { useHousehold } from '../HouseholdContext'
+import { PageHeader } from '../PageHeader'
 import { createInviteLink, setBudgetStart } from './actions'
 
 export function SettingsView() {
@@ -52,8 +53,8 @@ export function SettingsView() {
   }
 
   return (
-    <Stack spacing={3} sx={{ maxWidth: 560, mx: 'auto' }}>
-      <Typography variant="pageTitle">Settings</Typography>
+    <Stack spacing={3}>
+      <PageHeader heading={<Typography variant="pageTitle">Settings</Typography>} />
 
       <SurfaceCard>
         <Stack spacing={2} sx={{ p: 2.5 }}>

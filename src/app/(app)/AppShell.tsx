@@ -3,17 +3,23 @@
 import { useSyncExternalStore } from 'react'
 import Box from '@mui/material/Box'
 import CircularProgress from '@mui/material/CircularProgress'
-import Link from 'next/link'
-import Stack from '@mui/material/Stack'
-import Typography from '@mui/material/Typography'
-import { MemberAvatar } from '@/components/MemberAvatar'
 import type { HouseholdData } from '@/server/household'
 import { HouseholdProvider } from './HouseholdContext'
-import { Sidebar } from './Sidebar'
+import { TabBar } from './TabBar'
+import { TopNav } from './TopNav'
 
+const PAGE_WIDTH = 1080
 const noChanges = () => () => {}
 
-export function AppShell({ data, children }: { data: HouseholdData; children: React.ReactNode }) {
+export function AppShell({
+  data,
+  waiting,
+  children,
+}: {
+  data: HouseholdData
+  waiting: number
+  children: React.ReactNode
+}) {
   const inBrowser = useSyncExternalStore(noChanges, () => true, () => false)
 
   if (!inBrowser) {
@@ -40,38 +46,16 @@ export function AppShell({ data, children }: { data: HouseholdData; children: Re
         partner,
         members,
         budgetStart,
+        waitingCount: waiting,
       }}
     >
-      <Stack sx={{ minHeight: '100vh', bgcolor: 'background.default' }}>
-        <Stack
-          direction="row"
-          sx={{
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            px: 3,
-            py: 2,
-            borderBottom: '1px solid',
-            borderColor: 'divider',
-            bgcolor: 'background.paper',
-          }}
-        >
-          <Typography
-            component={Link}
-            href="/budget"
-            variant="title"
-            sx={{ color: 'primary.main', textDecoration: 'none' }}
-          >
-            Homebase
-          </Typography>
-          <MemberAvatar member={me} size={28} />
-        </Stack>
-        <Stack direction="row" sx={{ flex: 1 }}>
-          <Sidebar />
-          <Box component="main" sx={{ flex: 1, minWidth: 0, p: 3 }}>
-            {children}
-          </Box>
-        </Stack>
-      </Stack>
+      <Box sx={{ minHeight: '100dvh', pb: 'var(--tab-bar-height)', bgcolor: 'background.default' }}>
+        <TopNav width={PAGE_WIDTH} />
+        <Box component="main" sx={{ px: { xs: 2, sm: 3 }, pt: { xs: 1, sm: 2.5 }, pb: 6, '& h1': { typography: { xs: 'title', sm: 'pageTitle' } } }}>
+          <Box sx={{ maxWidth: PAGE_WIDTH, mx: 'auto' }}>{children}</Box>
+        </Box>
+        <TabBar />
+      </Box>
     </HouseholdProvider>
   )
 }
