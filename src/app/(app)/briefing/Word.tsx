@@ -8,7 +8,6 @@ import Typography from '@mui/material/Typography'
 import { motion, radius } from '@/lib/tokens'
 import { leafName, splitWords } from './digest'
 
-/** A word in a sentence that opens a menu to change it. */
 function Word({
   text,
   label,
@@ -41,7 +40,6 @@ function Word({
           textDecoration: 'underline dotted',
           textUnderlineOffset: '4px',
           transition: `background-color ${motion.fast}`,
-          // Taller to hit than it looks, without changing the line height.
           '&::before': { content: '""', position: 'absolute', inset: '-8px 0' },
           '@media (hover: hover)': { '&:hover': { bgcolor: 'primary.light' } },
         }}
@@ -96,9 +94,7 @@ export function SplitWord({
   onCustom,
 }: {
   value: number
-  /** Whoever did not pay: "you" or a first name. */
   other: string
-  /** False when the other person has no such category to put a share in. */
   canSplit: boolean
   onChange: (percent: number) => void
   onCustom: () => void

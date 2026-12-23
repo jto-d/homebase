@@ -10,7 +10,6 @@ declare module '@mui/material/Button' {
   }
 }
 
-/** The type styles MUI doesn't ship. `overline` is one of its own. */
 type CustomTextVariant = Exclude<keyof typeof typography, 'overline'>
 
 declare module '@mui/material/styles' {
@@ -22,10 +21,8 @@ declare module '@mui/material/Typography' {
   interface TypographyPropsVariantOverrides extends Record<CustomTextVariant, true> {}
 }
 
-/** Kept so existing imports resolve. New code uses roles: see DESIGN.md. */
 export { brand } from './tokens'
 
-/** Token values come from DESIGN.md through ./tokens. Only MUI wiring belongs here. */
 export const theme = createTheme({
   palette,
   shape: { borderRadius: parseInt(radius.field) },

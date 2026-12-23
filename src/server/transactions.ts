@@ -1,9 +1,3 @@
-/**
- * Transactions: the month's list, and every way to add, edit, file and split one.
- *
- * Functions taking `householdId` or a `Viewer` do no auth of their own — see
- * src/server/budget.ts.
- */
 import type { Prisma } from '@prisma/client'
 import { prisma } from '@/lib/prisma'
 import {
@@ -23,20 +17,12 @@ import { fileableLeaves, filedWhere } from './budget'
 import { assertMember } from './household'
 import { requireHousehold, type Viewer } from './session'
 
-/**
- * Newest first, with `id` last so the order is total: a Plaid sync stamps every
- * row in the batch with the same `createdAt` (Postgres evaluates now() once per
- * transaction), and without a unique tiebreak Postgres falls back to heap order —
- * which puts a row you just filed at the bottom of its date group, since an
- * UPDATE rewrites the tuple at the end of the heap.
- */
 export const TRANSACTION_ORDER: Prisma.TransactionOrderByWithRelationInput[] = [
   { date: 'desc' },
   { createdAt: 'desc' },
   { id: 'desc' },
 ]
 
-/** The columns `filingOf` needs. */
 export const FILING_SELECT = {
   amount: true,
   ownerId: true,
@@ -44,17 +30,12 @@ export const FILING_SELECT = {
   splits: { select: { budgetId: true, amount: true, budget: { select: { ownerId: true, label: true } } } },
 } satisfies Prisma.TransactionSelect
 
-/**
- * How a transaction is filed: its category path, and the non-payer's share in
- * dollars. Null category = no splits; null share = not decided yet.
- */
 export function filingOf(
   txn: Prisma.TransactionGetPayload<{ select: typeof FILING_SELECT }>,
   viewerId: string,
   leaves: readonly BudgetLeaf[]
 ): { category: string | null; partnerAmount: number | null } {
   const payerId = txn.ownerId ?? viewerId
-  // A node that has since grown children is no longer a leaf, so fall back to its label.
   const paths = txn.splits.map((s) => leaves.find((l) => l.id === s.budgetId)?.path ?? s.budget.label)
   return {
     category: [...new Set(paths)].join(' + ') || null,
@@ -65,7 +46,6 @@ export function filingOf(
   }
 }
 
-/** The leaves a typed category path names, ignoring case and accepting `>` for `›`. */
 export function matchCategory(leaves: readonly BudgetLeaf[], category: string): BudgetLeaf[] {
   const normalize = (path: string) => path.trim().replace(/\s*[›>]\s*/g, '›').toLowerCase()
   const matches = leaves.filter((l) => normalize(l.path) === normalize(category))
@@ -76,7 +56,6 @@ export function matchCategory(leaves: readonly BudgetLeaf[], category: string): 
   return matches
 }
 
-/** One month of the household's transactions, plus the leaves they file into. */
 export async function getTransactionsMonth(sel: MonthSel) {
   const { householdId } = await requireHousehold()
   const [rows, leaves, linkedBanks] = await Promise.all([
@@ -114,12 +93,6 @@ export async function getTransactionsMonth(sel: MonthSel) {
 export type TransactionsMonth = Awaited<ReturnType<typeof getTransactionsMonth>>
 export type Transaction = TransactionsMonth['transactions'][number]
 
-/**
- * Splits may only target leaves outside a savings subtree. A parent's spend is
- * the sum of its children, so filing against one would count the money twice;
- * a savings node's spend is a typed transfer, not something a transaction can
- * add to. Reuses `fileableLeaves` so "filable" has one definition.
- */
 async function assertBudgets(householdId: string, budgetIds: readonly string[]): Promise<void> {
   if (budgetIds.length === 0) return
   const filable = new Set((await fileableLeaves(householdId)).map((l) => l.id))
@@ -128,10 +101,6 @@ async function assertBudgets(householdId: string, budgetIds: readonly string[]):
   }
 }
 
-/**
- * The splits for a category path and the partner's share in cents. A null share
- * is undecided, which puts the whole amount on the payer until it is settled.
- */
 export function splitsFor(
   leaves: readonly BudgetLeaf[],
   payerId: string,
@@ -157,24 +126,6 @@ export function splitsFor(
   return splits
 }
 
-/**
- * Recompute a transaction's splits from a category path + the partner's share
- * in cents, and write both in one go. The single writer behind
- * `setTransactionCategory`, `setTransactionShared`, and
- * `setTransactionSplitAmount` — whichever one is called, the resulting splits
- * only ever depend on these inputs, never on what the splits used to be.
- *
- * `path == null` clears the transaction back to fully unfiled: no splits, no
- * share decision (there is nothing left to have decided).
- *
- * `partnerCents == null` means undecided (one payer-only split, `shared:
- * null`). Otherwise `shared` is derived from it: `0` = all on the payer
- * (`false`), anything else = the partner has a share (`true`) — including the
- * full amount, a straight reimbursement with one split on the partner's leaf.
- *
- * ponytail: a joint transaction (`ownerId` null) files to whoever clicked, via
- * `payerId`. Upgrade: prompt for a payer before allowing a joint txn to be filed.
- */
 async function refileTransaction(
   householdId: string,
   payerId: string,
@@ -223,19 +174,12 @@ export async function createTransaction(
       amount,
       ownerId: ownerId ?? null,
       note: note?.trim() || null,
-      // One split for the full amount keeps the invariant true from birth;
-      // no budget means unfiled, which is a valid state.
       splits: budgetId ? { create: [{ budgetId, amount }] } : undefined,
     },
     select: { id: true },
   })
 }
 
-/**
- * Changing the amount keeps any splits, scaled to the new total, so budget
- * spend and the split ratio stay in proportion. `originalAmount` is stamped
- * on the first edit and cleared when the amount is set back to it.
- */
 export async function updateTransaction(
   householdId: string,
   args: {
@@ -280,8 +224,6 @@ export async function updateTransaction(
       existing.splits.map((s) => ({ budgetId: s.budgetId, amount: s.amount.toNumber() }))
     )
     const decision = validateSplits(nextAmount, scaled)
-    // ponytail: unfile if scaling would break the sum invariant (e.g. a 2¢
-    // total with two splits). Revisit if tiny-amount edits become a thing.
     if (decision.ok) nextSplits = scaled
     else unfile = true
   }
@@ -289,7 +231,6 @@ export async function updateTransaction(
   await prisma.$transaction(async (tx) => {
     if (nextSplits) await replaceSplits(tx, existing.id, nextSplits)
     if (unfile) await replaceSplits(tx, existing.id, [])
-    // A new note is new information, so the agent should look again.
     if (args.note !== undefined) await tx.agentProposal.deleteMany({ where: { transactionId: existing.id } })
     await tx.transaction.update({
       where: { id: existing.id },
@@ -308,13 +249,6 @@ export async function updateTransaction(
   return { id: existing.id }
 }
 
-/**
- * File a transaction under a budget category (by path, spanning both
- * people's trees — same shape as `budgetLeaves`). `path: null` clears it back
- * to unfiled. Preserves whatever share decision was already made, so
- * changing the category on an already-split transaction re-splits at the
- * new path instead of silently collapsing it to one person.
- */
 export async function setTransactionCategory(
   { userId, householdId }: Viewer,
   { id, path }: { id: string; path?: string | null }
@@ -330,8 +264,6 @@ export async function setTransactionCategory(
   })
   if (!txn) throw new UserFacingError('Transaction not found')
   const payerId = txn.ownerId ?? userId
-  // Preserve the decision and its cents: a custom split re-categorised should
-  // not reset to a fresh 50/50, and "not split" ($0) should not become undecided.
   const partnerCents =
     txn.shared == null
       ? null
@@ -349,7 +281,6 @@ export async function setTransactionCategory(
   )
 }
 
-/** An already-categorised transaction, with the budget path it is filed under. */
 async function filedTransaction(householdId: string, id: string) {
   const txn = await prisma.transaction.findFirst({
     where: { id, householdId },
@@ -363,12 +294,6 @@ async function filedTransaction(householdId: string, id: string) {
   return { amount: txn.amount.toNumber(), ownerId: txn.ownerId, path: leaf.path }
 }
 
-/**
- * Decide whether a filed transaction is split with the other household
- * member. `shared: null` undoes the decision (back to "needs assignment")
- * without touching the category. Requires a category first — there is no
- * path to split without one.
- */
 export async function setTransactionShared(
   { userId, householdId }: Viewer,
   { id, shared }: { id: string; shared?: boolean | null }
@@ -378,12 +303,6 @@ export async function setTransactionShared(
   await refileTransaction(householdId, txn.ownerId ?? userId, id, txn.amount, txn.path, partnerCents)
 }
 
-/**
- * File a transaction with an exact partner share, for any ratio the two
- * fixed chips (50/50, all-on-payer) don't cover — including a straight
- * reimbursement at the full amount. Requires a category first, same as
- * `setTransactionShared`.
- */
 export async function setTransactionSplitAmount(
   { userId, householdId }: Viewer,
   { id, partnerAmount }: { id: string; partnerAmount: number }
@@ -400,17 +319,12 @@ export async function setTransactionSplitAmount(
 
 export interface FileInput {
   id: string
-  /** Category path, or null to unfile. */
   category: string | null
-  /** 0–100. Give this or `partnerAmount`, not both. Neither keeps the current share, or leaves it undecided. */
   partnerPercent?: number
-  /** Dollars. */
   partnerAmount?: number
-  /** Required to change a transaction that is already filed. */
   overwrite?: boolean
 }
 
-/** Set a transaction's category and partner share together, or unfile it. */
 async function fileTransaction(
   { userId, householdId }: Viewer,
   { id, category, partnerPercent, partnerAmount, overwrite }: FileInput
@@ -441,21 +355,18 @@ async function fileTransaction(
 
   const totalCents = toCents(amount)
   const share = partnerAmount ?? now.partnerAmount
-  // Null = undecided: the charge gets its category and stays in the inbox.
   const shareCents =
     partnerPercent != null ? Math.floor((totalCents * partnerPercent) / 100) : share == null ? null : toCents(share)
   if (shareCents != null && !(shareCents >= 0 && shareCents <= totalCents)) {
     throw new UserFacingError('The partner share must be between $0 and the transaction total')
   }
 
-  // Match in the tree of whoever is paying; at a full reimbursement that is only the partner.
   const payable = leaves.filter((l) => (l.ownerId === payerId) === (shareCents ?? 0) < totalCents)
   const { path } = matchCategory(payable, category)[0]!
   await refileTransaction(householdId, payerId, id, amount, path, shareCents)
   return { merchant: txn.merchant, amount, category: path, partnerAmount: shareCents == null ? null : shareCents / 100 }
 }
 
-/** File a batch in order. One bad item is reported in place and doesn't stop the rest. */
 export async function fileTransactions(viewer: Viewer, items: readonly FileInput[]) {
   const results = []
   for (const item of items) {
@@ -469,7 +380,6 @@ export async function fileTransactions(viewer: Viewer, items: readonly FileInput
 }
 
 export async function deleteTransaction(householdId: string, { id }: { id: string }): Promise<void> {
-  // Splits cascade with the transaction, so no budget is left half-filed.
   const { count } = await prisma.transaction.deleteMany({
     where: { id, householdId },
   })

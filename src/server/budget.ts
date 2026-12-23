@@ -1,9 +1,3 @@
-/**
- * Budget reads and writes.
- *
- * Functions taking `householdId` do no auth of their own — callers gate first:
- * a `get*` wrapper for reads, `action()` for writes, a bearer token for MCP.
- */
 import type { Prisma } from '@prisma/client'
 import { prisma } from '@/lib/prisma'
 import {
@@ -19,17 +13,6 @@ import { UserFacingError } from '@/lib/errors'
 import { assertMember } from './household'
 import { requireHousehold } from './session'
 
-/**
- * Give a person the default tree the first time their budget is opened.
- *
- * Seeded per owner, not per household: the two budgets are separate, so a
- * partner's tree materialises when someone first looks at it.
- *
- * ponytail: seeding on the read path can double-seed if two first loads race.
- * Move it into upsertUserForSignIn/acceptInvite if that ever bites — the cost is
- * dragging budget defaults into the auth path for a case that needs two tabs
- * opened in the same second.
- */
 async function seedIfEmpty(householdId: string, ownerId: string): Promise<void> {
   const existing = await prisma.budgetNode.count({ where: { householdId, ownerId } })
   if (existing > 0) return
@@ -65,17 +48,11 @@ async function seedIfEmpty(householdId: string, ownerId: string): Promise<void> 
   ])
 }
 
-/**
- * The filed rule: splits exist and the share is decided. A solo household has no
- * share to decide, so splits are enough. Matches `isFiled` in TransactionsView.
- * Only filed charges count as spending.
- */
 export async function filedWhere(householdId: string): Promise<Prisma.TransactionWhereInput> {
   const paired = (await prisma.user.count({ where: { householdId } })) > 1
   return { splits: { some: {} }, ...(paired ? { shared: { not: null } } : {}) }
 }
 
-/** One person's charges in a date range that no budget counts yet, by what they are waiting for. */
 export async function uncountedCharges(householdId: string, ownerId: string, date: ReturnType<typeof monthRange>) {
   const sum = async (where: Prisma.TransactionWhereInput) => {
     const { _count, _sum } = await prisma.transaction.aggregate({
@@ -86,18 +63,12 @@ export async function uncountedCharges(householdId: string, ownerId: string, dat
     return { count: _count, total: _sum.amount?.toNumber() ?? 0 }
   }
   const [uncategorized, splitUndecided] = await Promise.all([
-    // Joint charges count too: until filed, they could land in either budget.
     sum({ splits: { none: {} }, OR: [{ ownerId }, { ownerId: null }] }),
     filedWhere(householdId).then((filed) => sum({ splits: { some: { budget: { ownerId } } }, NOT: filed })),
   ])
   return { uncategorized, splitUndecided }
 }
 
-/**
- * Balance through the end of the month before `sel`, per rollsOver node:
- * accrued budget minus spend since the later of the household's budget
- * start and the node's own creation. No extra queries when nothing rolls over.
- */
 async function carriedBalances({
   householdId,
   ownerId,
@@ -122,7 +93,6 @@ async function carriedBalances({
       ? { year: household.budgetStartYear, month: household.budgetStartMonth }
       : null
 
-  // A node created mid-year must not claim accrual from before it existed.
   const effectiveStart = (node: { createdAt: Date }) => {
     const created = { year: node.createdAt.getUTCFullYear(), month: node.createdAt.getUTCMonth() + 1 }
     return householdStart && monthOrdinal(householdStart) > monthOrdinal(created) ? householdStart : created
@@ -173,19 +143,6 @@ async function carriedBalances({
   return result
 }
 
-/**
- * One person's whole budget for one month.
- *
- * No query is per-row: the nodes (with just this month's overrides joined in),
- * the income sources, the household's budget start, a grouped sum over filed
- * splits for the month, a grouped sum over savings contributions for the year to
- * date, the filed splits behind the daily pace, and what is not counted yet.
- *
- * The list comes back flat, with `parentId` on each node; `buildBudgetTree`
- * on the client shapes it and applies the roll-up rule. Nesting it into the
- * schema would freeze the two-deep cap into three payload types and give the
- * roll-up a second implementation to drift from.
- */
 export async function budgetMonth(
   householdId: string,
   { year, month, ownerId }: { year: number; month: number; ownerId: string }
@@ -220,7 +177,6 @@ export async function budgetMonth(
         transaction: { ...filed, date: range },
       },
     }),
-    // Cumulative through the selected month — that's the year-to-date figure.
     prisma.budgetNodeMonth.groupBy({
       by: ['nodeId'],
       _sum: { contributed: true },
@@ -239,11 +195,9 @@ export async function budgetMonth(
   const spentBy = new Map(monthSpend.map((row) => [row.budgetId, row._sum.amount]))
   const contributedYtdBy = new Map(ytdContributed.map((row) => [row.nodeId, row._sum.contributed]))
   const savings = savingsNodeIds(nodes)
-  // Day 0 of the next month = the last day of this one.
   const days = (y: number, m: number) => new Date(Date.UTC(y, m, 0)).getUTCDate()
   const dailySpend: number[] = Array(days(year, month)).fill(0)
   const lastMonthDailySpend: number[] = Array(days(year, month - 1)).fill(0)
-  // Rent is one fixed lump on the 1st; left in, it swamps the day-to-day pace.
   const rent = rentNodeIds(nodes)
   for (const split of trendSplits) {
     if (savings.has(split.budgetId) || rent.has(split.budgetId)) continue
@@ -267,7 +221,6 @@ export async function budgetMonth(
         annualLimit: node.annualLimit?.toNumber() ?? null,
         isSavings: isSavingsNode,
         rollsOver: node.rollsOver,
-        // Savings: the typed transfer for this month. Everything else: splits.
         spent: isSavingsNode
           ? (node.months[0]?.contributed?.toNumber() ?? 0)
           : (spentBy.get(node.id)?.toNumber() ?? 0),
@@ -290,10 +243,6 @@ export async function budgetMonth(
 
 export type BudgetMonth = Awaited<ReturnType<typeof budgetMonth>>
 
-/**
- * Everything a transaction can be filed into, across both members — leaves only,
- * each with its full path (`"Food › Groceries"`), since both people can have a "Gas".
- */
 export async function fileableLeaves(householdId: string) {
   const nodes = await prisma.budgetNode.findMany({
     where: { householdId },
@@ -303,13 +252,11 @@ export async function fileableLeaves(householdId: string) {
   return budgetLeaves(nodes)
 }
 
-/** `budgetMonth` for the viewer's household, gated. */
 export async function getBudgetMonth(args: { year: number; month: number; ownerId: string }) {
   const { householdId } = await requireHousehold()
   return budgetMonth(householdId, args)
 }
 
-/** A node and its descendants — the rows a delete would actually take with it. */
 async function subtreeIds(householdId: string, id: string): Promise<string[]> {
   const children = await prisma.budgetNode.findMany({
     where: { householdId, parentId: id },
@@ -322,7 +269,6 @@ async function subtreeIds(householdId: string, id: string): Promise<string[]> {
   return [id, ...children.map((c) => c.id), ...grandchildren.map((g) => g.id)]
 }
 
-/** One source row, with the month override already resolved into `budget`. */
 interface CopyNode {
   id: string
   parentId: string | null
@@ -334,7 +280,6 @@ interface CopyNode {
   isSavings: boolean
 }
 
-/** Where the copy lands, and which month's figures it carries. */
 interface CopyTarget {
   householdId: string
   ownerId: string
@@ -342,13 +287,6 @@ interface CopyTarget {
   month: number
 }
 
-/**
- * Nested create data for a node and everything under it.
- *
- * Spelled out rather than borrowed from Prisma's generated input types: the
- * recursion needs a return annotation, and this one says what the shape is
- * without dragging three `…UncheckedCreateWithout…Input` names into the file.
- */
 interface CopyData {
   householdId: string
   ownerId: string
@@ -361,8 +299,6 @@ interface CopyData {
   children: { create: CopyData[] }
 }
 
-// Contribution history is not copied — only the tree shape and this month's
-// amounts. Later months stay $0 until copied or typed.
 function copyNode(node: CopyNode, byParent: Map<string | null, CopyNode[]>, into: CopyTarget): CopyData {
   return {
     householdId: into.householdId,
@@ -377,11 +313,6 @@ function copyNode(node: CopyNode, byParent: Map<string | null, CopyNode[]>, into
   }
 }
 
-/**
- * Add a group (no parent), a category (parent is a group) or a line item
- * (parent is a category). Depth stops at two: past that the ledger stops
- * being a ledger and starts being a filesystem.
- */
 export async function addBudgetNode(
   householdId: string,
   { ownerId, parentId, label, icon }: { ownerId: string; parentId?: string | null; label: string; icon: string }
@@ -391,8 +322,6 @@ export async function addBudgetNode(
   await assertMember(householdId, ownerId)
 
   if (parentId != null) {
-    // Depth is measured through the grandparent: a parent that already has
-    // one is a line item, and a child of it would be the third level.
     const parent = await prisma.budgetNode.findFirst({
       where: { id: parentId, householdId, ownerId },
       select: { parent: { select: { parentId: true } } },
@@ -403,8 +332,6 @@ export async function addBudgetNode(
     }
   }
 
-  // Append: the new row lands at the bottom of its list, where the person
-  // adding it is already looking.
   const siblings = await prisma.budgetNode.count({
     where: { householdId, ownerId, parentId: parentId ?? null },
   })
@@ -428,13 +355,6 @@ export async function renameBudgetNode(
   if (count === 0) throw new UserFacingError('Budget not found')
 }
 
-/**
- * Deletes the node and everything under it.
- *
- * The split check covers the whole subtree, not just this node: children
- * cascade, so a filed grandchild would otherwise fail at the database as a
- * foreign-key violation and reach the client as "Unexpected error."
- */
 export async function deleteBudgetNode(householdId: string, { id }: { id: string }): Promise<void> {
   const exists = await prisma.budgetNode.count({ where: { id, householdId } })
   if (exists === 0) throw new UserFacingError('Budget not found')
@@ -450,11 +370,6 @@ export async function deleteBudgetNode(householdId: string, { id }: { id: string
   await prisma.budgetNode.deleteMany({ where: { id, householdId } })
 }
 
-/**
- * Set a node's budget for one month.
- *
- * Writes only the month row. Later months stay $0 until copied or typed.
- */
 export async function setNodeBudget(
   householdId: string,
   { id, year, month, budget }: { id: string; year: number; month: number; budget: number }
@@ -478,7 +393,6 @@ export async function setNodeBudget(
   })
 }
 
-/** Pass null to clear the limit, which makes it an ordinary node again. */
 export async function setNodeAnnualLimit(
   householdId: string,
   { id, annualLimit }: { id: string; annualLimit?: number | null }
@@ -487,17 +401,11 @@ export async function setNodeAnnualLimit(
 
   const { count } = await prisma.budgetNode.updateMany({
     where: { id, householdId },
-    // A zero limit would render a bar that is always full; treat it as "none".
     data: { annualLimit: annualLimit ? annualLimit : null },
   })
   if (count === 0) throw new UserFacingError('Budget not found')
 }
 
-/**
- * A savings node's transfer for one month — the number the YTD bar sums.
- *
- * A transfer is a fact about that month, not a standing figure.
- */
 export async function setNodeContributed(
   householdId: string,
   { id, year, month, amount }: { id: string; year: number; month: number; amount: number }
@@ -522,12 +430,6 @@ export async function setNodeContributed(
   })
 }
 
-/**
- * Flip whether unspent budget on a node carries forward instead of
- * evaporating at month end. Refused inside a savings subtree — that already
- * accrues via `contributed`/`annualLimit`, and the two accruals together
- * would be nonsense.
- */
 export async function setNodeRollover(
   householdId: string,
   { id, rollsOver }: { id: string; rollsOver: boolean }
@@ -593,17 +495,6 @@ export async function removeIncomeSource(householdId: string, { id }: { id: stri
   if (count === 0) throw new UserFacingError('Income source not found')
 }
 
-/**
- * Replace one person's budget with a copy of the other's, for one month.
- *
- * Wholesale, not a merge. Nodes have no cross-owner identity — no shared key,
- * and labels are not unique — so pairing the two trees up would be guesswork.
- * The target tree is dropped and rebuilt from the source, which also makes the
- * result exactly the tree the person was looking at when they hit copy.
- *
- * Income is left alone: it has no month dimension, and "copy this month" has
- * no meaning for a standing figure.
- */
 export async function copyBudgetFrom(
   householdId: string,
   { fromOwnerId, toOwnerId, year, month }: { fromOwnerId: string; toOwnerId: string; year: number; month: number }
@@ -620,7 +511,6 @@ export async function copyBudgetFrom(
   })
   if (source.length === 0) throw new UserFacingError('They have not set up a budget yet')
 
-  // Index by parent. Amount is this month's override, or $0.
   const byParent = new Map<string | null, CopyNode[]>()
   for (const node of source) {
     const siblings = byParent.get(node.parentId) ?? []
@@ -643,21 +533,14 @@ export async function copyBudgetFrom(
       select: { id: true },
     })
 
-    // Splits are Restrict, so they go first — and by transaction, not by
-    // node. A shared cost is one transaction split across both trees, and
-    // deleting only this side's share would leave the survivors summing to
-    // less than the transaction. Unfiling the whole thing is a valid state;
-    // half-filing is not.
     const filed = await tx.transactionSplit.findMany({
       where: { budgetId: { in: old.map((node) => node.id) } },
       select: { transactionId: true },
     })
     const unfiled = [...new Set(filed.map((split) => split.transactionId))]
     await tx.transactionSplit.deleteMany({ where: { transactionId: { in: unfiled } } })
-    // The split decision goes too, or picking a new category would revive it.
     await tx.transaction.updateMany({ where: { id: { in: unfiled } }, data: { shared: null } })
 
-    // Children and month overrides cascade with their node.
     await tx.budgetNode.deleteMany({ where: { householdId, ownerId: toOwnerId } })
 
     for (const root of byParent.get(null) ?? []) {
@@ -668,12 +551,6 @@ export async function copyBudgetFrom(
   })
 }
 
-/**
- * Copy last month's budget amounts onto this month, for one person.
- *
- * Tree shape is shared across months, so this is just the numbers. Income and
- * savings contributions stay put.
- */
 export async function copyBudgetFromLastMonth(
   householdId: string,
   { ownerId, year, month }: { ownerId: string; year: number; month: number }

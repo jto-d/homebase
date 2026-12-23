@@ -11,7 +11,6 @@ import { common, historyWords, plural, total, type Charge, type ChargeGroup } fr
 import { Expander } from './Expander'
 import { CategoryWord, SplitWord } from './Word'
 
-/** Charges the agent sorted the same way: a sentence to read, correct and approve. */
 export function BriefingGroup({ group, desk }: { group: ChargeGroup; desk: Desk }) {
   const { charges } = group
   const noted = group.key === 'noted'

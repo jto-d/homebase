@@ -10,7 +10,6 @@ export const tabularNums = {
   fontVariantNumeric: 'tabular-nums',
 } satisfies SxProps<Theme>
 
-/** The `sx` keys a shared component accepts from its caller: where it sits, not how it looks. */
 export const layoutKeys = [
   'm', 'mx', 'my', 'mt', 'mr', 'mb', 'ml',
   'width', 'minWidth', 'maxWidth',

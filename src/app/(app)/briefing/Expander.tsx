@@ -6,7 +6,6 @@ import ExpandMoreIcon from '@mui/icons-material/ExpandMoreOutlined'
 import { Row, SurfaceCard } from '@/components/ui'
 import { motion } from '@/lib/tokens'
 
-/** A "Show all 12" button and the rows it reveals. */
 export function Expander({
   count,
   startOpen = false,
@@ -15,7 +14,6 @@ export function Expander({
 }: {
   count: number
   startOpen?: boolean
-  /** Buttons beside the toggle. */
   actions?: React.ReactNode
   children: React.ReactNode
 }) {

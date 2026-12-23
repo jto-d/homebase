@@ -1,10 +1,7 @@
-/** Sorts waiting charges into what can be approved and what still needs an answer, and words them. */
 import { shareCents, sumMoney } from '@/lib/budget'
 import type { WaitingCharge } from '@/server/briefing'
 
-/** A waiting charge with this person's unsaved edits applied. */
 export interface Charge extends WaitingCharge {
-  /** The category in the database, before any edit here. Undo goes back to it. */
   saved: string | null
   suggestedPercent: number | null
 }
@@ -22,15 +19,12 @@ export const partnerShare = (c: Charge) => shareCents(c.amount, c.partnerPercent
 
 export const plural = (n: number, noun: string) => `${n} ${noun}${n === 1 ? '' : 's'}`
 
-/** The one value they all share, or undefined if they differ. */
 export function common<T>(values: readonly T[]): T | undefined {
   return new Set(values).size === 1 ? values[0] : undefined
 }
 
-/** `Food › Groceries` → `Groceries`. */
 export const leafName = (path: string) => path.split(' › ').slice(1).join(' › ') || path
 
-/** `other` is whoever did not pay: "you" or a first name. */
 export function splitWords(percent: number, other: string): string {
   if (percent === 0) return 'not split'
   if (percent === 50) return 'split 50/50'
@@ -46,10 +40,6 @@ function groupBy(charges: readonly Charge[], keyOf: (c: Charge) => string): Char
     .sort((a, b) => b.charges.length - a.charges.length)
 }
 
-/**
- * Grouped by what the agent suggested rather than by edits, so a group doesn't
- * jump away while someone is changing it.
- */
 export function sortDigest(waiting: readonly WaitingCharge[], edits: Record<string, Edit>) {
   const pick = (test: (c: WaitingCharge) => boolean): Charge[] =>
     waiting
@@ -76,7 +66,6 @@ export function sortDigest(waiting: readonly WaitingCharge[], edits: Record<stri
   }
 }
 
-/** Counted from filed charges by Homebase, never taken from what the agent wrote. */
 export function historyWords(charges: readonly Charge[], other: string): string | null {
   const first = charges[0]!
   if (first.partnerPercent == null) {

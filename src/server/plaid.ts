@@ -1,8 +1,3 @@
-/**
- * Linking banks through Plaid and syncing their transactions.
- *
- * Functions taking `householdId` do no auth of their own — see src/server/budget.ts.
- */
 import { CountryCode, Products, type Transaction as PlaidTransaction, type AccountBase } from 'plaid'
 import { prisma } from '@/lib/prisma'
 import { UserFacingError } from '@/lib/errors'
@@ -10,19 +5,10 @@ import { plaidClient, plaid, upsertPlaidAccounts } from '@/lib/plaid'
 import { parseDateOnly, monthRange } from '@/lib/budget'
 import { assertMember } from './household'
 
-/**
- * Pull new/changed/removed transactions for every linked bank via Plaid's
- * cursor-based /transactions/sync, and land them in the inbox unfiled.
- *
- * Each item's cursor is only persisted after its writes commit, so a failure
- * mid-sync re-fetches the same page next time instead of silently skipping it.
- */
 export async function syncPlaidTransactions(
   householdId: string
 ): Promise<{ imported: number; updated: number; removed: number }> {
   const [items, household] = await Promise.all([
-    // investmentsOnly items (e.g. a brokerage) have no transactions product —
-    // syncing them would just throw.
     prisma.plaidItem.findMany({ where: { householdId, investmentsOnly: false } }),
     prisma.household.findUniqueOrThrow({
       where: { id: householdId },
@@ -31,8 +17,6 @@ export async function syncPlaidTransactions(
   ])
   if (items.length === 0) throw new UserFacingError('Link a bank first')
 
-  // Nothing before the budget's start month counts — the household hasn't
-  // been tracking spend before then, so importing it would just be noise.
   const cutoff =
     household.budgetStartYear != null && household.budgetStartMonth != null
       ? monthRange({ year: household.budgetStartYear, month: household.budgetStartMonth }).gte
@@ -47,7 +31,6 @@ export async function syncPlaidTransactions(
     const added: PlaidTransaction[] = []
     const modified: PlaidTransaction[] = []
     const removedIds: string[] = []
-    // Keyed by account_id — every page of a sync repeats the same accounts.
     const accounts = new Map<string, AccountBase>()
 
     let hasMore = true
@@ -61,9 +44,6 @@ export async function syncPlaidTransactions(
       hasMore = res.data.has_more
     }
 
-    // Pending charges still change amount and id before they post, and
-    // Plaid's sign convention is positive = money out — amount <= 0 is a
-    // refund or deposit, neither of which belongs in a spend budget.
     const inScope = (txn: PlaidTransaction) =>
       !txn.pending && txn.amount > 0 && (cutoff == null || parseDateOnly(txn.date) >= cutoff)
 
@@ -93,9 +73,6 @@ export async function syncPlaidTransactions(
         const existing = await tx.transaction.findUnique({
           where: { plaidTransactionId: txn.transaction_id },
         })
-        // ponytail: a modified transaction that's since gone pending, or been
-        // refunded to zero, has nothing to reconcile against here — it's just
-        // skipped rather than deleted. Revisit if that turns out to matter.
         if (!existing) continue
 
         const overridden = existing.originalAmount != null
@@ -134,14 +111,10 @@ export async function syncPlaidTransactions(
   return { imported, updated, removed }
 }
 
-/** Start Plaid Link. `investments` links for balances/holdings (brokerage) rather than transactions. */
 export async function createPlaidLinkToken(
   userId: string,
   { investments }: { investments?: boolean | null }
 ): Promise<string> {
-  // Only set for OAuth-required banks (Chase, Capital One, ...) — Plaid rejects
-  // any redirect_uri that isn't https and pre-registered in its Dashboard, so
-  // this is left unset in local dev.
   const redirectUri = process.env.PLAID_REDIRECT_URI
   const res = await plaid(() =>
     plaidClient.linkTokenCreate({
@@ -156,7 +129,6 @@ export async function createPlaidLinkToken(
   return res.data.link_token
 }
 
-/** Returns only the id: the row holds the bank's access token, which must never reach a client. */
 export async function linkPlaidItem(
   householdId: string,
   { publicToken, institutionName, ownerId, investmentsOnly }: {

@@ -20,34 +20,22 @@ interface LedgerRowProps {
   spent: number
   ytd: number
   annualLimit: number | null
-  /** Balance through the end of the previous month. 0 unless rollsOver. */
   carried: number
   rollsOver: boolean
   last?: boolean
-  /** Omitted when the row has children — its budget is theirs, not its own. */
   onBudget?: (v: number) => void
-  /** Present only on a savings leaf — types the transfer instead of showing derived spend. */
   onSpent?: (v: number) => void
   onAnnualLimit: (v: number) => void
-  /** Omitted on a savings row — that already accrues via contributed/annualLimit. */
   onRollover?: (v: boolean) => void
   onRename: (v: string) => void
   onRemove: () => void
-  /** Adds a "+" affordance — "add a line item to this category". */
   onAdd?: () => void
   expandable?: boolean
   collapsed?: boolean
   onToggleExpand?: () => void
-  /** Visually nests this row under a parent (line items under a category). */
   indent?: boolean
 }
 
-/**
- * One category or line item.
- *
- * Spent is always read-only text: it is the sum of the transactions filed here,
- * so the way to change it is to file a transaction, not to type over it.
- */
 export function LedgerRow({
   label,
   icon,
@@ -70,8 +58,6 @@ export function LedgerRow({
   onToggleExpand,
   indent,
 }: LedgerRowProps) {
-  // Carried folds into spent, not budget — a debt from last month reads as
-  // already-spent this month, a banked surplus reads as spend below zero.
   const netSpent = spent - carried
   const remaining = budget - netSpent
   const over = remaining < -0.001
@@ -135,7 +121,6 @@ export function LedgerRow({
             variant="bodyStrong"
             sx={{
               ...tabularNums,
-              // Amber before red: "nearly out" is worth knowing a week early.
               color: over ? 'error.main' : remaining < budget * 0.12 ? 'warning.main' : 'text.secondary',
             }}
           >
@@ -208,7 +193,6 @@ export function LedgerRow({
   )
 }
 
-/** Year-to-date against a contribution cap — the one thing a savings row adds. */
 function AnnualLimitBar({
   ytd,
   annualLimit,

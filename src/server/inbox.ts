@@ -1,8 +1,3 @@
-/**
- * What the MCP tools read: the inbox, search, one person's month, and who owes whom.
- *
- * Functions here take a `Viewer` and do no auth of their own — see src/server/budget.ts.
- */
 import type { Prisma } from '@prisma/client'
 import { prisma } from '@/lib/prisma'
 import { buildBudgetTree, monthRange, parseDateOnly, roundCents, type BudgetTreeNode } from '@/lib/budget'
@@ -21,7 +16,6 @@ const membersOf = (householdId: string) =>
     select: { id: true, name: true, email: true },
   })
 
-/** Find a member by first name, full name or email. */
 async function findPerson(householdId: string, person: string) {
   const members = await membersOf(householdId)
   const wanted = person.trim().toLowerCase()
@@ -36,7 +30,6 @@ async function findPerson(householdId: string, person: string) {
   return matches[0]!
 }
 
-/** Distinct values with how often each appears, most frequent first. */
 function tally<T>(values: readonly T[]): [T, number][] {
   const counts = new Map<T, number>()
   for (const v of values) counts.set(v, (counts.get(v) ?? 0) + 1)
@@ -45,7 +38,6 @@ function tally<T>(values: readonly T[]): [T, number][] {
 
 const historyKey = (ownerId: string | null, merchant: string) => `${ownerId}:${merchant.toLowerCase()}`
 
-/** Matching charges, newest first, each with how its merchant was filed before. */
 export async function chargesWithHistory(viewer: Viewer, where: Prisma.TransactionWhereInput, limit?: number) {
   const { householdId, userId } = viewer
   const scoped = { AND: [{ householdId }, where] }
@@ -114,7 +106,6 @@ export async function chargesWithHistory(viewer: Viewer, where: Prisma.Transacti
         payer: payer ? memberLabel(payer) : 'joint',
         account: row.account && { name: row.account.nickname || row.account.name, lastFour: row.account.mask },
         note: row.note,
-        // Every filed row's own merchant is in `merchants`, so `past` covers it.
         filed: filedIds.has(row.id),
         ...filingOf(row, userId, leaves),
         proposal: filedIds.has(row.id) ? null : row.proposal,
@@ -124,7 +115,6 @@ export async function chargesWithHistory(viewer: Viewer, where: Prisma.Transacti
   }
 }
 
-/** The same for an agent, without what only the page needs. */
 async function charges(viewer: Viewer, where: Prisma.TransactionWhereInput, limit: number) {
   const found = await chargesWithHistory(viewer, where, limit)
   return {
@@ -136,7 +126,6 @@ async function charges(viewer: Viewer, where: Prisma.TransactionWhereInput, limi
   }
 }
 
-/** Sync the banks, then list what still needs filing. A failed sync doesn't hide the inbox. */
 export async function inbox(
   viewer: Viewer,
   { needs, person, limit }: { needs?: 'category' | 'split'; person?: string; limit: number }
@@ -219,7 +208,6 @@ function budgetLine({ label, budget, carried, spent, isSavings, children }: Budg
   }
 }
 
-/** One person's budget for a `YYYY-MM` month, and how much spend isn't in it yet. */
 export async function personBudget(viewer: Viewer, { month: input, person }: { month: string; person?: string }) {
   const { householdId, userId } = viewer
   const [year, month] = input.split('-').map(Number) as [number, number]
@@ -235,7 +223,6 @@ export async function personBudget(viewer: Viewer, { month: input, person }: { m
     person: memberLabel(owner),
     month: input,
     ...uncounted,
-    // budgetMonth seeds a default tree for someone with none; a read must not.
     categories:
       nodeCount === 0
         ? 'no budget yet'
@@ -243,7 +230,6 @@ export async function personBudget(viewer: Viewer, { month: input, person }: { m
   }
 }
 
-/** Who owes whom, and a `YYYY-MM` month's shared charges and paybacks, with people by name. */
 export async function splitSummary({ householdId }: Viewer, { month: input }: { month: string }) {
   const [year, month] = input.split('-').map(Number) as [number, number]
   const [split, members, undecided] = await Promise.all([

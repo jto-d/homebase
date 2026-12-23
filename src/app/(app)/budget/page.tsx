@@ -7,7 +7,6 @@ export default async function BudgetPage({ searchParams }: PageProps<'/budget'>)
   const params = await searchParams
   const month = monthFromParams(params)
   const { meId, household } = await getHousehold()
-  // Your own budget unless the URL names a member.
   const ownerId = household.members.find((m) => m.id === params.ownerId)?.id ?? meId
 
   const data = await getBudgetMonth({ ...month, ownerId })

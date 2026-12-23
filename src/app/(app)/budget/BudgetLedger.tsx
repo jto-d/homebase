@@ -27,13 +27,6 @@ export interface LedgerHandlers {
   onToggle: (id: string) => void
 }
 
-/**
- * The ledger card: groups, their categories, and any line items beneath those.
- *
- * There is no separate savings section or subscriptions section — a savings
- * subtree renders through the same path as everything else, its rows just
- * carry a typed transfer instead of derived spend.
- */
 export function BudgetLedger({
   roots,
   totals,
@@ -85,7 +78,6 @@ export function BudgetLedger({
                     annualLimit={category.annualLimit}
                     carried={category.carried}
                     rollsOver={category.rollsOver}
-                    // A category with line items no longer owns its number.
                     onBudget={hasLines ? undefined : (v) => onBudget(category.id, v)}
                     onSpent={
                       category.isSavings && !hasLines ? (v) => onContributed(category.id, v) : undefined
@@ -175,7 +167,6 @@ export function BudgetLedger({
   )
 }
 
-/** Everything a delete would take: children plus grandchildren. */
 function countBelow(node: BudgetTreeNode): number {
   return node.children.reduce((n, child) => n + 1 + child.children.length, 0)
 }

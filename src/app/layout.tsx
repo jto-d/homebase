@@ -15,7 +15,6 @@ const inter = Inter({
   variable: '--font-inter',
 })
 
-/** Sonner's own CSS variables, pointed at our tokens. */
 const toasterStyle = {
   fontFamily: 'inherit',
   '--normal-bg': palette.background.paper,

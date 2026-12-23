@@ -19,7 +19,6 @@ import { fmtDay, fmtMoney } from '@/lib/format'
 import { toCents } from '@/lib/budget'
 import type { Transaction } from '@/server/transactions'
 
-/** Budget paths grouped by their first segment, for the category menu. */
 export interface CategoryGroup {
   group: string
   paths: string[]
@@ -29,10 +28,8 @@ interface TransactionRowProps {
   txn: Transaction
   payerLabel: string
   accountLabel: string | null
-  /** The other household member for this transaction — whoever didn't pay. Null while solo. */
   counterparty: Member | null
   currentPath: string | null
-  /** The counterparty's current share in dollars, or null if undecided/not split. */
   counterpartyAmount: number | null
   categoryGroups: CategoryGroup[]
   onSetCategory: (path: string | null) => void
@@ -96,7 +93,6 @@ export function TransactionRow({
       </Stack>
 
       <Row gap={0.75} sx={{ flex: 'none', flexWrap: 'nowrap', justifyContent: 'flex-end' }}>
-        {/* Budget category */}
         <Box
           component="button"
           onClick={(e) => setMenuAnchor(e.currentTarget)}
@@ -147,7 +143,6 @@ export function TransactionRow({
           )}
         </Menu>
 
-        {/* Split / File — only once a category is set, and only with a counterparty */}
         {hasCategory && counterparty && txn.shared == null && (
           <>
             <Box

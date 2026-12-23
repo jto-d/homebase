@@ -4,35 +4,21 @@ import { prisma } from './prisma'
 import { UserFacingError } from './errors'
 import { nextMemberColor, MEMBER_COLORS } from './members'
 
-/** v1 cap. Pairing is permanent (no leave/unpair), so this is only enforced on the way in. */
 export const HOUSEHOLD_MAX_MEMBERS = 2
 
-/** Codes are single-use and never expire, so they only need to be unguessable. */
 export function generateInviteCode(): string {
   return randomBytes(9).toString('base64url')
 }
 
-// ---------------------------------------------------------------------------
-// Pure decision logic — no DB.
-// ---------------------------------------------------------------------------
-
 export interface AcceptInviteFacts {
-  /** The invite being redeemed, or null when the code matches nothing. */
   invite: { status: 'PENDING' | 'ACCEPTED'; householdId: string } | null
   targetMemberCount: number
-  /** The household the accepting user is currently in. */
   userHouseholdId: string
   userHouseholdMemberCount: number
 }
 
 export type AcceptInviteDecision = { ok: true } | { ok: false; error: string }
 
-/**
- * Whether an invite may be redeemed, and if not, the message the user sees.
- *
- * Ordering matters: "already used" comes before "household full" — it is the
- * likelier case and explains the situation better.
- */
 export function decideAcceptInvite(facts: AcceptInviteFacts): AcceptInviteDecision {
   const { invite, targetMemberCount, userHouseholdId, userHouseholdMemberCount } = facts
 
@@ -52,22 +38,6 @@ export function decideAcceptInvite(facts: AcceptInviteFacts): AcceptInviteDecisi
   return { ok: true }
 }
 
-// ---------------------------------------------------------------------------
-// Writes
-// ---------------------------------------------------------------------------
-
-/**
- * Move every household-scoped record from one household to another.
- *
- * **Every model carrying `householdId` must add a `tx.<model>.updateMany` line
- * here**, or a solo user's data is stranded on the household deleted when they
- * pair up. Child rows need none — `TransactionSplit` travels with its
- * transaction and `BudgetNodeMonth` with its node, and `ownerId` is untouched
- * because the owner is moving too.
- *
- * `BudgetNode.parentId` needs no fixup either: a whole tree moves at once, so
- * every parent lands in the new household alongside its children.
- */
 export async function migrateHouseholdRecords(
   tx: Prisma.TransactionClient,
   fromHouseholdId: string,
@@ -79,36 +49,26 @@ export async function migrateHouseholdRecords(
   await tx.transaction.updateMany(move)
   await tx.plaidItem.updateMany(move)
   await tx.settlement.updateMany(move)
-  // Cards and Points are gone from the app, but their rows are kept.
   await tx.creditCard.updateMany(move)
   await tx.pointsProgram.updateMany(move)
 }
 
-/** Consume an invite and clear out any other outstanding invites for the household. */
 async function claimInvite(
   tx: Prisma.TransactionClient,
   code: string,
   acceptedByUserId: string,
   householdId: string
 ): Promise<boolean> {
-  // The conditional status transition IS the single-use lock — a read-then-write
-  // would let two redemptions both see PENDING. Zero rows means someone beat us.
   const claimed = await tx.householdInvite.updateMany({
     where: { code, status: 'PENDING' },
     data: { status: 'ACCEPTED', acceptedByUserId, acceptedAt: new Date() },
   })
   if (claimed.count === 0) return false
 
-  // Household is full, so every other outstanding code is dead. No REVOKED status
-  // in the schema (out of scope for v1), so deletion expresses invalidation.
   await tx.householdInvite.deleteMany({ where: { householdId, status: 'PENDING' } })
   return true
 }
 
-/**
- * Create a household containing exactly this user. `User.householdId` is non-null,
- * so solo users get full app access with nothing gated on pairing.
- */
 async function createSoloUser(email: string, name: string | null): Promise<User> {
   return prisma.$transaction(async (tx) => {
     const household = await tx.household.create({ data: {} })
@@ -118,10 +78,6 @@ async function createSoloUser(email: string, name: string | null): Promise<User>
   })
 }
 
-/**
- * Create a new user directly inside an invite's household. Returns null if the
- * invite isn't redeemable (used, unknown, or filled up), so the caller falls back to solo.
- */
 async function createUserIntoInvite(
   email: string,
   name: string | null,
@@ -151,8 +107,6 @@ async function createUserIntoInvite(
         },
       })
 
-      // Losing the race means the row we just created sits in a now-full household.
-      // Throw so the transaction unwinds it and the caller retries solo.
       if (!(await claimInvite(tx, inviteCode, user.id, invite.householdId))) {
         throw new InviteRaceLost()
       }
@@ -167,10 +121,6 @@ async function createUserIntoInvite(
 
 class InviteRaceLost extends Error {}
 
-/**
- * Mint a fresh invite code. Multiple codes may be outstanding at once; all are
- * invalidated together the moment the household fills.
- */
 export async function createInvite(input: {
   householdId: string
   createdByUserId: string
@@ -180,8 +130,6 @@ export async function createInvite(input: {
     throw new UserFacingError('Your household is already full')
   }
 
-  // 72 bits makes collision vanishingly unlikely, but `code` is unique — retry
-  // rather than surface a raw constraint violation.
   for (let attempt = 0; attempt < 3; attempt++) {
     const code = generateInviteCode()
     const taken = await prisma.householdInvite.findUnique({ where: { code }, select: { id: true } })
@@ -194,14 +142,6 @@ export async function createInvite(input: {
   throw new UserFacingError('Could not generate an invite code, please try again')
 }
 
-/**
- * The single entry point for the Auth.js `jwt` callback on first sign-in.
- *
- * `inviteCode` carries across the OAuth round trip so a partner is created
- * directly into the inviter's household, never briefly holding a solo one.
- * Without a usable code they get their own household and `acceptInvite` can
- * still merge them later.
- */
 export async function upsertUserForSignIn(input: {
   email: string
   name?: string | null
@@ -218,10 +158,6 @@ export async function upsertUserForSignIn(input: {
   return createSoloUser(input.email, name)
 }
 
-/**
- * Redeem an invite for an existing signed-in user: merge their household into
- * the inviter's, delete the one they came from, return the new household id.
- */
 export async function acceptInvite(input: { code: string; userId: string }): Promise<string> {
   return prisma.$transaction(async (tx) => {
     const user = await tx.user.findUniqueOrThrow({
@@ -266,8 +202,6 @@ export async function acceptInvite(input: { code: string; userId: string }): Pro
       },
     })
 
-    // Only safe because the user was already moved off it: Household cascades to
-    // members, so deleting an occupied one would delete the person.
     const remaining = await tx.user.count({ where: { householdId: previousHouseholdId } })
     if (remaining === 0) {
       await tx.household.delete({ where: { id: previousHouseholdId } })

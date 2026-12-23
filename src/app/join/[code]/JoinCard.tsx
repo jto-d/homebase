@@ -34,7 +34,6 @@ export function JoinCard({
   signedIn,
 }: {
   code: string
-  /** Null when the code matches no invite. */
   preview: { inviterName: string; householdFull: boolean } | null
   signedIn: boolean
 }) {
@@ -55,7 +54,6 @@ export function JoinCard({
 
   const { inviterName, householdFull } = preview
 
-  // Joining fills the household and refreshes this page before the redirect lands.
   if (householdFull && !joining) {
     return (
       <Frame>
@@ -67,7 +65,6 @@ export function JoinCard({
   }
 
   async function handleSignIn() {
-    // Carry the code through OAuth so a new account is created into this household.
     await stashInviteCode(code)
     await signIn('google', { callbackUrl: `/join/${code}` })
   }
@@ -81,8 +78,6 @@ export function JoinCard({
       setJoining(false)
       return
     }
-    // householdId just changed — refresh the JWT before navigating so the gated
-    // layout and the shell agree on which household this is.
     await update()
     router.push('/budget')
   }

@@ -12,10 +12,6 @@ export interface PendingDelete {
   childCount: number
 }
 
-/**
- * Confirms deleting a node and everything under it. Used at every depth — a
- * line item takes nothing with it, a group can take a dozen rows.
- */
 export function DeleteNodeDialog({
   node,
   onConfirm,

@@ -14,7 +14,6 @@ import { CategoryWord } from './Word'
 
 const capital = (text: string) => text[0]!.toUpperCase() + text.slice(1)
 
-/** One click files every charge given. */
 function Answers({ charges, desk }: { charges: Charge[]; desk: Desk }) {
   const first = charges[0]!
   const [picked, setPicked] = useState<string | null>(null)
@@ -23,7 +22,6 @@ function Answers({ charges, desk }: { charges: Charge[]; desk: Desk }) {
   const canSplit = category != null && desk.canSplit(first, category)
   const file = (category: string, partnerPercent: number) =>
     desk.approve(charges.map((c) => ({ ...c, category, partnerPercent })))
-  // The plain buttons already cover these.
   const options = first.options.filter((o) => o.category !== category || ![0, 50].includes(o.partnerPercent))
 
   return (
@@ -74,7 +72,6 @@ function ask({ merchant, category }: Charge, n: number): string {
   return n === 1 ? `What was ${merchant}?` : `What were ${these}?`
 }
 
-/** Charges the agent left open, asked about once. */
 export function BriefingQuestion({ group, desk }: { group: ChargeGroup; desk: Desk }) {
   const { charges } = group
   const first = charges[0]!

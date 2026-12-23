@@ -17,21 +17,13 @@ interface SplitShareDialogProps {
   onClose: () => void
   merchant: string
   amount: number
-  /** Who paid, and the other household member — always these two, regardless of who's viewing. */
   payer: Member
   counterparty: Member
-  /** The counterparty's current share, or null if the transaction is undecided. */
   initialCounterpartyAmount: number | null
   onSubmit: (counterpartyAmount: number) => Promise<boolean>
   onUnsplit: () => Promise<boolean>
 }
 
-/**
- * Any ratio the two one-click chips (50/50, all-on-payer) don't cover — a
- * percent slider from 0 to 100, where 100 is a straight reimbursement (the
- * whole thing is the counterparty's). Cents are derived from the percent so
- * the two shares always sum back to the exact total.
- */
 export function SplitShareDialog({
   onClose,
   merchant,

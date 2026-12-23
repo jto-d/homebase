@@ -38,7 +38,6 @@ export function AccountsView({ accounts: all, loadError }: { accounts: Account[]
 
   const [refreshing, startRefresh] = useTransition()
 
-  /** Send a write and show its message if it fails. */
   async function send<T>(sent: Promise<ActionResult<T>>): Promise<ActionResult<T>> {
     const result = await attempt(sent)
     setError(result.error ?? null)
@@ -191,7 +190,6 @@ function capitalize(s: string): string {
   return s.charAt(0).toUpperCase() + s.slice(1)
 }
 
-/** fmtDollars is absolute by design; totals here go negative once credit cards are in. */
 function fmtNet(n: number): string {
   return (n < 0 ? '−' : '') + fmtDollars(n)
 }

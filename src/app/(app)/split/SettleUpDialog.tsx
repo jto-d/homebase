@@ -13,7 +13,6 @@ import type { Member } from '@/components/MemberAvatar'
 
 interface SettleUpDialogProps {
   onClose: () => void
-  /** Who currently owes whom, and how much — the dialog's starting point. */
   debtor: Member
   creditor: Member
   amountOwed: number
@@ -26,11 +25,6 @@ interface SettleUpDialogProps {
   }) => Promise<boolean>
 }
 
-/**
- * Prefilled with the current balance and today's date — the common case is one
- * click. Amount stays editable for a partial payback, and direction flippable
- * for the (rare) case the wrong person is prefilled as debtor.
- */
 export function SettleUpDialog({ onClose, debtor, creditor, amountOwed, onSubmit }: SettleUpDialogProps) {
   const [fromUserId, setFromUserId] = useState(debtor.id)
   const [amount, setAmount] = useState(String(amountOwed))

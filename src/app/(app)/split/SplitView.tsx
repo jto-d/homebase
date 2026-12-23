@@ -31,7 +31,6 @@ export function SplitView({ month, data }: { month: MonthSel; data: SplitMonth }
   const [error, setError] = useState<string | null>(null)
   const [settleOpen, setSettleOpen] = useState(false)
 
-  /** Send a write and show its message if it fails. Resolves to whether it worked. */
   async function send(sent: Promise<ActionResult<unknown>>): Promise<boolean> {
     const { error } = await attempt(sent)
     setError(error ?? null)

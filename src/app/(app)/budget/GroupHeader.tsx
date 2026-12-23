@@ -11,7 +11,6 @@ import { fmtDollars } from '@/lib/format'
 import { tabularNums } from '@/lib/sx'
 import { icon as iconSize, motion, radius } from '@/lib/tokens'
 
-/** The grey band that opens a group. Its money is the sum of the group's rows. */
 export function GroupHeader({
   label,
   icon,
@@ -65,7 +64,6 @@ export function GroupHeader({
       />
       <CatGlyph icon={icon} size={26} />
       <Box sx={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'center', gap: 0.75 }}>
-        {/* The label is editable, but clicking it must not also collapse the group. */}
         <Box onClick={(e) => e.stopPropagation()}>
           <EditableLabel value={label} onChange={onRename} size={13} weight={700} />
         </Box>

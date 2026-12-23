@@ -1,11 +1,3 @@
-/**
- * Checks UI code against DESIGN.md and every component's .meta.ts. Run with `pnpm ds:validate`.
- *
- * Known errors live in ds-baseline.json. Anything beyond them fails.
- *   (no flag)  check everything, then shrink the baseline to what is left
- *   --hook     check the one file named in the hook JSON on stdin, exit 2 on errors
- *   --ci       check everything, never write, and fail if the baseline could shrink
- */
 import { existsSync, readdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs'
 import { basename, join, relative } from 'node:path'
 import { pathToFileURL } from 'node:url'
@@ -20,17 +12,13 @@ interface Finding {
   file: string
   line: number
   rule: string
-  /** The offending source. With file and rule, it identifies the finding in the baseline. */
   text: string
   message: string
 }
 
-// ---- What DESIGN.md and the metadata say ----
-
 const design = readDesign()
 const prose = readFileSync(join(ROOT, 'DESIGN.md'), 'utf8')
 
-/** `text.tertiary` → its description and Avoid line, from the bullets in DESIGN.md. */
 const docs = new Map<string, string>()
 for (const [, names, body] of prose.matchAll(/^- (\*\*[^:\n]+\*\*): ((?:.+\n?)(?:  .+\n?)*)/gm)) {
   for (const [, name] of names.matchAll(/\*\*([\w.]+)\*\*/g)) docs.set(name, body.replace(/\s+/g, ' ').trim())
@@ -47,7 +35,6 @@ const primitives = flatten(primitive)
 const componentFolders = [...(prose.split('\n## Components\n')[1]?.split('\n## ')[0] ?? '').matchAll(/`(src\/[\w/-]+)`/g)].map((m) => m[1])
 if (componentFolders.length === 0) throw new Error('DESIGN.md lists no component folders under ## Components')
 
-/** Every file under a folder, as paths from the repo root. */
 const walk = (dir: string) => readdirSync(join(ROOT, dir), { recursive: true, encoding: 'utf8' }).map((f) => `${dir}/${f}`)
 
 const metas = new Map<string, ComponentMeta & { file: string }>()
@@ -65,8 +52,6 @@ function flatten(tree: object, prefix = ''): Map<string, string> {
     )
   )
 }
-
-// ---- Which token to use instead ----
 
 function normalizeColor(value: string): string {
   let hex = value.toLowerCase().replace(/\s/g, '')
@@ -92,7 +77,6 @@ function toOklch(hex: string): [number, number, number] | null {
   ]
 }
 
-/** Same thresholds the palette was merged with: 0.02 lightness and chroma, 10° of hue unless gray. */
 function near(a: string, b: string): boolean {
   const [x, y] = [toOklch(a), toOklch(b)]
   if (!x || !y) return false
@@ -118,8 +102,6 @@ function suggestSize(value: number, scale: Record<string, string>, prefix: strin
   return names.length === 1 ? `Use ${names[0]}.` : `Choose by job: ${names.join('; ')}.`
 }
 
-// ---- Checking one file ----
-
 const COLOR_PROPS = /^(color|bgcolor|background|backgroundColor|border\w*Color|outlineColor|fill|stroke|valueColor)$/
 const SPACE_PROPS = /^([mp][xytrbl]?|(margin|padding)(Top|Right|Bottom|Left)?|gap|rowGap|columnGap|spacing)$/
 const RAW_COLOR = /#(?:[0-9a-f]{8}|[0-9a-f]{6}|[0-9a-f]{3,4})\b|\b(?:rgb|hsl)a?\([^)]*\)|\bokl(?:ch|ab)\([^)]*\)/gi
@@ -130,7 +112,6 @@ function checkFile(file: string): Finding[] {
   const imports = new Map<string, string>()
   const objects = new Map<string, ts.ObjectLiteralExpression>()
   const perView = new Map<string, number>()
-  /** Properties already reported as `restyle`. Their values don't need a second error. */
   const restyled = new Map<ts.Node, Finding>()
 
   function report(node: ts.Node, rule: string, message: string) {
@@ -156,7 +137,7 @@ function checkFile(file: string): Finding[] {
     if (restyled.has(node)) return
     if (ts.isStringLiteralLike(node) || ts.isTemplateHead(node) || ts.isTemplateMiddle(node) || ts.isTemplateTail(node)) {
       for (const [color] of node.text.matchAll(RAW_COLOR)) {
-        if (file.endsWith('.tsx') && propertyOf(node) === 'boxShadow') continue // raw-shadow covers it
+        if (file.endsWith('.tsx') && propertyOf(node) === 'boxShadow') continue
         report(node, 'raw-color', `${color} is a raw color. ${suggestColor(color)}`)
       }
     }
@@ -168,7 +149,6 @@ function checkFile(file: string): Finding[] {
     ts.forEachChild(node, visit)
   }
 
-  /** `brand.teal[700]`, a raw scale that predates the roles, and `theme.palette.grey[500]`. */
   function checkAccess(node: ts.PropertyAccessExpression | ts.ElementAccessExpression) {
     if (node.parent && (ts.isPropertyAccessExpression(node.parent) || ts.isElementAccessExpression(node.parent)) && node.parent.expression === node) return
     const text = node.getText()
@@ -190,7 +170,6 @@ function checkFile(file: string): Finding[] {
       const isNumber = !ts.isStringLiteralLike(value)
 
       const isPath = /^[a-z]\w*(\.\w+)+$/i.test(text)
-      // A bare word is only a color inside `sx`: elsewhere it can be data, or a MUI prop like `color="error"`.
       const isWord = /^[a-z]+$/i.test(text) && !/^(transparent|inherit|currentcolor|none|initial|unset)$/i.test(text) && insideSx(node)
       if (COLOR_PROPS.test(prop) && !roles.has(text) && (isPath || isWord)) {
         report(node, 'unknown-token', `${text} is not a role in DESIGN.md. ${suggestPath(text)}`)
@@ -205,7 +184,6 @@ function checkFile(file: string): Finding[] {
         report(node, 'raw-type', `${prop} ${text} isn't in any type style. Use a Typography variant from DESIGN.md.`)
       }
       if (prop === 'borderRadius' && px !== 0 && text !== 'inherit') {
-        // A bare number is multiplied by MUI's shape radius.
         const size = px === null ? null : isNumber ? px * parseFloat(design.rounded.field) : px
         report(node, 'raw-radius', size === null
           ? `Compose corners from radius.* in DESIGN.md.`
@@ -267,7 +245,6 @@ function checkFile(file: string): Finding[] {
     }
   }
 
-  /** The metadata of the component being called: what it accepts, and its limits. */
   function checkCall(node: ts.JsxOpeningElement | ts.JsxSelfClosingElement, meta: ComponentMeta & { file: string }, attrs: Map<string, ts.JsxAttribute>) {
     const see = `See ${meta.file.replace('.tsx', '.meta.ts')}.`
     const hints = meta.whenNotToUse.map((w) => `${w.when}? ${w.why} Use ${w.instead}.`).join(' ')
@@ -307,7 +284,6 @@ function checkFile(file: string): Finding[] {
     }
   }
 
-  /** Every property an `sx` value can set, following arrays, conditions, spreads and local consts. */
   function styleKeys(expression: ts.Expression): ts.ObjectLiteralElementLike[] {
     const node = unwrap(expression)
     if (ts.isIdentifier(node)) return objects.has(node.text) ? styleKeys(objects.get(node.text)!) : []
@@ -319,7 +295,6 @@ function checkFile(file: string): Finding[] {
   }
 
   visit(source)
-  // A shared `const cellSx` is visited before the component that receives it, so drop those here.
   const covered = (at: number) => [...restyled.keys()].some((n) => at >= n.getStart() && at < n.end)
   const rest = findings.filter((f) => !covered(f.at)).map(({ at, ...finding }) => finding)
   return [...rest, ...restyled.values()].sort((a, b) => a.line - b.line)
@@ -340,7 +315,6 @@ function unwrap(node: ts.Expression): ts.Expression {
   return node
 }
 
-/** The literal values an expression can produce, including breakpoint objects like `{ xs: 2, sm: 2.5 }`. */
 function literals(expression: ts.Expression): ts.Expression[] {
   const node = unwrap(expression)
   if (ts.isStringLiteralLike(node) || ts.isNumericLiteral(node) || ts.isTemplateExpression(node)) return [node]
@@ -400,9 +374,6 @@ function suggestSpace(text: string, isNumber: boolean): string {
   return `${px}px is ${close.some(([, s]) => parseFloat(s) === px) ? 'written as a raw value' : 'not on the spacing scale'}. Use ${close.length ? close.map(([step]) => step).join(' or ') : `one of ${scale}`}.`
 }
 
-// ---- Whole-repo checks ----
-
-/** Never goes in the baseline: DESIGN.md and tokens.ts have to agree. */
 function checkGenerated(): string | null {
   const path = join(ROOT, TOKENS_FILE)
   if (existsSync(path) && readFileSync(path, 'utf8') === generateTokens()) return null
@@ -420,8 +391,6 @@ const isUiFile = (file: string) => /^src\/.*\.tsx?$/.test(file) && !/^src\/(serv
 function check(file: string): Finding[] {
   return [...checkMetaExists(file), ...checkFile(file)]
 }
-
-// ---- Baseline ----
 
 type Baseline = Record<string, Record<string, number>>
 const keyOf = (f: Finding) => `${f.rule}: ${f.text}`
@@ -445,8 +414,6 @@ function save(baseline: Baseline) {
   const next = JSON.stringify(tidy, null, 2) + '\n'
   if (!existsSync(BASELINE) || readFileSync(BASELINE, 'utf8') !== next) writeFileSync(BASELINE, next)
 }
-
-// ---- Run ----
 
 const hook = process.argv.includes('--hook')
 const ci = process.argv.includes('--ci') || !!process.env.CI
@@ -476,7 +443,6 @@ const errors = fresh.map((f) => {
 const stale = checkGenerated()
 if (stale) errors.unshift(stale)
 
-// Lower every checked entry to what is still there. A full run also drops files that are gone.
 const shrunk: Baseline = hook ? { ...baseline } : {}
 for (const file of files) {
   const left = Object.entries(baseline[file] ?? {})

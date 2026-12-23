@@ -5,18 +5,15 @@ import { Row } from '../layout/Flex'
 import { CatGlyph } from './CatGlyph'
 
 interface PanelHeaderProps {
-  /** CatGlyph icon slug. Omit to render no glyph. */
   icon?: string
   tone?: 'neutral' | 'accent' | 'amber' | 'red'
   iconSize?: number
   title: React.ReactNode
   subtitle?: React.ReactNode
-  /** Trailing content, right-aligned (e.g. a total, an icon button). */
   action?: React.ReactNode
   sx?: LayoutSx
 }
 
-/** The standard card/panel header: glyph + title/subtitle on the left, optional action on the right. */
 export function PanelHeader({ icon, tone = 'accent', iconSize = 30, title, subtitle, action, sx }: PanelHeaderProps) {
   return (
     <Row

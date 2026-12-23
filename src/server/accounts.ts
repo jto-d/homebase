@@ -1,22 +1,11 @@
-/**
- * Balances and holdings for the household's linked accounts.
- *
- * Functions taking `householdId` do no auth of their own — see src/server/budget.ts.
- */
 import type { AccountBase, Holding as PlaidHolding, Security } from 'plaid'
 import { prisma } from '@/lib/prisma'
 import { publicMessage, UserFacingError } from '@/lib/errors'
 import { plaidClient, plaid, upsertPlaidAccounts } from '@/lib/plaid'
 import { requireHousehold } from './session'
 
-/** Equities/ETFs/mutual funds have a share count worth showing; everything else doesn't. */
 const SHARE_TYPES = new Set(['equity', 'etf', 'mutual fund'])
 
-/**
- * Every cash and investment account across the household's linked banks,
- * with live balances (and holdings, for investment accounts) pulled from
- * Plaid on every call — there is no balance column to go stale.
- */
 export async function accounts(householdId: string) {
   const items = await prisma.plaidItem.findMany({ where: { householdId } })
 
@@ -43,14 +32,6 @@ export async function accounts(householdId: string) {
         for (const row of created) byPlaid.set(row.plaidAccountId, row)
       }
 
-      // Plaid types some accounts (e.g. a Merrill CMA) as `depository` even
-      // though they hold securities — investmentsOnly is the household's own
-      // signal that this item is a brokerage, so it forces the holdings call
-      // regardless of what Plaid calls the account. Not every account on an
-      // investmentsOnly item necessarily has holdings (e.g. a plain checking
-      // account linked investments-only), so the call can legitimately fail
-      // for accounts with no investments product — caught below rather than
-      // failing the whole accounts query.
       const hasInvestment = item.investmentsOnly || kept.some((a) => a.type === 'investment')
       const holdingsByAccount = new Map<string, PlaidHolding[]>()
       const securities = new Map<string, Security>()
@@ -62,9 +43,7 @@ export async function accounts(householdId: string) {
             if (!holdingsByAccount.has(h.account_id)) holdingsByAccount.set(h.account_id, [])
             holdingsByAccount.get(h.account_id)!.push(h)
           }
-        } catch {
-          // No investments product on this item — leave holdings empty.
-        }
+        } catch {}
       }
 
       return kept.map((a) => ({
@@ -80,9 +59,6 @@ export async function accounts(householdId: string) {
         subtype: a.subtype,
         institutionName: item.institutionName,
         ownerId: item.ownerId,
-        // Plaid reports a card's current balance as a positive amount owed, and
-        // `available` on credit is the remaining credit limit, not a balance — never
-        // fall back to it here. Negate so a sum of every account's balance is net worth.
         balance: a.type === 'credit' ? -(a.balances.current ?? 0) : a.balances.current ?? a.balances.available ?? 0,
         holdings: (holdingsByAccount.get(a.account_id) ?? []).map((h) => {
           const security = securities.get(h.security_id)
@@ -105,11 +81,6 @@ export async function accounts(householdId: string) {
 
 export type Account = Awaited<ReturnType<typeof accounts>>[number]
 
-/**
- * `accounts` for the viewer's household, gated. A Plaid failure comes back as a
- * message rather than an error page: a bank asking to be re-linked is routine,
- * and the page still has the button for it.
- */
 export async function getAccounts(): Promise<{ accounts: Account[]; loadError: string | null }> {
   const { householdId } = await requireHousehold()
   try {

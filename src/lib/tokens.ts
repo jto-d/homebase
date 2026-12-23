@@ -1,6 +1,3 @@
-// Generated from DESIGN.md by scripts/ds-theme.ts. Do not edit: change DESIGN.md and run `pnpm ds:theme`.
-
-/** Color roles, as MUI palette paths. `grey` is only here for MUI's own components. */
 export const palette = {
   "text": {
     "primary": "#09090B",
@@ -65,7 +62,6 @@ export const palette = {
   }
 } as const
 
-/** Type styles, as Typography variants. */
 export const typography = {
   "wordmark": {
     "fontSize": "34px",
@@ -148,7 +144,6 @@ export const typography = {
   }
 } as const
 
-/** @deprecated Old variant names, rendering as the style that replaced them. */
 export const typographyAliases = {
   "h4": {
     "fontSize": "34px",
@@ -187,7 +182,6 @@ export const typographyAliases = {
   }
 } as const
 
-/** Strings, because `sx` multiplies a bare borderRadius number. */
 export const radius = {
   "inner": "7px",
   "control": "8px",
@@ -197,7 +191,6 @@ export const radius = {
   "pill": "999px"
 } as const
 
-/** Spacing with a name. Everything else is a plain MUI spacing number. */
 export const space = {
   "dialogInset": "22px",
   "trackInset": "3px"
@@ -209,13 +202,11 @@ export const shadow = {
   "focusRing": "0 0 0 2px #E9F6F6"
 } as const
 
-/** Duration and easing, to follow a property name in `transition`. */
 export const motion = {
   "fast": "180ms ease",
   "slow": "300ms ease"
 } as const
 
-/** Icon `fontSize`, in px. */
 export const icon = {
   "sm": 14,
   "md": 16,
@@ -223,7 +214,6 @@ export const icon = {
   "xl": 20
 } as const
 
-/** @deprecated Raw scales, for code that predates the roles. Use a role instead. */
 export const brand = {
   "white": "#FFFFFF",
   "zinc": {

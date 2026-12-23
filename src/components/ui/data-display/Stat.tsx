@@ -9,17 +9,13 @@ interface StatProps {
   label: React.ReactNode
   value: React.ReactNode
   sub?: React.ReactNode
-  /** `xl` for a page's headline figure, `hero` for the main figure on Budget. */
   size?: 'lg' | 'xl' | 'hero'
-  /** Color applied to the label and value. */
   color?: string
-  /** Color applied to the value only — use when the label should stay neutral. Wins over `color`. */
   valueColor?: string
   align?: 'left' | 'right'
   sx?: LayoutSx
 }
 
-/** An eyebrow label over a (tabular) numeric value with an optional sub-line. */
 export function Stat({ label, value, sub, size = 'lg', color, valueColor, align = 'left', sx }: StatProps) {
   return (
     <Box sx={{ minWidth: 0, textAlign: align, ...sx }}>

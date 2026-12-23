@@ -24,9 +24,7 @@ export function ChargeRow({
   desk: Desk
   showReason: boolean
   last: boolean
-  /** Controls beside the amount. */
   children?: React.ReactNode
-  /** Controls on a line of their own. */
   below?: React.ReactNode
 }) {
   const [anchor, setAnchor] = useState<HTMLElement | null>(null)
