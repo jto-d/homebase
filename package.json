@@ -7,7 +7,7 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "oxlint",
+    "lint": "oxlint && ! git grep --untracked -nE '(oxlint|eslint)-disable' -- '*.ts' '*.tsx' '*.js' '*.mjs' ':!.agents'",
     "db:migrate": "prisma migrate dev",
     "db:studio": "prisma studio",
     "ds:theme": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/ds-theme.ts",
