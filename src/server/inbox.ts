@@ -8,11 +8,11 @@ import { prisma } from '@/lib/prisma'
 import { buildBudgetTree, monthRange, parseDateOnly, roundCents, type BudgetTreeNode } from '@/lib/budget'
 import { publicMessage, UserFacingError } from '@/lib/errors'
 import { memberLabel } from '@/lib/members'
-import { budgetMonth, fileableLeaves } from './budget'
+import { budgetMonth, fileableLeaves, filedWhere, uncountedCharges } from './budget'
 import { syncPlaidTransactions } from './plaid'
 import type { Viewer } from './session'
 import { splitMonth } from './split'
-import { FILING_SELECT, filedWhere, filingOf, matchCategory, TRANSACTION_ORDER } from './transactions'
+import { FILING_SELECT, filingOf, matchCategory, TRANSACTION_ORDER } from './transactions'
 
 const membersOf = (householdId: string) =>
   prisma.user.findMany({
@@ -209,26 +209,15 @@ export async function personBudget(viewer: Viewer, { month: input, person }: { m
   const members = await membersOf(householdId)
   const owner = person ? await findPerson(householdId, person) : members.find((m) => m.id === userId)!
 
-  const sum = async (where: Prisma.TransactionWhereInput) => {
-    const { _count, _sum } = await prisma.transaction.aggregate({
-      _count: true,
-      _sum: { amount: true },
-      where: { AND: [{ householdId, date: monthRange({ year, month }) }, where] },
-    })
-    return { count: _count, total: _sum.amount?.toNumber() ?? 0 }
-  }
-  const [nodeCount, uncategorized, splitUndecided] = await Promise.all([
+  const [nodeCount, uncounted] = await Promise.all([
     prisma.budgetNode.count({ where: { householdId, ownerId: owner.id } }),
-    // Joint charges count too: until filed, they could land in either budget.
-    sum({ splits: { none: {} }, OR: [{ ownerId: owner.id }, { ownerId: null }] }),
-    sum({ splits: { some: { budget: { ownerId: owner.id } } }, NOT: await filedWhere(householdId) }),
+    uncountedCharges(householdId, owner.id, monthRange({ year, month })),
   ])
 
   return {
     person: memberLabel(owner),
     month: input,
-    uncategorized,
-    splitUndecided,
+    ...uncounted,
     // budgetMonth seeds a default tree for someone with none; a read must not.
     categories:
       nodeCount === 0
