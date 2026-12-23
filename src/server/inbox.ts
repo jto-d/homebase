@@ -36,11 +36,11 @@ async function findPerson(householdId: string, person: string) {
   return matches[0]!
 }
 
-/** The most frequent value, first seen winning a tie. */
-function mostCommon<T>(values: readonly T[]): T | undefined {
+/** Distinct values with how often each appears, most frequent first. */
+function tally<T>(values: readonly T[]): [T, number][] {
   const counts = new Map<T, number>()
   for (const v of values) counts.set(v, (counts.get(v) ?? 0) + 1)
-  return [...counts].sort((a, b) => b[1] - a[1])[0]?.[0]
+  return [...counts].sort((a, b) => b[1] - a[1])
 }
 
 const historyKey = (ownerId: string | null, merchant: string) => `${ownerId}:${merchant.toLowerCase()}`
@@ -88,13 +88,15 @@ async function charges(viewer: Viewer, where: Prisma.TransactionWhereInput, limi
 
   const historyOf = (ownerId: string | null, merchant: string) => {
     const uses = pastBy.get(historyKey(ownerId, merchant)) ?? []
-    return [...new Set(uses.map((u) => u.category))]
-      .map((category) => {
-        const same = uses.filter((u) => u.category === category)
-        return { category, count: same.length, usualPartnerPercent: mostCommon(same.map((u) => u.partnerPercent))! }
-      })
-      .sort((a, b) => b.count - a.count)
+    return tally(uses.map((u) => u.category))
       .slice(0, 3)
+      .map(([category, count]) => ({
+        category,
+        count,
+        splits: tally(uses.filter((u) => u.category === category).map((u) => u.partnerPercent))
+          .slice(0, 3)
+          .map(([partnerPercent, count]) => ({ partnerPercent, count })),
+      }))
   }
 
   return {

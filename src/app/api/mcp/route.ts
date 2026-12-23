@@ -31,7 +31,7 @@ const handler = createMcpHandler(
       'get_inbox',
       {
         description:
-          'Sync the banks and list charges that still need filing, newest first. `total` and `totalAmount` cover every match, which can exceed the charges returned. `history` is how the same payer filed that merchant before. If `syncError` is set, tell the person the list may be out of date.',
+          'Sync the banks and list charges that still need filing, newest first. `total` and `totalAmount` cover every match, which can exceed the charges returned. `history` is how the same payer filed that merchant before: the top categories, and under each how often each partner share was used (0 = not split). If `syncError` is set, tell the person the list may be out of date.',
         inputSchema: z.strictObject({
           needs: z
             .enum(['category', 'split'])
