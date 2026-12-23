@@ -31,7 +31,14 @@ const handler = createMcpHandler(
       {
         description:
           'Sync the banks and list charges that still need filing, newest first. `total` is the full count, which can exceed the charges returned. `history` is how the same payer filed that merchant before. If `syncError` is set, tell the person the list may be out of date.',
-        inputSchema: z.strictObject({ limit }),
+        inputSchema: z.strictObject({
+          needs: z
+            .enum(['category', 'split'])
+            .optional()
+            .describe('"category": charges with no category yet. "split": categorized, waiting for a split. Default: both.'),
+          person: person.optional().describe('Who paid: first name or email. Default: everyone.'),
+          limit,
+        }),
         annotations: { readOnlyHint: false, destructiveHint: false },
       },
       (input, ctx) => respond(ctx, (viewer) => inbox(viewer, input))
