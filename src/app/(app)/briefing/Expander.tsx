@@ -20,7 +20,7 @@ export function Expander({
   const [open, setOpen] = useState(startOpen)
   return (
     <>
-      <Row gap={0.5} wrap sx={{ ml: -2 }}>
+      <Row gap={0.5} wrap sx={{ ml: -1.25 }}>
         <Button
           variant="subtle"
           size="small"
