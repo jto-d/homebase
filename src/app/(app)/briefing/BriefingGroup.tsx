@@ -53,7 +53,7 @@ export function BriefingGroup({ group, desk }: { group: ChargeGroup; desk: Desk 
       gap={0.75}
       sx={{ py: 2.5, borderTop: '1px solid', borderColor: 'divider', ...focusOutline }}
     >
-      <Row align="start" justify="between" gap={1.5} wrap>
+      <Row align="baseline" justify="between" gap={1.5} wrap>
         <Typography variant="paragraph" sx={{ flex: '1 1 240px', textWrap: 'pretty', ...tabularNums }}>
           <strong>{what}</strong>
           {noted ? (
