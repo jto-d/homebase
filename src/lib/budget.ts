@@ -319,6 +319,14 @@ export interface SplitInput {
   amount: number
 }
 
+/**
+ * Cents for a percentage of an amount, rounded down so the payer keeps the odd cent.
+ * The nudge undoes float error in a percentage worked back from dollars.
+ */
+export function shareCents(amount: number, percent: number): number {
+  return Math.floor((toCents(amount) * percent) / 100 + 1e-6)
+}
+
 export type SplitsDecision = { ok: true } | { ok: false; error: string }
 
 /**

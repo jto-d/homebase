@@ -46,7 +46,7 @@ function tally<T>(values: readonly T[]): [T, number][] {
 const historyKey = (ownerId: string | null, merchant: string) => `${ownerId}:${merchant.toLowerCase()}`
 
 /** Matching charges, newest first, each with how its merchant was filed before. */
-async function charges(viewer: Viewer, where: Prisma.TransactionWhereInput, limit: number) {
+export async function chargesWithHistory(viewer: Viewer, where: Prisma.TransactionWhereInput, limit?: number) {
   const { householdId, userId } = viewer
   const scoped = { AND: [{ householdId }, where] }
   const [filed, leaves, members, all, rows] = await Promise.all([
@@ -63,6 +63,7 @@ async function charges(viewer: Viewer, where: Prisma.TransactionWhereInput, limi
         id: true,
         date: true,
         merchant: true,
+        originalAmount: true,
         note: true,
         proposal: { select: { partnerPercent: true, reason: true, options: true } },
         account: { select: { name: true, nickname: true, mask: true } },
@@ -94,9 +95,7 @@ async function charges(viewer: Viewer, where: Prisma.TransactionWhereInput, limi
       .map(([category, count]) => ({
         category,
         count,
-        splits: tally(uses.filter((u) => u.category === category).map((u) => u.partnerPercent))
-          .slice(0, 3)
-          .map(([partnerPercent, count]) => ({ partnerPercent, count })),
+        splits: tally(uses.filter((u) => u.category === category).map((u) => u.partnerPercent)).map(([partnerPercent, count]) => ({ partnerPercent, count })),
       }))
   }
 
@@ -110,6 +109,8 @@ async function charges(viewer: Viewer, where: Prisma.TransactionWhereInput, limi
         date: row.date.toISOString().slice(0, 10),
         merchant: row.merchant,
         amount: row.amount.toNumber(),
+        originalAmount: row.originalAmount?.toNumber() ?? null,
+        ownerId: row.ownerId,
         payer: payer ? memberLabel(payer) : 'joint',
         account: row.account && { name: row.account.nickname || row.account.name, lastFour: row.account.mask },
         note: row.note,
@@ -120,6 +121,18 @@ async function charges(viewer: Viewer, where: Prisma.TransactionWhereInput, limi
         history: historyOf(row.ownerId, row.merchant),
       }
     }),
+  }
+}
+
+/** The same for an agent, without what only the page needs. */
+async function charges(viewer: Viewer, where: Prisma.TransactionWhereInput, limit: number) {
+  const found = await chargesWithHistory(viewer, where, limit)
+  return {
+    ...found,
+    charges: found.charges.map(({ ownerId, originalAmount, history, ...charge }) => ({
+      ...charge,
+      history: history.map((h) => ({ ...h, splits: h.splits.slice(0, 3) })),
+    })),
   }
 }
 

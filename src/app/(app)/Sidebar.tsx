@@ -12,6 +12,7 @@ export const SIDEBAR_WIDTH = 200
 /** Only routes that exist. A feature brief adds its own line when it lands. */
 const NAV_ITEMS = [
   { href: '/budget', label: 'Budget' },
+  { href: '/briefing', label: 'Briefing' },
   { href: '/transactions', label: 'Transactions' },
   { href: '/accounts', label: 'Accounts' },
   { href: '/split', label: 'Split' },

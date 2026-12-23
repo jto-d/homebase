@@ -3,11 +3,13 @@
  *
  * Functions taking a `Viewer` do no auth of their own — see src/server/budget.ts.
  */
+import { z } from 'zod'
 import { prisma } from '@/lib/prisma'
-import { replaceSplits, toCents, type BudgetLeaf } from '@/lib/budget'
+import { replaceSplits, shareCents, toCents, type BudgetLeaf } from '@/lib/budget'
 import { publicMessage, UserFacingError } from '@/lib/errors'
-import { fileableLeaves } from './budget'
-import type { Viewer } from './session'
+import { fileableLeaves, filedWhere } from './budget'
+import { chargesWithHistory } from './inbox'
+import { requireHousehold, type Viewer } from './session'
 import { matchCategory, splitsFor } from './transactions'
 
 /** A category and split to offer as one answer. */
@@ -28,8 +30,48 @@ export interface ProposalInput {
   options?: Answer[]
 }
 
-/** The payer's odd cent stays with the payer. */
-const shareCents = (amount: number, partnerPercent: number) => Math.floor((toCents(amount) * partnerPercent) / 100)
+const answers = z.array(z.object({ category: z.string(), partnerPercent: z.number() }))
+
+/** Everything waiting for approval, with what the agent suggested. Reads the database only: no bank sync. */
+export async function getDigest() {
+  const viewer = await requireHousehold()
+  const { householdId, userId } = viewer
+  const [found, leaves, lastRun] = await Promise.all([
+    chargesWithHistory(viewer, { NOT: await filedWhere(householdId) }),
+    fileableLeaves(householdId),
+    prisma.user.aggregate({ where: { householdId }, _max: { agentRanAt: true } }),
+  ])
+
+  return {
+    agentRanAt: lastRun._max.agentRanAt?.toISOString() ?? null,
+    leaves: leaves.map(({ ownerId, path }) => ({ ownerId, path })),
+    charges: found.charges.map(({ filed, partnerAmount, payer, category: saved, proposal, ...charge }) => {
+      // Budgets change after a suggestion is saved, so offer only what could still be approved.
+      const fits = ({ category, partnerPercent }: Answer) => {
+        try {
+          const cents = shareCents(charge.amount, partnerPercent)
+          return splitsFor(leaves, charge.ownerId ?? userId, charge.amount, category, cents).length > 0
+        } catch {
+          return false
+        }
+      }
+      const category = saved && fits({ category: saved, partnerPercent: 0 }) ? saved : null
+      const percent = proposal?.partnerPercent ?? null
+      return {
+        ...charge,
+        category,
+        /** The agent has looked at this charge since its note last changed. */
+        seen: proposal != null,
+        partnerPercent: category && percent != null && fits({ category, partnerPercent: percent }) ? percent : null,
+        reason: proposal?.reason ?? null,
+        options: (answers.safeParse(proposal?.options).data ?? []).filter(fits),
+      }
+    }),
+  }
+}
+
+export type Digest = Awaited<ReturnType<typeof getDigest>>
+export type WaitingCharge = Digest['charges'][number]
 
 /** Save one suggestion. Never files anything, and refuses a charge that is already filed. */
 async function propose(

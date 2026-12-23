@@ -148,7 +148,7 @@ export function splitsFor(
   }
   if (partnerCents != null && partnerCents > 0) {
     const partnerLeaf = leaves.find((l) => l.ownerId !== payerId && l.path === path)
-    if (!partnerLeaf) throw new UserFacingError(`Your partner has no "${path}" budget to split into`)
+    if (!partnerLeaf) throw new UserFacingError(`Only one of you has a "${path}" budget, so it can't be split`)
     splits.push({ budgetId: partnerLeaf.id, amount: partnerCents / 100 })
   }
 
