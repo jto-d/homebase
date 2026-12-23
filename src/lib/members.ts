@@ -2,17 +2,16 @@
  * Per-member visual identity — the basis for every "whose is whose" badge.
  *
  * Fixed palette, not random, so every household looks the same: creator gets the
- * first hue, partner the second. The DB stores the slug; hex lives here.
+ * first hue, partner the second. The DB stores the slug; hex comes from DESIGN.md.
  */
+
+import { palette } from './tokens'
 
 export const MEMBER_COLORS = ['teal', 'amber'] as const
 
 export type MemberColor = (typeof MEMBER_COLORS)[number]
 
-export const MEMBER_COLOR_HEX: Record<MemberColor, string> = {
-  teal: '#119290',
-  amber: '#B45309',
-}
+export const MEMBER_COLOR_HEX: Record<MemberColor, string> = palette.member
 
 /**
  * The color a joining member gets. Falls back to the first hue if every slot is

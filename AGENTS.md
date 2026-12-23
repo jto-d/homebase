@@ -72,6 +72,7 @@ pnpm dev               # Next dev server (Turbopack is default in Next 16, no fl
 pnpm build             # Production build — also runs full tsc type-check
 pnpm db:migrate        # prisma migrate dev (uses DIRECT_URL)
 pnpm db:studio         # prisma studio
+pnpm ds:theme          # regenerate src/lib/tokens.ts from DESIGN.md
 ```
 
 **There are no tests and no test runner in this project — this is deliberate.** Do not add vitest,
@@ -170,7 +171,7 @@ zero means someone else redeemed it first. Don't "simplify" this into a find-the
 ## Member colors
 
 `src/lib/members.ts` holds a two-hue fixed palette. The DB stores a slug (`"teal"` / `"amber"`) on
-`User.color`; hex lives in the registry. The household creator always gets the first hue, the
+`User.color`; hex comes from `DESIGN.md`. The household creator always gets the first hue, the
 partner the second, so every household looks the same. `MemberAvatar`
 (`src/components/MemberAvatar.tsx`) is the shared "whose is whose" primitive — budget
 attribution and split rows should all render identity through it rather than reinventing a
@@ -197,10 +198,10 @@ a model makes the next `prisma migrate dev` drop its table: only do that when as
 
 ## Styling — MUI
 
-Material UI v9 on Emotion. No Tailwind. `src/lib/theme.ts` is deliberately minimal for now — the
-full design system (brand scales, typography variants, a `components/ui` primitives barrel) lands
-with the first feature brief; port it from `../anchor/src/lib/theme.ts` and
-`../anchor/src/components/ui/` when that happens. `AppRouterCacheProvider` must stay above
+Material UI v9 on Emotion. No Tailwind. **Read `DESIGN.md` before writing UI**: it holds every color,
+type style, radius, spacing step, shadow and duration, and says when to use each. To add or change
+one, edit `DESIGN.md` and run `pnpm ds:theme`, which regenerates `src/lib/tokens.ts`. Never edit
+`tokens.ts` by hand; `src/lib/theme.ts` only wires the tokens into MUI. `AppRouterCacheProvider` must stay above
 `ThemeProvider` in `src/app/layout.tsx` or you get hydration class mismatches.
 
 ## When something looks off
