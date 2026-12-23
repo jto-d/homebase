@@ -64,6 +64,7 @@ async function charges(viewer: Viewer, where: Prisma.TransactionWhereInput, limi
         date: true,
         merchant: true,
         note: true,
+        proposal: { select: { partnerPercent: true, reason: true, options: true } },
         account: { select: { name: true, nickname: true, mask: true } },
       },
     }),
@@ -115,6 +116,7 @@ async function charges(viewer: Viewer, where: Prisma.TransactionWhereInput, limi
         // Every filed row's own merchant is in `merchants`, so `past` covers it.
         filed: filedIds.has(row.id),
         ...filingOf(row, userId, leaves),
+        proposal: filedIds.has(row.id) ? null : row.proposal,
         history: historyOf(row.ownerId, row.merchant),
       }
     }),

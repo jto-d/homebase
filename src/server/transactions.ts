@@ -129,6 +129,35 @@ async function assertBudgets(householdId: string, budgetIds: readonly string[]):
 }
 
 /**
+ * The splits for a category path and the partner's share in cents. A null share
+ * is undecided, which puts the whole amount on the payer until it is settled.
+ */
+export function splitsFor(
+  leaves: readonly BudgetLeaf[],
+  payerId: string,
+  amount: number,
+  path: string,
+  partnerCents: number | null
+): SplitInput[] {
+  const payerCents = toCents(amount) - (partnerCents ?? 0)
+  const splits: SplitInput[] = []
+  if (payerCents > 0) {
+    const payerLeaf = leaves.find((l) => l.ownerId === payerId && l.path === path)
+    if (!payerLeaf) throw new UserFacingError(`No "${path}" budget to file into`)
+    splits.push({ budgetId: payerLeaf.id, amount: payerCents / 100 })
+  }
+  if (partnerCents != null && partnerCents > 0) {
+    const partnerLeaf = leaves.find((l) => l.ownerId !== payerId && l.path === path)
+    if (!partnerLeaf) throw new UserFacingError(`Your partner has no "${path}" budget to split into`)
+    splits.push({ budgetId: partnerLeaf.id, amount: partnerCents / 100 })
+  }
+
+  const decision = validateSplits(amount, splits)
+  if (!decision.ok) throw new UserFacingError(decision.error)
+  return splits
+}
+
+/**
  * Recompute a transaction's splits from a category path + the partner's share
  * in cents, and write both in one go. The single writer behind
  * `setTransactionCategory`, `setTransactionShared`, and
@@ -160,27 +189,8 @@ async function refileTransaction(
     return
   }
 
-  const leaves = await fileableLeaves(householdId)
-  const findLeaf = (ownerId: string) => leaves.find((l) => l.ownerId === ownerId && l.path === path)
-
+  const splits = splitsFor(await fileableLeaves(householdId), payerId, amount, path, partnerCents)
   const shared = partnerCents == null ? null : partnerCents > 0
-  const totalCents = toCents(amount)
-  const payerCents = partnerCents == null ? totalCents : totalCents - partnerCents
-
-  const splits: SplitInput[] = []
-  if (payerCents > 0) {
-    const payerLeaf = findLeaf(payerId)
-    if (!payerLeaf) throw new UserFacingError(`No "${path}" budget to file into`)
-    splits.push({ budgetId: payerLeaf.id, amount: payerCents / 100 })
-  }
-  if (partnerCents != null && partnerCents > 0) {
-    const partnerLeaf = leaves.find((l) => l.ownerId !== payerId && l.path === path)
-    if (!partnerLeaf) throw new UserFacingError(`Your partner has no "${path}" budget to split into`)
-    splits.push({ budgetId: partnerLeaf.id, amount: partnerCents / 100 })
-  }
-
-  const decision = validateSplits(amount, splits)
-  if (!decision.ok) throw new UserFacingError(decision.error)
 
   await prisma.$transaction(async (tx) => {
     await replaceSplits(tx, txnId, splits)
@@ -279,6 +289,8 @@ export async function updateTransaction(
   await prisma.$transaction(async (tx) => {
     if (nextSplits) await replaceSplits(tx, existing.id, nextSplits)
     if (unfile) await replaceSplits(tx, existing.id, [])
+    // A new note is new information, so the agent should look again.
+    if (args.note !== undefined) await tx.agentProposal.deleteMany({ where: { transactionId: existing.id } })
     await tx.transaction.update({
       where: { id: existing.id },
       data: {
