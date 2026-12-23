@@ -38,6 +38,7 @@ export function Segmented({ value, onChange, options, size = 'md' }: SegmentedPr
           <Box
             key={o.value}
             component="button"
+            aria-pressed={active}
             onClick={() => onChange(o.value)}
             title={o.label}
             sx={{
