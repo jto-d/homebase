@@ -134,7 +134,7 @@ export function BudgetLedger({
 
             {group.children.length === 0 && (
               <Box sx={{ p: 2.5, textAlign: 'center' }}>
-                <Typography variant="body" color="text.disabled">
+                <Typography variant="body" sx={{ color: 'text.tertiary' }}>
                   Nothing in here yet. Add a category.
                 </Typography>
               </Box>

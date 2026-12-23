@@ -32,7 +32,7 @@ export function PanelHeader({ icon, tone = 'accent', iconSize = 30, title, subti
         <Box sx={{ minWidth: 0 }}>
           <Typography variant="panelTitle">{title}</Typography>
           {subtitle && (
-            <Typography variant="label" color="text.secondary">
+            <Typography variant="label" sx={{ color: 'text.secondary' }}>
               {subtitle}
             </Typography>
           )}

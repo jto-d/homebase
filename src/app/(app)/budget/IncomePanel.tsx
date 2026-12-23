@@ -55,7 +55,7 @@ export function IncomePanel({
           <Box sx={{ flex: 1, minWidth: 0 }}>
             <EditableLabel value={src.label} onChange={(label) => onRename(src.id, label)} size={14} weight={600} />
             {src.sub && (
-              <Typography variant="note" color="text.disabled" sx={{ mt: '2px' }}>
+              <Typography variant="note" sx={{ mt: 0.25, color: 'text.tertiary' }}>
                 {src.sub}
               </Typography>
             )}
@@ -80,7 +80,7 @@ export function IncomePanel({
 
       {income.length === 0 && (
         <Box sx={{ px: 2.25, py: 3.5, textAlign: 'center' }}>
-          <Typography variant="body" color="text.disabled">
+          <Typography variant="body" sx={{ color: 'text.tertiary' }}>
             No income yet. Add a source to start.
           </Typography>
         </Box>

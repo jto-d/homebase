@@ -31,7 +31,7 @@ export function Stat({ label, value, sub, hero = false, valueSize, color, valueC
         {value}
       </Typography>
       {sub && (
-        <Typography variant="label" color="text.secondary" sx={{ mt: '6px' }}>
+        <Typography variant="label" sx={{ mt: 0.75, color: 'text.secondary' }}>
           {sub}
         </Typography>
       )}

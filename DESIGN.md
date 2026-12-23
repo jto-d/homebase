@@ -222,6 +222,9 @@ Inter throughout. Amounts use tabular figures.
 
 Avoid `Typography` with no variant. It falls back to MUI's 16px, name a style instead.
 
+Avoid `<Typography color="text.secondary">`. MUI 9 ignores palette paths in that prop and the text
+renders black, use `sx={{ color: 'text.secondary' }}`.
+
 ## Layout
 
 Spacing is a multiple of 8px, written as the MUI number (`px: 2.5` is 20px). Rows, headers and
@@ -248,6 +251,16 @@ footers in a card share the same 20px side inset, so their edges line up.
 
 - **motion.fast**: Hover, fades, chevrons, segment changes.
 - **motion.slow**: Progress bar width.
+
+## Components
+
+Reusable components live in `src/components`, including `src/components/ui`. Each one has a
+`<Name>.meta.ts` next to it saying when not to use it, what it replaces, and which `sx` keys a caller
+may pass. Read it before using the component, and look here before building a new one. Import from
+`@/components/ui`, or directly for `MemberAvatar`, `MonthStepper` and `LinkBankDialog`.
+
+`Row` and `Stack` are layout primitives and take any `sx`. The rest take layout only (margin, width,
+flex): their padding, color and type are theirs to set.
 
 ## Iconography
 
