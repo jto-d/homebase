@@ -14,7 +14,7 @@ import { attempt } from '@/lib/attempt'
 import { roundCents, sumMoney } from '@/lib/budget'
 import { fmtMoney, plural, whenRan } from '@/lib/format'
 import { memberLabel } from '@/lib/members'
-import { tabularNums } from '@/lib/sx'
+import { focusOutline, tabularNums } from '@/lib/sx'
 import type { ActionResult } from '@/server/action'
 import type { Digest } from '@/server/briefing'
 import { useHousehold } from '../HouseholdContext'
@@ -195,7 +195,7 @@ export function BriefingView({ data }: { data: Digest }) {
         </Row>
 
         <Stack gap={0.5}>
-          <Typography variant="pageTitle" ref={headline} tabIndex={-1} sx={{ textWrap: 'pretty', outline: 'none' }}>
+          <Typography variant="pageTitle" ref={headline} tabIndex={-1} sx={{ textWrap: 'pretty', ...focusOutline }}>
             {lead}{' '}
             {questions.length > 0 && (
               <Box component="span" sx={{ color: ready.length > 0 ? 'text.tertiary' : 'text.primary' }}>

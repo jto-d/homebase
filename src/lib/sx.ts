@@ -10,6 +10,10 @@ export const tabularNums = {
   fontVariantNumeric: 'tabular-nums',
 } satisfies SxProps<Theme>
 
+export const focusOutline = {
+  '&:focus-visible': { outline: '2px solid', outlineColor: 'primary.main', outlineOffset: '4px' },
+} satisfies SxProps<Theme>
+
 export const layoutKeys = [
   'm', 'mx', 'my', 'mt', 'mr', 'mb', 'ml',
   'width', 'minWidth', 'maxWidth',
