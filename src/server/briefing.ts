@@ -112,3 +112,73 @@ export async function proposeTransactions(viewer: Viewer, items: readonly Propos
   }
   return results
 }
+
+export interface Approval {
+  id: string
+  /** The amount the person saw. A charge that has changed since is skipped. */
+  amount: number
+  /** Category path. */
+  category: string
+  /** Dollars for whoever did not pay. 0 means not split. */
+  partnerAmount: number
+}
+
+/** Where a charge should end up. A null share is undecided; a null category is unfiled. */
+type Filing = { id: string; amount?: number; category: string | null; partnerAmount: number | null }
+
+/**
+ * Write many filings in one transaction, so a large approval is a handful of
+ * queries and lands whole or not at all. Charges that are no longer in the
+ * expected state are skipped, never overwritten.
+ */
+async function fileBatch({ userId, householdId }: Viewer, items: readonly Filing[], expected: 'waiting' | 'filed') {
+  const leaves = await fileableLeaves(householdId)
+  return prisma.$transaction(async (tx) => {
+    // Clearing the decision locks the rows, so the other person can't file the same charges meanwhile.
+    const locked = await tx.transaction.updateManyAndReturn({
+      where: {
+        householdId,
+        id: { in: items.map((i) => i.id) },
+        shared: expected === 'waiting' ? null : { not: null },
+      },
+      data: { shared: null },
+      select: { id: true, amount: true, ownerId: true },
+    })
+    const rows = new Map(locked.map((row) => [row.id, row]))
+    const ready = items.flatMap((item) => {
+      const row = rows.get(item.id)
+      if (!row || (item.amount != null && !row.amount.equals(item.amount))) return []
+      const partnerCents = item.partnerAmount == null ? null : toCents(item.partnerAmount)
+      const splits =
+        item.category == null
+          ? []
+          : splitsFor(leaves, row.ownerId ?? userId, row.amount.toNumber(), item.category, partnerCents)
+      return [{ id: item.id, partnerCents, splits }]
+    })
+
+    const ids = ready.map((r) => r.id)
+    await tx.transactionSplit.deleteMany({ where: { transactionId: { in: ids } } })
+    await tx.transactionSplit.createMany({
+      data: ready.flatMap(({ id, splits }) => splits.map((split) => ({ transactionId: id, ...split }))),
+    })
+    const decided = ready.filter((r) => r.partnerCents != null)
+    for (const shared of [true, false]) {
+      const matching = decided.filter((r) => r.partnerCents! > 0 === shared).map((r) => r.id)
+      await tx.transaction.updateMany({ where: { id: { in: matching } }, data: { shared } })
+    }
+    return { done: ids, skipped: items.map((i) => i.id).filter((id) => !ids.includes(id)) }
+  })
+}
+
+/** File the charges a person approved, exactly as they saw them. */
+export async function approveCharges(viewer: Viewer, { items }: { items: readonly Approval[] }) {
+  return fileBatch(viewer, items, 'waiting')
+}
+
+/** Undo an approval: back to the category each charge had, with its split undecided. */
+export async function undoApproval(
+  viewer: Viewer,
+  { items }: { items: readonly { id: string; category: string | null }[] }
+) {
+  return fileBatch(viewer, items.map((item) => ({ ...item, partnerAmount: null })), 'filed')
+}
