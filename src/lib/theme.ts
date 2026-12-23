@@ -25,6 +25,7 @@ export { brand } from './tokens'
 
 export const theme = createTheme({
   palette,
+  motion: { reducedMotion: 'system' },
   shape: { borderRadius: parseInt(radius.field) },
   typography: {
     fontFamily: 'var(--font-inter), Inter, system-ui, sans-serif',
