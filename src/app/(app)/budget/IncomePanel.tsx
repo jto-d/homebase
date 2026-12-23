@@ -51,7 +51,7 @@ export function IncomePanel({
       />
 
       {income.map((src, i) => (
-        <ListRow key={src.id} last={i === income.length - 1} gap={1.25} sx={{ px: 2.25, py: 1.375 }}>
+        <ListRow key={src.id} last={i === income.length - 1} gap={1.25}>
           <Box sx={{ flex: 1, minWidth: 0 }}>
             <EditableLabel value={src.label} onChange={(label) => onRename(src.id, label)} size={14} weight={600} />
             {src.sub && (
@@ -79,7 +79,7 @@ export function IncomePanel({
       ))}
 
       {income.length === 0 && (
-        <Box sx={{ px: 2.25, py: 3.5, textAlign: 'center' }}>
+        <Box sx={{ px: 2.5, py: 3.5, textAlign: 'center' }}>
           <Typography variant="body" sx={{ color: 'text.tertiary' }}>
             No income yet. Add a source to start.
           </Typography>

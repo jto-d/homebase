@@ -1,4 +1,5 @@
 import type { ComponentMeta } from '../../meta'
+import { layoutKeys } from '../../../lib/sx.ts'
 
 export const progressBarMeta = {
   component: 'ProgressBar',
@@ -9,6 +10,7 @@ export const progressBarMeta = {
       instead: '<ProgressBar thin>',
     },
   ],
+  allowedStyles: layoutKeys,
   aliases: ['meter', 'progress'],
   replaces: ['progress', 'LinearProgress'],
   example: '<ProgressBar value={filedPct} color="chart.spent" thin />',

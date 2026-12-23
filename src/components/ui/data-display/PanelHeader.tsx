@@ -1,6 +1,6 @@
 import Box from '@mui/material/Box'
 import Typography from '@mui/material/Typography'
-import type { SxProps, Theme } from '@mui/material/styles'
+import type { LayoutSx } from '@/lib/sx'
 import { Row } from '../layout/Flex'
 import { CatGlyph } from './CatGlyph'
 
@@ -13,7 +13,7 @@ interface PanelHeaderProps {
   subtitle?: React.ReactNode
   /** Trailing content, right-aligned (e.g. a total, an icon button). */
   action?: React.ReactNode
-  sx?: SxProps<Theme>
+  sx?: LayoutSx
 }
 
 /** The standard card/panel header: glyph + title/subtitle on the left, optional action on the right. */
@@ -22,10 +22,7 @@ export function PanelHeader({ icon, tone = 'accent', iconSize = 30, title, subti
     <Row
       justify="between"
       gap={1.25}
-      sx={[
-        { px: 2.25, py: 2, borderBottom: '1px solid', borderColor: 'divider' },
-        ...(Array.isArray(sx) ? sx : sx ? [sx] : []),
-      ]}
+      sx={{ px: 2.5, py: 2, borderBottom: '1px solid', borderColor: 'divider', ...sx }}
     >
       <Row gap={1.25} min0>
         {icon && <CatGlyph icon={icon} tone={tone} size={iconSize} />}

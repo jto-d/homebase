@@ -67,12 +67,12 @@ export function SummaryStrip({ totals, sel }: { totals: BudgetTotals; sel: Month
         />
       </Row>
 
-      <Box sx={{ px: 3.25, pb: 2.5 }}>
+      <Box sx={{ px: 3.5, pb: 2.5 }}>
         <Row align="stretch" sx={{ height: 8, borderRadius: 999, overflow: 'hidden', bgcolor: 'grey.100' }}>
           {spentFrac > 0 && <Box sx={{ width: `${Math.min(100, spentFrac * 100)}%`, bgcolor: brand.teal[600] }} />}
           {leftFrac > 0 && <Box sx={{ width: `${leftFrac * 100}%`, bgcolor: brand.teal[200] }} />}
         </Row>
-        <Row gap={2.25} wrap sx={{ mt: 1.25 }}>
+        <Row gap={2} wrap sx={{ mt: 1.25 }}>
           {LEGEND.map(({ c, label }) => (
             <Row key={label} inline gap="7px">
               <Dot size={9} color={c} />

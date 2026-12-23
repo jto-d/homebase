@@ -1,4 +1,5 @@
 import type { ComponentMeta } from '../../meta'
+import { layoutKeys } from '../../../lib/sx.ts'
 
 export const editableMoneyMeta = {
   component: 'EditableMoney',
@@ -9,6 +10,7 @@ export const editableMoneyMeta = {
       instead: '<Typography variant="bodyStrong">',
     },
   ],
+  allowedStyles: layoutKeys,
   aliases: ['amount field', 'inline money input'],
   replaces: [],
   example: '<EditableMoney value={src.amount} onChange={(v) => onSetAmount(src.id, v)} weight={600} />',

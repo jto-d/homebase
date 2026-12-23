@@ -235,7 +235,7 @@ function AnnualLimitBar({
           <EditableMoney value={annualLimit} onChange={onAnnualLimit} size={11} weight={600} />
         </Row>
       </Row>
-      <ProgressBar value={ratio} color={barColor} thin sx={{ height: 4 }} />
+      <ProgressBar value={ratio} color={barColor} thin />
     </Box>
   )
 }
