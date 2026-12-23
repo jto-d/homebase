@@ -55,7 +55,7 @@ function Answers({ charges, desk }: { charges: Charge[]; desk: Desk }) {
               variant="subtle"
               size="small"
               disabled={!canSplit}
-              onClick={() => desk.customSplit(charges, (percent) => file(category!, percent))}
+              onClick={() => desk.customSplit({ charges, files: true, onPick: (percent) => file(category!, percent) })}
             >
               Another share…
             </Button>
