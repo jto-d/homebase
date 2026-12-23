@@ -25,7 +25,6 @@ import { useUrlState } from '../useUrlState'
 import { BudgetedPanel } from './BudgetedPanel'
 import { BudgetLedger, type LedgerHandlers } from './BudgetLedger'
 import { DeleteNodeDialog, type PendingDelete } from './DeleteNodeDialog'
-import { GoalsPanel } from './GoalsPanel'
 import { IncomePanel } from './IncomePanel'
 import { SummaryStrip } from './SummaryStrip'
 import * as actions from './actions'
@@ -37,12 +36,10 @@ export function BudgetView({
   month,
   ownerId,
   data,
-  unfiledCount,
 }: {
   month: MonthSel
   ownerId: string
   data: BudgetMonth
-  unfiledCount: number
 }) {
   const { me, members, budgetStart } = useHousehold()
   const { shown, go, loading } = useUrlState({ ...month, ownerId })
@@ -74,7 +71,6 @@ export function BudgetView({
         budget: overrides[n.id] ?? n.budget,
         annualLimit: overrides[`limit:${n.id}`] ?? n.annualLimit,
         spent: overrides[`spent:${n.id}`] ?? n.spent,
-        goalTarget: overrides[`goal:${n.id}`] ?? n.goalTarget,
       })),
     [data.nodes, overrides]
   )
@@ -114,11 +110,6 @@ export function BudgetView({
     onRollover: (id, rollsOver) => run(() => actions.setRollover({ id, rollsOver })),
     onToggle: (id) => setCollapsed((prev) => ({ ...prev, [id]: !prev[id] })),
   }
-
-  const onSetGoal = (id: string, target: number | null) =>
-    run(() => actions.setGoal({ id, target }), target != null ? { key: `goal:${id}`, value: target } : undefined)
-  const onSweep = (allocations: { nodeId: string; amount: number }[]) =>
-    run(() => actions.sweepUnspent({ ownerId, ...month, allocations }))
 
   // The household caps at two, so "the other person" is whoever isn't on screen.
   const viewed = members.find((m) => m.id === ownerId)
@@ -208,14 +199,6 @@ export function BudgetView({
               onRename={(id, label) => run(() => actions.renameIncome({ id, label }))}
               onSetAmount={(id, amount) => run(() => actions.setIncomeAmount({ id, amount }), { key: id, value: amount })}
               onRemove={(id) => run(() => actions.removeIncome({ id }))}
-            />
-            <GoalsPanel
-              nodes={nodes}
-              sel={month}
-              monthSwept={data.monthSwept}
-              unfiledCount={unfiledCount}
-              onSetGoal={onSetGoal}
-              onSweep={onSweep}
             />
           </Stack>
         </Box>
