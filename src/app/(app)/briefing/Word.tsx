@@ -76,7 +76,7 @@ export function CategoryWord({
             sx={{ justifyContent: 'space-between', gap: 3 }}
           >
             {leafName(path)}
-            <Typography variant="label" component="span" sx={{ color: 'text.tertiary' }}>
+            <Typography variant="label" component="span" sx={{ color: 'text.secondary' }}>
               {path.split(' › ')[0]}
             </Typography>
           </MenuItem>
