@@ -22,6 +22,8 @@ interface SplitShareDialogProps {
   initialCounterpartyAmount: number | null
   onSubmit: (counterpartyAmount: number) => Promise<boolean>
   onUnsplit: () => Promise<boolean>
+  submitLabel?: string
+  unsplitLabel?: string
 }
 
 export function SplitShareDialog({
@@ -33,6 +35,8 @@ export function SplitShareDialog({
   initialCounterpartyAmount,
   onSubmit,
   onUnsplit,
+  submitLabel = 'Save',
+  unsplitLabel = 'Unsplit',
 }: SplitShareDialogProps) {
   const totalCents = Math.round(amount * 100)
   const initialPct =
@@ -105,14 +109,14 @@ export function SplitShareDialog({
 
         <Row justify="between">
           <Button variant="subtle" size="small" onClick={handleUnsplit}>
-            Unsplit
+            {unsplitLabel}
           </Button>
           <Row gap={1}>
             <Button variant="subtle" size="small" onClick={onClose}>
               Cancel
             </Button>
             <Button variant="contained" size="small" onClick={handleSubmit}>
-              Save
+              {submitLabel}
             </Button>
           </Row>
         </Row>

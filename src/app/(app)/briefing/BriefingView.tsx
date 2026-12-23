@@ -26,6 +26,12 @@ import { BriefingQuestion } from './BriefingQuestion'
 import { partnerShare, sortDigest, total, type Charge, type Edit } from './digest'
 import { NoteDialog } from './NoteDialog'
 
+interface CustomSplit {
+  charges: Charge[]
+  files: boolean
+  onPick: (percent: number) => void
+}
+
 export interface Desk {
   solo: boolean
   other: (charge: Charge) => string
@@ -33,7 +39,7 @@ export interface Desk {
   canSplit: (charge: Charge, category: string | null) => boolean
   approve: (charges: Charge[]) => void
   edit: (charges: Charge[], edit: Edit) => void
-  customSplit: (charges: Charge[], onPick: (percent: number) => void) => void
+  customSplit: (split: CustomSplit) => void
   tell: (charges: Charge[]) => void
   setAmount: (charge: Charge, amount: number) => void
   remove: (charge: Charge) => void
@@ -49,7 +55,7 @@ export function BriefingView({ data }: { data: Digest }) {
   const [edits, setEdits] = useState<Record<string, Edit>>({})
   const [deleting, setDeleting] = useState<Charge | null>(null)
   const [noteFor, setNoteFor] = useState<Charge[] | null>(null)
-  const [splitFor, setSplitFor] = useState<{ charges: Charge[]; onPick: (percent: number) => void } | null>(null)
+  const [splitFor, setSplitFor] = useState<CustomSplit | null>(null)
   const [, startTransition] = useTransition()
   const [gone, hide] = useOptimistic<string[], string[]>([], (prev, ids) => [...prev, ...ids])
   const [amounts, showAmount] = useOptimistic<Record<string, number>, Record<string, number>>({}, (prev, edit) => ({
@@ -115,7 +121,7 @@ export function BriefingView({ data }: { data: Digest }) {
     },
     edit: (charges, edit) =>
       setEdits((prev) => ({ ...prev, ...Object.fromEntries(charges.map((c) => [c.id, { ...prev[c.id], ...edit }])) })),
-    customSplit: (charges, onPick) => setSplitFor({ charges, onPick }),
+    customSplit: setSplitFor,
     tell: setNoteFor,
     setAmount: ({ id }, amount) =>
       startTransition(async () => {
@@ -285,6 +291,8 @@ export function BriefingView({ data }: { data: Digest }) {
           initialCounterpartyAmount={
             splitFor.charges[0]!.partnerPercent == null ? null : sumMoney(splitFor.charges, partnerShare)
           }
+          submitLabel={splitFor.files ? 'File with this split' : 'Save'}
+          unsplitLabel={splitFor.files ? 'File, not split' : 'Not split'}
           onSubmit={async (dollars) => {
             splitFor.onPick((dollars / total(splitFor.charges)) * 100)
             return true

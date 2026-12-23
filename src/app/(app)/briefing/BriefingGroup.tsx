@@ -41,7 +41,7 @@ export function BriefingGroup({ group, desk }: { group: ChargeGroup; desk: Desk 
         other={desk.other(list[0]!)}
         canSplit={list.every((c) => desk.canSplit(c, c.category))}
         onChange={set}
-        onCustom={() => desk.customSplit(list, set)}
+        onCustom={() => desk.customSplit({ charges: list, files: false, onPick: set })}
       />
     )
   }
