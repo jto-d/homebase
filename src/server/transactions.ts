@@ -5,6 +5,7 @@ import {
   parseDateOnly,
   replaceSplits,
   scaleSplits,
+  shareCents,
   sumMoney,
   toCents,
   validateSplits,
@@ -355,16 +356,16 @@ async function fileTransaction(
 
   const totalCents = toCents(amount)
   const share = partnerAmount ?? now.partnerAmount
-  const shareCents =
-    partnerPercent != null ? Math.floor((totalCents * partnerPercent) / 100) : share == null ? null : toCents(share)
-  if (shareCents != null && !(shareCents >= 0 && shareCents <= totalCents)) {
+  const partnerCents =
+    partnerPercent != null ? shareCents(amount, partnerPercent) : share == null ? null : toCents(share)
+  if (partnerCents != null && !(partnerCents >= 0 && partnerCents <= totalCents)) {
     throw new UserFacingError('The partner share must be between $0 and the transaction total')
   }
 
-  const payable = leaves.filter((l) => (l.ownerId === payerId) === (shareCents ?? 0) < totalCents)
+  const payable = leaves.filter((l) => (l.ownerId === payerId) === (partnerCents ?? 0) < totalCents)
   const { path } = matchCategory(payable, category)[0]!
-  await refileTransaction(householdId, payerId, id, amount, path, shareCents)
-  return { merchant: txn.merchant, amount, category: path, partnerAmount: shareCents == null ? null : shareCents / 100 }
+  await refileTransaction(householdId, payerId, id, amount, path, partnerCents)
+  return { merchant: txn.merchant, amount, category: path, partnerAmount: partnerCents == null ? null : partnerCents / 100 }
 }
 
 export async function fileTransactions(viewer: Viewer, items: readonly FileInput[]) {
