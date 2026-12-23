@@ -47,6 +47,8 @@ model User {
   /// at join (second member takes the free slot); stable thereafter.
   color     String
   createdAt DateTime @default(now())
+  /// When this person's agent last saved suggestions. Null = never.
+  agentRanAt DateTime?
 
   householdId String
   household   Household @relation(fields: [householdId], references: [id], onDelete: Cascade)
@@ -279,9 +281,28 @@ model Transaction {
   accountId String?
   account   PlaidAccount? @relation(fields: [accountId], references: [id], onDelete: SetNull)
 
-  splits TransactionSplit[]
+  splits   TransactionSplit[]
+  proposal AgentProposal?
 
   @@index([householdId, date])
+}
+
+/// What an agent suggests for a charge nobody has approved yet. Ignored once the
+/// charge is filed, and kept so that undoing an approval brings it back.
+///
+/// The suggested category is not here: it is the transaction's own undecided
+/// split (`shared` null). No `householdId`, like TransactionSplit: a proposal is
+/// always reached through its transaction and is cascade-deleted with it.
+model AgentProposal {
+  transactionId  String      @id
+  transaction    Transaction @relation(fields: [transactionId], references: [id], onDelete: Cascade)
+  /// Suggested share for whoever did not pay, 0-100. Null = not sure, so the page asks.
+  partnerPercent Int?
+  reason         String?
+  /// Up to three `{ category, partnerPercent }` answers to offer when unsure.
+  /// Categories are paths, checked on write and again on read.
+  options        Json?
+  createdAt      DateTime    @default(now())
 }
 
 /// One share of a transaction, filed against exactly one budget node.
