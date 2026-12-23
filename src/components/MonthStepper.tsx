@@ -11,11 +11,13 @@ import { tabularNums } from '@/lib/sx'
 import { icon, radius, shadow, space } from '@/lib/tokens'
 
 export function MonthStepper({
+  title,
   value,
   onChange,
   min,
   max,
 }: {
+  title?: string
   value: MonthSel
   onChange: (next: MonthSel) => void
   min?: MonthSel | null
@@ -26,15 +28,51 @@ export function MonthStepper({
   const atEnd = here >= monthOrdinal(max ?? addMonths(currentMonth(), 12))
 
   const arrowSx = (disabled: boolean) => ({
-    width: 32,
-    height: 32,
+    width: title ? { xs: 32, sm: 36 } : 32,
+    height: title ? 40 : 32,
     borderRadius: radius.inner,
     color: disabled ? 'text.disabled' : 'text.secondary',
     '&:hover': {
-      bgcolor: disabled ? 'transparent' : 'background.paper',
-      boxShadow: disabled ? 'none' : shadow.raised,
+      bgcolor: disabled ? 'transparent' : title ? 'hover.control' : 'background.paper',
+      boxShadow: disabled || title ? 'none' : shadow.raised,
     },
   })
+
+  const month = monthLabel(value.year, value.month)
+  const previous = (
+    <IconButton
+      size="small"
+      aria-label="Previous month"
+      disabled={atStart}
+      onClick={() => onChange(addMonths(value, -1))}
+      sx={arrowSx(atStart)}
+    >
+      <ChevronLeftIcon sx={{ fontSize: icon.lg }} />
+    </IconButton>
+  )
+  const next = (
+    <IconButton
+      size="small"
+      aria-label="Next month"
+      disabled={atEnd}
+      onClick={() => onChange(addMonths(value, 1))}
+      sx={arrowSx(atEnd)}
+    >
+      <ChevronRightIcon sx={{ fontSize: icon.lg }} />
+    </IconButton>
+  )
+
+  if (title) {
+    return (
+      <Row>
+        <Typography variant="pageTitle" aria-label={`${title}, ${month}`} sx={{ minWidth: { sm: 196 }, mr: { xs: -1, sm: 0.5 } }}>
+          {month}
+        </Typography>
+        {previous}
+        {next}
+      </Row>
+    )
+  }
 
   return (
     <Row
@@ -48,27 +86,11 @@ export function MonthStepper({
         borderRadius: radius.control,
       }}
     >
-      <IconButton
-        size="small"
-        aria-label="Previous month"
-        disabled={atStart}
-        onClick={() => onChange(addMonths(value, -1))}
-        sx={arrowSx(atStart)}
-      >
-        <ChevronLeftIcon sx={{ fontSize: icon.lg }} />
-      </IconButton>
+      {previous}
       <Typography variant="bodyStrong" sx={{ minWidth: 130, textAlign: 'center', ...tabularNums }}>
-        {monthLabel(value.year, value.month)}
+        {month}
       </Typography>
-      <IconButton
-        size="small"
-        aria-label="Next month"
-        disabled={atEnd}
-        onClick={() => onChange(addMonths(value, 1))}
-        sx={arrowSx(atEnd)}
-      >
-        <ChevronRightIcon sx={{ fontSize: icon.lg }} />
-      </IconButton>
+      {next}
     </Row>
   )
 }

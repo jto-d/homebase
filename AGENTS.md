@@ -123,6 +123,8 @@ when they need `userId` for attribution). Those do no auth of their own, so the 
 
 On the client:
 
+- The Briefing count in the nav is read in `(app)/layout.tsx`. It must use the same filter as `getDigest`.
+  The layout doesn't re-run on navigation, so Briefing refreshes when it loads a different number.
 - Wrap action calls in `attempt()` (`src/lib/attempt.ts`), so a dropped connection becomes an
   `{ error }` instead of a crash.
 - Month and person live in the URL through `useUrlState`. Briefing already has both people's charges, so it

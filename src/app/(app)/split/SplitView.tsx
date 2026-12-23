@@ -22,6 +22,7 @@ import type { ActionResult } from '@/server/action'
 import type { SplitMonth } from '@/server/split'
 import { useHousehold } from '../HouseholdContext'
 import { LoadingArea } from '../LoadingArea'
+import { PageHeader } from '../PageHeader'
 import { useUrlState } from '../useUrlState'
 import { createSettlement, deleteSettlement } from './actions'
 import { SettleUpDialog } from './SettleUpDialog'
@@ -64,11 +65,8 @@ export function SplitView({ month, data }: { month: MonthSel; data: SplitMonth }
   }
 
   return (
-    <Stack gap={3} sx={{ maxWidth: 720, mx: 'auto' }}>
-      <Stack direction="row" align="center" justify="between">
-        <Typography variant="pageTitle">Split</Typography>
-        <MonthStepper value={shown} onChange={go} min={budgetStart} />
-      </Stack>
+    <Stack gap={3}>
+      <PageHeader heading={<MonthStepper title="Split" value={shown} onChange={go} min={budgetStart} />} />
 
       {error && <Alert severity="error" onClose={() => setError(null)}>{error}</Alert>}
 

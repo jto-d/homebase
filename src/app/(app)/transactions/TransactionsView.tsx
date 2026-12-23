@@ -5,11 +5,8 @@ import { useRouter } from 'next/navigation'
 import Alert from '@mui/material/Alert'
 import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
-import CircularProgress from '@mui/material/CircularProgress'
 import Collapse from '@mui/material/Collapse'
 import Typography from '@mui/material/Typography'
-import AddIcon from '@mui/icons-material/AddOutlined'
-import SyncIcon from '@mui/icons-material/SyncOutlined'
 import AccountBalanceIcon from '@mui/icons-material/AccountBalanceOutlined'
 import CheckCircleOutlineIcon from '@mui/icons-material/CheckCircleOutlineOutlined'
 import ExpandMoreIcon from '@mui/icons-material/ExpandMoreOutlined'
@@ -24,6 +21,7 @@ import type { syncPlaidTransactions } from '@/server/plaid'
 import type { Transaction, TransactionsMonth } from '@/server/transactions'
 import { useHousehold } from '../HouseholdContext'
 import { LoadingArea } from '../LoadingArea'
+import { PageHeader } from '../PageHeader'
 import { useUrlState } from '../useUrlState'
 import { AddTransactionDialog } from './AddTransactionDialog'
 import { DeleteTransactionDialog } from './DeleteTransactionDialog'
@@ -218,33 +216,16 @@ export function TransactionsView({ month, data }: { month: MonthSel; data: Trans
   }
 
   return (
-    <Stack gap={3} sx={{ maxWidth: 1040, mx: 'auto' }}>
-      <Stack direction="row" align="center" justify="between">
-        <Typography variant="pageTitle">Transactions</Typography>
-        <Stack direction="row" gap={1.5} align="center">
-          <MonthStepper value={shown} onChange={go} min={budgetStart} />
-          <Button
-            variant="outlined"
-            startIcon={<AccountBalanceIcon />}
-            onClick={() => setLinkOpen(true)}
-          >
-            {hasLinkedBank ? 'Link another' : 'Link a bank'}
-          </Button>
-          {hasLinkedBank && (
-            <Button
-              variant="outlined"
-              startIcon={syncing ? <CircularProgress size={16} /> : <SyncIcon />}
-              disabled={syncing}
-              onClick={handleSync}
-            >
-              Sync
-            </Button>
-          )}
-          <Button variant="contained" startIcon={<AddIcon />} onClick={() => setAddOpen(true)}>
-            Add
-          </Button>
-        </Stack>
-      </Stack>
+    <Stack gap={3}>
+      <PageHeader
+        heading={<MonthStepper title="Transactions" value={shown} onChange={go} min={budgetStart} />}
+        menu={[
+          { label: hasLinkedBank ? 'Link another bank' : 'Link a bank', onClick: () => setLinkOpen(true) },
+          ...(hasLinkedBank ? [{ label: 'Sync', disabled: syncing, onClick: handleSync }] : []),
+        ]}
+        busy={syncing && 'Syncing'}
+        add={{ label: 'Add', onClick: () => setAddOpen(true) }}
+      />
 
       {error && <Alert severity="error" onClose={() => setError(null)}>{error}</Alert>}
       {info && <Alert severity="success" onClose={() => setInfo(null)}>{info}</Alert>}
@@ -288,9 +269,16 @@ export function TransactionsView({ month, data }: { month: MonthSel; data: Trans
           )}
 
           {total === 0 && (
-            <Typography variant="paragraph" sx={{ color: 'text.secondary', px: 2.5, py: 3 }}>
-              Nothing this month.
-            </Typography>
+            <Stack align="start" gap={2} sx={{ px: 2.5, py: 3 }}>
+              <Typography variant="paragraph" sx={{ color: 'text.secondary' }}>
+                Nothing this month.
+              </Typography>
+              {!hasLinkedBank && (
+                <Button variant="outlined" startIcon={<AccountBalanceIcon />} onClick={() => setLinkOpen(true)}>
+                  Link a bank
+                </Button>
+              )}
+            </Stack>
           )}
         </SurfaceCard>
       </LoadingArea>

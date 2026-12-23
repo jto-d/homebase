@@ -1,3 +1,18 @@
+:root {
+  --tab-bar-height: 56px;
+}
+
+/* The phone tab bar gives way to the top nav at MUI's md breakpoint. */
+@media (min-width: 900px) {
+  :root {
+    --tab-bar-height: 0px;
+  }
+}
+
+html {
+  scroll-padding: 61px 0 var(--tab-bar-height);
+}
+
 html,
 body {
   padding: 0;

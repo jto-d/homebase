@@ -4,27 +4,24 @@ import { useMemo, useOptimistic, useState, useTransition } from 'react'
 import Alert from '@mui/material/Alert'
 import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
-import IconButton from '@mui/material/IconButton'
 import MuiLink from '@mui/material/Link'
-import Menu from '@mui/material/Menu'
-import MenuItem from '@mui/material/MenuItem'
 import Typography from '@mui/material/Typography'
-import MoreHorizIcon from '@mui/icons-material/MoreHoriz'
 import Link from 'next/link'
-import { MemberAvatar } from '@/components/MemberAvatar'
 import { MonthStepper } from '@/components/MonthStepper'
-import { AppDialog, Row, Segmented, Stack } from '@/components/ui'
+import { AppDialog, Row, Stack } from '@/components/ui'
 import { attempt } from '@/lib/attempt'
 import { budgetTotals, buildBudgetTree, type BudgetNodeData } from '@/lib/budget'
 import { NEW_CATEGORY, NEW_GROUP, NEW_INCOME, NEW_LINE_ITEM } from '@/lib/budgetDefaults'
 import { monthOrdinal, type MonthSel } from '@/lib/date'
 import { fmtMoney, monthLabel, plural } from '@/lib/format'
 import { memberLabel } from '@/lib/members'
-import { icon, radius, space } from '@/lib/tokens'
+import { space } from '@/lib/tokens'
 import type { ActionResult } from '@/server/action'
 import type { BudgetMonth } from '@/server/budget'
 import { useHousehold } from '../HouseholdContext'
 import { LoadingArea } from '../LoadingArea'
+import { PageHeader } from '../PageHeader'
+import { PersonSwitch } from '../PersonSwitch'
 import { useUrlState } from '../useUrlState'
 import { BudgetedPanel } from './BudgetedPanel'
 import { BudgetLedger, type LedgerHandlers } from './BudgetLedger'
@@ -49,7 +46,6 @@ export function BudgetView({
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({})
   const [pendingDelete, setPendingDelete] = useState<PendingDelete | null>(null)
   const [confirmCopy, setConfirmCopy] = useState<'partner' | 'lastMonth' | null>(null)
-  const [menuAnchor, setMenuAnchor] = useState<HTMLElement | null>(null)
   const [error, setError] = useState<string | null>(null)
 
   const [, startTransition] = useTransition()
@@ -107,57 +103,16 @@ export function BudgetView({
   const waiting = data.uncategorized.count + data.splitUndecided.count
   const atBudgetStart = budgetStart != null && monthOrdinal(month) <= monthOrdinal(budgetStart)
 
-  const personOptions = members.map((m) => ({
-    value: m.id,
-    label: memberLabel(m) + (m.id === me.id ? ' (you)' : ''),
-    icon: <MemberAvatar member={m} size={18} />,
-  }))
-
   return (
-    <Stack gap={3} sx={{ maxWidth: 1180, mx: 'auto' }}>
-      <Row justify="between" gap={1.5} wrap>
-        <Typography variant="pageTitle">Budget</Typography>
-        <Row gap={1.25} wrap>
-          {members.length > 1 && <Segmented value={shown.ownerId} onChange={(id) => go({ ownerId: id })} options={personOptions} />}
-          <MonthStepper value={shown} onChange={go} min={budgetStart} />
-          <IconButton
-            size="small"
-            onClick={(e) => setMenuAnchor(e.currentTarget)}
-            title="More"
-            sx={{
-              width: 38,
-              height: 38,
-              color: 'text.secondary',
-              border: '1px solid',
-              borderColor: 'divider',
-              borderRadius: radius.control,
-            }}
-          >
-            <MoreHorizIcon sx={{ fontSize: icon.lg }} />
-          </IconButton>
-          <Menu anchorEl={menuAnchor} open={menuAnchor != null} onClose={() => setMenuAnchor(null)}>
-            <MenuItem
-              disabled={atBudgetStart}
-              onClick={() => {
-                setMenuAnchor(null)
-                setConfirmCopy('lastMonth')
-              }}
-            >
-              Copy from last month
-            </MenuItem>
-            {other && (
-              <MenuItem
-                onClick={() => {
-                  setMenuAnchor(null)
-                  setConfirmCopy('partner')
-                }}
-              >
-                Copy from {memberLabel(other)}
-              </MenuItem>
-            )}
-          </Menu>
-        </Row>
-      </Row>
+    <Stack gap={3}>
+      <PageHeader
+        heading={<MonthStepper title="Budget" value={shown} onChange={go} min={budgetStart} />}
+        people={other && <PersonSwitch value={shown.ownerId} onChange={(id) => go({ ownerId: id })} />}
+        menu={[
+          { label: 'Copy from last month', disabled: atBudgetStart, onClick: () => setConfirmCopy('lastMonth') },
+          ...(other ? [{ label: `Copy from ${memberLabel(other)}`, onClick: () => setConfirmCopy('partner') }] : []),
+        ]}
+      />
 
       {error && (
         <Alert severity="error" onClose={() => setError(null)}>

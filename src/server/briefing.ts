@@ -57,6 +57,14 @@ export async function getDigest() {
   }
 }
 
+export async function getWaitingCount(): Promise<number> {
+  const { householdId, userId } = await requireHousehold()
+  const filed = await filedWhere(householdId)
+  return prisma.transaction.count({
+    where: { householdId, OR: [{ ownerId: userId }, { ownerId: null }], NOT: filed },
+  })
+}
+
 export type Digest = Awaited<ReturnType<typeof getDigest>>
 export type WaitingCharge = Digest['charges'][number]
 
