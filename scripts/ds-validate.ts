@@ -52,8 +52,8 @@ const walk = (dir: string) => readdirSync(join(ROOT, dir), { recursive: true, en
 
 const metas = new Map<string, ComponentMeta & { file: string }>()
 for (const file of new Set(componentFolders.flatMap((dir) => walk(dir).filter((f) => f.endsWith('.meta.ts'))))) {
-  const module = (await import(pathToFileURL(join(ROOT, file)).href)) as Record<string, ComponentMeta>
-  for (const meta of Object.values(module)) {
+  const exported = (await import(pathToFileURL(join(ROOT, file)).href)) as Record<string, ComponentMeta>
+  for (const meta of Object.values(exported)) {
     if (meta?.component) metas.set(meta.component, { ...meta, file: file.replace('.meta.ts', '.tsx') })
   }
 }
@@ -70,7 +70,7 @@ function flatten(tree: object, prefix = ''): Map<string, string> {
 
 function normalizeColor(value: string): string {
   let hex = value.toLowerCase().replace(/\s/g, '')
-  if (/^#[0-9a-f]{3}$/.test(hex)) hex = '#' + [...hex.slice(1)].map((c) => c + c).join('')
+  if (/^#[0-9a-f]{3}$/.test(hex)) hex = hex.replace(/[0-9a-f]/g, '$&$&')
   return hex
 }
 

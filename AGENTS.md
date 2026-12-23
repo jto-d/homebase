@@ -70,6 +70,7 @@ There is no API layer in between.
 ```
 pnpm dev               # Next dev server (Turbopack is default in Next 16, no flag needed)
 pnpm build             # Production build — also runs full tsc type-check
+pnpm lint              # Oxlint, config in .oxlintrc.json
 pnpm db:migrate        # prisma migrate dev (uses DIRECT_URL)
 pnpm db:studio         # prisma studio
 pnpm ds:theme          # regenerate src/lib/tokens.ts from DESIGN.md
@@ -79,9 +80,10 @@ pnpm ds:validate       # check UI code against DESIGN.md and the component metad
 **There are no tests and no test runner in this project — this is deliberate.** Do not add vitest,
 jest, testing-library, or test files, and do not propose "let me add a test for that" as a next
 step. `pnpm build` (full `tsc` type-check) is the verification signal for code changes; exercise
-behavior by running the app. There is also no linter — `--no-eslint` was passed to
-`create-next-app` and Next 16 removed `next lint` entirely. `pnpm ds:validate` covers design system
-rules only. `postinstall` runs `prisma generate`.
+behavior by running the app. `postinstall` runs `prisma generate`.
+
+**Run `pnpm lint` after editing code and fix what it reports.** It is Oxlint, not ESLint. Claude Code
+runs it by itself after every edit. `pnpm ds:validate` covers design system rules only.
 
 ## File naming
 

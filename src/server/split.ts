@@ -100,7 +100,6 @@ export async function splitMonth(householdId: string, { year, month }: MonthSel)
 
   const monthCents = monthSplits.reduce((sum, s) => {
     const payerId = s.transaction.ownerId!
-    const debtorId = s.budget.ownerId
     const cents = toCents(s.amount.toNumber())
     return sum + (payerId === a.id ? cents : -cents)
   }, 0)

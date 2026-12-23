@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import Button from '@mui/material/Button'
 import MenuItem from '@mui/material/MenuItem'
 import Stack from '@mui/material/Stack'
@@ -12,7 +12,6 @@ import { space } from '@/lib/tokens'
 import type { Member } from '@/components/MemberAvatar'
 
 interface SettleUpDialogProps {
-  open: boolean
   onClose: () => void
   /** Who currently owes whom, and how much — the dialog's starting point. */
   debtor: Member
@@ -32,24 +31,12 @@ interface SettleUpDialogProps {
  * click. Amount stays editable for a partial payback, and direction flippable
  * for the (rare) case the wrong person is prefilled as debtor.
  */
-export function SettleUpDialog({ open, onClose, debtor, creditor, amountOwed, onSubmit }: SettleUpDialogProps) {
+export function SettleUpDialog({ onClose, debtor, creditor, amountOwed, onSubmit }: SettleUpDialogProps) {
   const [fromUserId, setFromUserId] = useState(debtor.id)
   const [amount, setAmount] = useState(String(amountOwed))
   const [date, setDate] = useState(() => new Date().toISOString().slice(0, 10))
   const [note, setNote] = useState('')
   const [error, setError] = useState<string | null>(null)
-
-  // Re-seed whenever the dialog opens on a fresh balance — otherwise a second
-  // "Settle up" click after the first settlement still shows the old amount.
-  useEffect(() => {
-    if (open) {
-      setFromUserId(debtor.id)
-      setAmount(String(amountOwed))
-      setDate(new Date().toISOString().slice(0, 10))
-      setNote('')
-      setError(null)
-    }
-  }, [open, debtor.id, amountOwed])
 
   const toUserId = fromUserId === debtor.id ? creditor.id : debtor.id
 
@@ -64,7 +51,7 @@ export function SettleUpDialog({ open, onClose, debtor, creditor, amountOwed, on
   }
 
   return (
-    <AppDialog open={open} onClose={onClose} title="Settle up" width={420}>
+    <AppDialog open onClose={onClose} title="Settle up" width={420}>
       <Stack spacing={2} sx={{ px: space.dialogInset, pt: 0.5, pb: space.dialogInset }}>
         <TextField label="Who paid" size="small" select value={fromUserId} onChange={(e) => setFromUserId(e.target.value)}>
           <MenuItem value={debtor.id}>{memberLabel(debtor)}</MenuItem>

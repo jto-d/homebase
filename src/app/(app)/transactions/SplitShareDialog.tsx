@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import Button from '@mui/material/Button'
 import Slider from '@mui/material/Slider'
 import Box from '@mui/material/Box'
@@ -14,7 +14,6 @@ import { tabularNums } from '@/lib/sx'
 import { space } from '@/lib/tokens'
 
 interface SplitShareDialogProps {
-  open: boolean
   onClose: () => void
   merchant: string
   amount: number
@@ -34,7 +33,6 @@ interface SplitShareDialogProps {
  * the two shares always sum back to the exact total.
  */
 export function SplitShareDialog({
-  open,
   onClose,
   merchant,
   amount,
@@ -49,14 +47,6 @@ export function SplitShareDialog({
     initialCounterpartyAmount == null ? 50 : Math.round((initialCounterpartyAmount * 100 * 100) / totalCents)
   const [pct, setPct] = useState(initialPct)
   const [error, setError] = useState<string | null>(null)
-
-  useEffect(() => {
-    if (open) {
-      setPct(initialPct)
-      setError(null)
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open])
 
   const counterpartyCents = Math.round((totalCents * pct) / 100)
   const counterpartyShare = counterpartyCents / 100
@@ -75,7 +65,7 @@ export function SplitShareDialog({
   }
 
   return (
-    <AppDialog open={open} onClose={onClose} title={`Split "${merchant}"`} subtitle={fmtMoney(amount)} width={420}>
+    <AppDialog open onClose={onClose} title={`Split "${merchant}"`} subtitle={fmtMoney(amount)} width={420}>
       <Stack gap={2.5} sx={{ px: space.dialogInset, pb: space.dialogInset }}>
         <Box sx={{ px: 0.75 }}>
           <Slider

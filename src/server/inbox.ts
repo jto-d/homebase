@@ -249,7 +249,7 @@ export async function splitSummary({ householdId }: Viewer, { month: input }: { 
   const [split, members, undecided] = await Promise.all([
     splitMonth(householdId, { year, month }),
     membersOf(householdId),
-    prisma.transaction.count({ where: { householdId, NOT: await filedWhere(householdId) } }),
+    filedWhere(householdId).then((filed) => prisma.transaction.count({ where: { householdId, NOT: filed } })),
   ])
   const nameOf = (id: string | null) => {
     const member = members.find((m) => m.id === id)

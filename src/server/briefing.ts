@@ -37,7 +37,7 @@ export async function getDigest() {
   const viewer = await requireHousehold()
   const { householdId, userId } = viewer
   const [found, leaves, lastRun] = await Promise.all([
-    chargesWithHistory(viewer, { NOT: await filedWhere(householdId) }),
+    filedWhere(householdId).then((filed) => chargesWithHistory(viewer, { NOT: filed })),
     fileableLeaves(householdId),
     prisma.user.aggregate({ where: { householdId }, _max: { agentRanAt: true } }),
   ])
