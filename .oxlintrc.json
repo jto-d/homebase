@@ -1,12 +1,30 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
   "plugins": ["typescript", "unicorn", "oxc", "react", "nextjs", "jsx-a11y"],
-  "jsPlugins": ["./scripts/no-comments.mjs"],
+  "jsPlugins": ["./scripts/oxlint-plugin.mjs"],
   "categories": { "correctness": "error" },
   "rules": {
     "homebase/no-comments": "error",
     "no-unused-vars": ["error", { "ignoreRestSiblings": true }],
     "jsx-a11y/no-autofocus": "off"
   },
+  "overrides": [
+    {
+      "files": ["src/**"],
+      "rules": {
+        "homebase/no-raw-format": "error",
+        "homebase/no-sliced-iso": "error",
+        "homebase/no-raw-date-parts": "error"
+      }
+    },
+    {
+      "files": ["src/lib/format.ts"],
+      "rules": { "homebase/no-raw-format": "off", "homebase/no-raw-date-parts": "off" }
+    },
+    {
+      "files": ["src/lib/date.ts"],
+      "rules": { "homebase/no-sliced-iso": "off", "homebase/no-raw-date-parts": "off" }
+    }
+  ],
   "ignorePatterns": [".agents/**", ".claude/**"]
 }

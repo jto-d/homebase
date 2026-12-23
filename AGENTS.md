@@ -89,6 +89,8 @@ runs it by itself after every edit. `pnpm ds:validate` covers design system rule
 any, and on `oxlint-disable`: change the code, or change the rule in `.oxlintrc.json`. If a reason can't be
 shown in code, add it to "Rules the code can't show" below.
 
+**Date logic goes in `src/lib/date.ts` and display formatting in `src/lib/format.ts`.** Lint enforces both.
+
 ## File naming
 
 React component files are PascalCase, named after the component they export:
