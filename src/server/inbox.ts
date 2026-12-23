@@ -1,5 +1,5 @@
 /**
- * What the MCP tools read: the inbox, search, and one person's month.
+ * What the MCP tools read: the inbox, search, one person's month, and who owes whom.
  *
  * Functions here take a `Viewer` and do no auth of their own — see src/server/budget.ts.
  */
@@ -11,6 +11,7 @@ import { memberLabel } from '@/lib/members'
 import { budgetMonth, fileableLeaves } from './budget'
 import { syncPlaidTransactions } from './plaid'
 import type { Viewer } from './session'
+import { splitMonth } from './split'
 import { FILING_SELECT, filedWhere, filingOf, matchCategory, TRANSACTION_ORDER } from './transactions'
 
 const membersOf = (householdId: string) =>
@@ -232,5 +233,46 @@ export async function personBudget(viewer: Viewer, { month: input, person }: { m
       nodeCount === 0
         ? 'no budget yet'
         : buildBudgetTree((await budgetMonth(householdId, { year, month, ownerId: owner.id })).nodes).map(budgetLine),
+  }
+}
+
+/** Who owes whom, and a `YYYY-MM` month's shared charges and paybacks, with people by name. */
+export async function splitSummary({ householdId }: Viewer, { month: input }: { month: string }) {
+  const [year, month] = input.split('-').map(Number) as [number, number]
+  const [split, members, undecided] = await Promise.all([
+    splitMonth(householdId, { year, month }),
+    membersOf(householdId),
+    prisma.transaction.count({ where: { householdId, NOT: await filedWhere(householdId) } }),
+  ])
+  const nameOf = (id: string | null) => {
+    const member = members.find((m) => m.id === id)
+    return member ? memberLabel(member) : null
+  }
+  const owed = ({ debtorUserId, creditorUserId, amount }: typeof split.outstanding) => ({
+    from: nameOf(debtorUserId),
+    to: nameOf(creditorUserId),
+    amount,
+  })
+
+  return {
+    month: input,
+    outstanding: owed(split.outstanding),
+    undecided,
+    monthNet: owed(split.monthNet),
+    charges: split.items.map((i) => ({
+      id: i.transactionId,
+      date: i.date.slice(0, 10),
+      merchant: i.merchant,
+      amount: i.amount,
+      payer: nameOf(i.payerUserId),
+      partnerAmount: i.owed,
+    })),
+    paybacks: split.settlements.map((s) => ({
+      date: s.date.slice(0, 10),
+      from: nameOf(s.fromUserId),
+      to: nameOf(s.toUserId),
+      amount: s.amount,
+      note: s.note,
+    })),
   }
 }

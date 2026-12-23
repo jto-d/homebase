@@ -2,7 +2,7 @@ import type { AuthInfo } from '@modelcontextprotocol/server'
 import { createMcpHandler, withMcpAuth } from 'mcp-handler'
 import { z } from 'zod'
 import { publicMessage } from '@/lib/errors'
-import { inbox, personBudget, searchTransactions } from '@/server/inbox'
+import { inbox, personBudget, searchTransactions, splitSummary } from '@/server/inbox'
 import { viewerForToken } from '@/server/mcpAuth'
 import type { Viewer } from '@/server/session'
 import { fileTransactions } from '@/server/transactions'
@@ -21,6 +21,7 @@ async function respond(ctx: { http?: { authInfo?: AuthInfo } }, run: (viewer: Vi
 
 const limit = z.number().int().min(1).max(200).default(50)
 const person = z.string().describe('First name or email')
+const month = z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/, 'Use YYYY-MM')
 const date = z.string().describe('YYYY-MM-DD, inclusive')
 
 // Strict objects throughout: a misspelled partnerPercent must fail, not be ignored.
@@ -96,12 +97,23 @@ const handler = createMcpHandler(
         description:
           "One person's budget for a month. A parent's figures already include its children. remaining = budget + carried - spent. On a line marked savings, spent is the amount contributed. `uncategorized` is that person's and joint charges missing from these figures. `splitUndecided` is charges counted in full until their split is decided. If either is not zero, say the figures are incomplete.",
         inputSchema: z.strictObject({
-          month: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/, 'Use YYYY-MM'),
+          month,
           person: person.optional().describe('First name or email. Default: the caller.'),
         }),
         annotations: { readOnlyHint: true },
       },
       (input, ctx) => respond(ctx, (viewer) => personBudget(viewer, input))
+    )
+
+    server.registerTool(
+      'get_split',
+      {
+        description:
+          "Who owes whom. `outstanding` is the running balance over all time: `from` owes `to`; both null means settled up. `monthNet` nets only that month's shared charges, before paybacks. `undecided` is unfiled charges from all months, which the balance leaves out: if it is not zero, say the balance is incomplete. Read-only: paybacks are recorded in the app.",
+        inputSchema: z.strictObject({ month }),
+        annotations: { readOnlyHint: true },
+      },
+      (input, ctx) => respond(ctx, (viewer) => splitSummary(viewer, input))
     )
   },
   { serverInfo: { name: 'homebase', version: '1.0.0' }, instructions: INSTRUCTIONS }
