@@ -1,0 +1,298 @@
+{
+  "src/app/(app)/AppShell.tsx": {
+    "deprecated-token: variant=\"h6\"": 1,
+    "raw-color: '#fff'": 1
+  },
+  "src/app/(app)/LoadingArea.tsx": {
+    "raw-motion: transition: 'opacity 0.15s ease'": 1
+  },
+  "src/app/(app)/Sidebar.tsx": {
+    "raw-color: '#fff'": 1,
+    "raw-radius: borderRadius: 1": 1,
+    "raw-type: fontSize: 14": 1
+  },
+  "src/app/(app)/accounts/AccountsView.tsx": {
+    "deprecated-token: variant=\"body2\"": 4,
+    "deprecated-token: variant=\"caption\"": 4,
+    "raw-motion: transition: 'transform 0.18s ease'": 2,
+    "raw-spacing: pl: '68px'": 1,
+    "raw-type: fontSize: 16": 1,
+    "raw-type: fontSize: 18": 1,
+    "unknown-token: bgcolor: 'grey.100'": 1,
+    "unknown-token: bgcolor: 'grey.50'": 3,
+    "unnamed-type: Typography": 3
+  },
+  "src/app/(app)/budget/BudgetLedger.tsx": {
+    "deprecated-token: brand.red[600]": 1,
+    "raw-radius: borderRadius: '7px'": 1,
+    "raw-spacing: pr: '8px'": 1,
+    "raw-spacing: py: 1.875": 1,
+    "raw-type: fontSize: 12": 1,
+    "raw-type: fontSize: 13": 1,
+    "raw-type: fontSize: 14": 1,
+    "raw-type: fontSize: 15": 1,
+    "raw-type: letterSpacing: '0.01em'": 1,
+    "unknown-token: bgcolor: 'grey.100'": 1,
+    "unknown-token: bgcolor: 'grey.50'": 1,
+    "unknown-token: borderColor: 'grey.300'": 1,
+    "unnamed-type: Typography": 2
+  },
+  "src/app/(app)/budget/BudgetView.tsx": {
+    "deprecated-token: variant=\"h5\"": 1,
+    "raw-radius: borderRadius: '9px'": 1,
+    "raw-spacing: gap=\"10px\"": 2,
+    "raw-spacing: p: '16px 22px 20px'": 2,
+    "raw-spacing: pb: '4px'": 2,
+    "raw-spacing: px: '22px'": 2,
+    "raw-type: fontSize: 13.5": 2,
+    "raw-type: fontSize: 18": 1,
+    "raw-type: fontSize: 21": 1,
+    "unknown-token: color: 'grey.500'": 2
+  },
+  "src/app/(app)/budget/BudgetedPanel.tsx": {
+    "deprecated-token: brand.red[600]": 1,
+    "raw-radius: borderRadius: '0 0 14px 14px'": 1,
+    "raw-type: fontSize: 19": 1,
+    "unknown-token: bgcolor: 'grey.50'": 1,
+    "unnamed-type: Typography": 3
+  },
+  "src/app/(app)/budget/ColHeader.tsx": {
+    "restyle: <Eyebrow> fontSize: '10px'": 2
+  },
+  "src/app/(app)/budget/DeleteNodeDialog.tsx": {
+    "raw-radius: borderRadius: '8px'": 2,
+    "raw-spacing: pb: '8px'": 1,
+    "raw-spacing: px: '22px'": 2,
+    "raw-spacing: py: '18px'": 1,
+    "raw-type: fontSize: 14": 1,
+    "raw-type: lineHeight: 1.6": 1,
+    "unnamed-type: Typography": 1
+  },
+  "src/app/(app)/budget/GroupHeader.tsx": {
+    "deprecated-token: brand.red[500]": 2,
+    "deprecated-token: brand.red[50]": 1,
+    "deprecated-token: brand.red[600]": 1,
+    "deprecated-token: brand.teal[600]": 1,
+    "raw-motion: transition: 'background 0.15s ease'": 1,
+    "raw-motion: transition: 'transform 0.18s ease'": 1,
+    "raw-radius: borderRadius: '7px'": 2,
+    "raw-type: fontSize: 11": 1,
+    "raw-type: fontSize: 15": 1,
+    "raw-type: fontSize: 16": 2,
+    "raw-type: letterSpacing: '0.04em'": 1,
+    "unknown-token: bgcolor: 'grey.100'": 1,
+    "unknown-token: bgcolor: 'grey.50'": 1
+  },
+  "src/app/(app)/budget/IncomePanel.tsx": {
+    "deprecated-token: brand.red[500]": 1,
+    "deprecated-token: brand.red[50]": 1,
+    "raw-radius: borderRadius: '0 0 14px 14px'": 1,
+    "raw-radius: borderRadius: '6px'": 1,
+    "raw-radius: borderRadius: '7px'": 1,
+    "raw-type: fontSize: 15": 1,
+    "raw-type: fontSize: 17": 1,
+    "raw-type: fontSize: 19": 1,
+    "unknown-token: bgcolor: 'grey.50'": 1,
+    "unnamed-type: Typography": 1
+  },
+  "src/app/(app)/budget/LedgerRow.tsx": {
+    "deprecated-token: brand.amber[700]": 2,
+    "deprecated-token: brand.gold[500]": 1,
+    "deprecated-token: brand.red[500]": 2,
+    "deprecated-token: brand.red[50]": 1,
+    "deprecated-token: brand.red[600]": 2,
+    "deprecated-token: brand.teal[50]": 1,
+    "deprecated-token: brand.teal[600]": 2,
+    "deprecated-token: brand.teal[700]": 1,
+    "raw-motion: transition: 'transform 0.18s ease'": 1,
+    "raw-radius: borderRadius: '6px'": 3,
+    "raw-spacing: gap=\"2px\"": 1,
+    "raw-spacing: gap={1.375}": 1,
+    "raw-type: fontSize: 11": 1,
+    "raw-type: fontSize: 14": 2,
+    "raw-type: fontSize: 15": 3,
+    "raw-type: fontSize: 16": 1,
+    "restyle: <ListRow> pl: indent ? 5 : 2.5": 1,
+    "restyle: <ListRow> py: 1.375": 1,
+    "unknown-token: bgcolor: 'grey.100'": 2,
+    "unnamed-type: Typography": 3
+  },
+  "src/app/(app)/budget/SummaryStrip.tsx": {
+    "deprecated-token: brand.amber[700]": 1,
+    "deprecated-token: brand.red[600]": 2,
+    "deprecated-token: brand.teal[200]": 2,
+    "deprecated-token: brand.teal[600]": 2,
+    "deprecated-token: brand.teal[700]": 1,
+    "raw-radius: borderRadius: 999": 1,
+    "raw-spacing: gap=\"7px\"": 1,
+    "raw-spacing: gap=\"8px\"": 1,
+    "restyle: <Stat> px: { xs: 2, sm: 2.5 }": 1,
+    "unknown-token: bgcolor: 'grey.100'": 1,
+    "unknown-token: color=\"grey.300\"": 1
+  },
+  "src/app/(app)/settings/SettingsView.tsx": {
+    "deprecated-token: variant=\"body2\"": 4,
+    "deprecated-token: variant=\"caption\"": 1,
+    "deprecated-token: variant=\"h5\"": 1,
+    "deprecated-token: variant=\"subtitle2\"": 2,
+    "use-component: Card": 3
+  },
+  "src/app/(app)/split/SettleUpDialog.tsx": {
+    "raw-spacing: p: '4px 22px 22px'": 1,
+    "raw-type: fontSize: 13": 1
+  },
+  "src/app/(app)/split/SplitView.tsx": {
+    "deprecated-token: brand.teal[700]": 1,
+    "deprecated-token: variant=\"body2\"": 5,
+    "deprecated-token: variant=\"caption\"": 2,
+    "deprecated-token: variant=\"h5\"": 2,
+    "deprecated-token: variant=\"h6\"": 1,
+    "unnamed-type: Typography": 1
+  },
+  "src/app/(app)/transactions/AddTransactionDialog.tsx": {
+    "raw-spacing: p: '4px 22px 22px'": 1,
+    "raw-type: fontSize: 13": 1
+  },
+  "src/app/(app)/transactions/SplitShareDialog.tsx": {
+    "deprecated-token: variant=\"body2\"": 2,
+    "deprecated-token: variant=\"caption\"": 2,
+    "raw-radius: borderRadius: '8px'": 1,
+    "raw-spacing: pb: '22px'": 1,
+    "raw-spacing: px: '22px'": 1,
+    "raw-spacing: px: '2px'": 1,
+    "raw-spacing: px: '6px'": 1,
+    "raw-type: fontSize: 13": 1,
+    "raw-type: lineHeight: 1.3": 4,
+    "unnamed-type: Typography": 1
+  },
+  "src/app/(app)/transactions/TransactionRow.tsx": {
+    "deprecated-token: brand.accentSoft": 1,
+    "deprecated-token: brand.teal[700]": 1,
+    "deprecated-token: variant=\"body2\"": 1,
+    "deprecated-token: variant=\"caption\"": 1,
+    "raw-color: '#fff'": 5,
+    "raw-radius: borderRadius: '999px'": 1,
+    "raw-spacing: gap: '6px'": 1,
+    "raw-spacing: px: '10px'": 1,
+    "raw-spacing: px: '11px'": 3,
+    "raw-spacing: px: hasCategory ? '10px' : '11px'": 2,
+    "raw-spacing: py: '4px'": 1,
+    "raw-spacing: py: '5px'": 4,
+    "raw-type: fontSize: 12.5": 1,
+    "raw-type: fontSize: 13": 3,
+    "raw-type: fontSize: 14": 1,
+    "restyle: <ListRow> gap: 2": 1
+  },
+  "src/app/(app)/transactions/TransactionsView.tsx": {
+    "deprecated-token: brand.accentSoft": 1,
+    "deprecated-token: brand.amber[700]": 1,
+    "deprecated-token: brand.teal[600]": 1,
+    "deprecated-token: brand.teal[700]": 1,
+    "deprecated-token: variant=\"body2\"": 2,
+    "deprecated-token: variant=\"caption\"": 1,
+    "deprecated-token: variant=\"h5\"": 1,
+    "raw-motion: transition: 'transform 0.18s ease'": 1,
+    "raw-radius: borderRadius: '999px'": 2,
+    "raw-spacing: px: '6px'": 1,
+    "raw-type: fontSize: 11": 1,
+    "raw-type: fontSize: 16": 1,
+    "restyle: <Eyebrow> color: tone": 1,
+    "restyle: <Eyebrow> lineHeight: 1": 1,
+    "unknown-token: bgcolor: 'grey.100'": 1,
+    "unknown-token: bgcolor: 'grey.50'": 2,
+    "unnamed-type: Typography": 1
+  },
+  "src/app/join/[code]/JoinCard.tsx": {
+    "deprecated-token: variant=\"body2\"": 3,
+    "deprecated-token: variant=\"h4\"": 1,
+    "unknown-token: variant=\"body1\"": 1,
+    "use-component: Card": 1
+  },
+  "src/app/login/page.tsx": {
+    "deprecated-token: variant=\"body2\"": 1,
+    "deprecated-token: variant=\"h4\"": 1,
+    "use-component: Card": 1
+  },
+  "src/components/LinkBankDialog.tsx": {
+    "raw-spacing: p: '4px 22px 22px'": 1,
+    "raw-type: fontSize: 13": 1
+  },
+  "src/components/MemberAvatar.tsx": {
+    "raw-color: '#fff'": 1,
+    "raw-radius: borderRadius: '999px'": 1
+  },
+  "src/components/MonthStepper.tsx": {
+    "deprecated-token: brand.shadow.sm": 1,
+    "raw-color: '#fff'": 1,
+    "raw-radius: borderRadius: '7px'": 1,
+    "raw-radius: borderRadius: '9px'": 1,
+    "raw-spacing: gap=\"2px\"": 1,
+    "raw-spacing: p: '3px'": 1,
+    "raw-type: fontSize: 17": 2,
+    "unknown-token: bgcolor: 'grey.100'": 1
+  },
+  "src/components/ui/data-display/CatGlyph.tsx": {
+    "deprecated-token: brand.amber[700]": 1,
+    "deprecated-token: brand.gold[50]": 1,
+    "deprecated-token: brand.red[50]": 1,
+    "deprecated-token: brand.red[600]": 1,
+    "deprecated-token: brand.teal[50]": 1,
+    "raw-radius: borderRadius: `${Math.round(size * 0.3)}px`": 1,
+    "unknown-token: bgcolor: 'grey.100'": 1
+  },
+  "src/components/ui/data-display/Eyebrow.tsx": {
+    "unknown-token: color: 'grey.500'": 1
+  },
+  "src/components/ui/data-display/ListRow.tsx": {
+    "raw-motion: transition: 'background 0.15s ease'": 1,
+    "unknown-token: bgcolor: 'grey.50'": 1
+  },
+  "src/components/ui/data-display/Stat.tsx": {
+    "raw-spacing: mb: '6px'": 1,
+    "restyle: <Eyebrow> color: color ?? 'text.secondary'": 1,
+    "restyle: <Eyebrow> fontSize: '10.5px'": 1
+  },
+  "src/components/ui/feedback/AppDialog.tsx": {
+    "raw-spacing: mr: '-6px'": 1,
+    "raw-spacing: mt: '-2px'": 1,
+    "raw-spacing: mt: '4px'": 1,
+    "raw-spacing: p: '20px 22px 14px'": 1,
+    "raw-type: fontSize: 13": 1,
+    "raw-type: fontSize: 18": 1,
+    "raw-type: fontSize: 20": 1,
+    "unknown-token: bgcolor: 'grey.100'": 1,
+    "unknown-token: color: 'grey.500'": 1,
+    "unnamed-type: Typography": 2
+  },
+  "src/components/ui/inputs/EditableLabel.tsx": {
+    "deprecated-token: brand.accentSoft": 1,
+    "raw-color: '#fff'": 1,
+    "raw-motion: transition: 'background 0.15s ease'": 1,
+    "raw-radius: borderRadius: '7px'": 2,
+    "unknown-token: bgcolor: 'grey.50'": 1
+  },
+  "src/components/ui/inputs/EditableMoney.tsx": {
+    "deprecated-token: brand.accentSoft": 1,
+    "raw-color: '#fff'": 1,
+    "raw-motion: transition: 'background 0.15s ease'": 1,
+    "raw-radius: borderRadius: '7px'": 2,
+    "raw-spacing: ml: '2px'": 1,
+    "unknown-token: bgcolor: 'grey.50'": 1,
+    "unnamed-type: Typography": 1
+  },
+  "src/components/ui/inputs/Segmented.tsx": {
+    "deprecated-token: brand.zinc[100]": 1,
+    "deprecated-token: brand.zinc[500]": 1,
+    "deprecated-token: brand.zinc[950]": 1,
+    "raw-color: '#fff'": 1,
+    "raw-motion: transition: 'background 180ms ease, color 180ms ease'": 1,
+    "raw-radius: borderRadius: '7px'": 1,
+    "raw-radius: borderRadius: '9px'": 1,
+    "raw-shadow: boxShadow: active ? '0 1px 2px rgba(16,24,32,.05)' : 'none'": 1,
+    "raw-spacing: gap: '2px'": 1,
+    "raw-spacing: gap: '6px'": 1,
+    "raw-spacing: p: '3px'": 1,
+    "raw-spacing: px: '12px'": 1,
+    "raw-type: fontSize: '13px'": 1
+  }
+}

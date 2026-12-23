@@ -73,13 +73,15 @@ pnpm build             # Production build — also runs full tsc type-check
 pnpm db:migrate        # prisma migrate dev (uses DIRECT_URL)
 pnpm db:studio         # prisma studio
 pnpm ds:theme          # regenerate src/lib/tokens.ts from DESIGN.md
+pnpm ds:validate       # check UI code against DESIGN.md and the component metadata
 ```
 
 **There are no tests and no test runner in this project — this is deliberate.** Do not add vitest,
 jest, testing-library, or test files, and do not propose "let me add a test for that" as a next
 step. `pnpm build` (full `tsc` type-check) is the verification signal for code changes; exercise
 behavior by running the app. There is also no linter — `--no-eslint` was passed to
-`create-next-app` and Next 16 removed `next lint` entirely. `postinstall` runs `prisma generate`.
+`create-next-app` and Next 16 removed `next lint` entirely. `pnpm ds:validate` covers design system
+rules only. `postinstall` runs `prisma generate`.
 
 ## File naming
 
@@ -201,8 +203,15 @@ a model makes the next `prisma migrate dev` drop its table: only do that when as
 Material UI v9 on Emotion. No Tailwind. **Read `DESIGN.md` before writing UI**: it holds every color,
 type style, radius, spacing step, shadow and duration, and says when to use each. To add or change
 one, edit `DESIGN.md` and run `pnpm ds:theme`, which regenerates `src/lib/tokens.ts`. Never edit
-`tokens.ts` by hand; `src/lib/theme.ts` only wires the tokens into MUI. `AppRouterCacheProvider` must stay above
-`ThemeProvider` in `src/app/layout.tsx` or you get hydration class mismatches.
+`tokens.ts` by hand; `src/lib/theme.ts` only wires the tokens into MUI.
+
+Before using or building a component, read the `<Name>.meta.ts` files next to the ones in
+`src/components`. **After editing UI code, run `pnpm ds:validate` and fix what it reports.** Claude Code
+runs it by itself after every edit; other agents have to run it. Old errors are listed in
+`ds-baseline.json`, which shrinks as they get fixed. Never add to it by hand.
+
+`AppRouterCacheProvider` must stay above `ThemeProvider` in `src/app/layout.tsx` or you get hydration
+class mismatches.
 
 ## When something looks off
 
