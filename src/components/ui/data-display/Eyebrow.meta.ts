@@ -1,4 +1,5 @@
 import type { ComponentMeta } from '../../meta'
+import { layoutKeys } from '../../../lib/sx.ts'
 
 export const eyebrowMeta = {
   component: 'Eyebrow',
@@ -9,6 +10,7 @@ export const eyebrowMeta = {
       instead: '<Eyebrow> at its own size',
     },
   ],
+  allowedStyles: layoutKeys,
   aliases: ['overline', 'section label', 'column header'],
   replaces: [],
   example: '<Eyebrow>Balance</Eyebrow>',

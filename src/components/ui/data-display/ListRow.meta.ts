@@ -1,4 +1,5 @@
 import type { ComponentMeta } from '../../meta'
+import { layoutKeys } from '../../../lib/sx.ts'
 
 export const listRowMeta = {
   component: 'ListRow',
@@ -14,6 +15,7 @@ export const listRowMeta = {
       instead: '<ListRow> without `hover`',
     },
   ],
+  allowedStyles: layoutKeys,
   aliases: ['list item', 'table row'],
   replaces: ['ListItem'],
   example: '<ListRow key={s.id} last={i === settlements.length - 1}>…</ListRow>',

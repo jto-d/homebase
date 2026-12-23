@@ -20,13 +20,13 @@ export function BudgetedPanel({ totals }: { totals: BudgetTotals }) {
         subtitle={`${income > 0 ? Math.round((budgeted / income) * 100) : 0}% of income`}
       />
 
-      <ListRow gap={1.25} sx={{ px: 2.25, py: 1.375 }}>
+      <ListRow gap={1.25}>
         <Typography variant="body" sx={{ flex: 1 }}>
           Savings
         </Typography>
         <Typography sx={{ fontWeight: 600, ...tabularNums }}>{fmtDollars(savings)}</Typography>
       </ListRow>
-      <ListRow last gap={1.25} sx={{ px: 2.25, py: 1.375 }}>
+      <ListRow last gap={1.25}>
         <Typography variant="body" sx={{ flex: 1 }}>
           Spending
         </Typography>

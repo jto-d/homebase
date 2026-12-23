@@ -1,7 +1,7 @@
 'use client'
 
 import Box from '@mui/material/Box'
-import type { SxProps } from '@mui/material/styles'
+import type { LayoutSx } from '@/lib/sx'
 import HomeIcon from '@mui/icons-material/HomeOutlined'
 import BoltIcon from '@mui/icons-material/BoltOutlined'
 import WifiIcon from '@mui/icons-material/WifiOutlined'
@@ -96,7 +96,7 @@ interface CatGlyphProps {
   icon: string
   size?: number
   tone?: Tone
-  sx?: SxProps
+  sx?: LayoutSx
 }
 
 /** The rounded-square icon tile that fronts every category, group and panel. */
