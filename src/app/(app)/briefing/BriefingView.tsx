@@ -18,6 +18,7 @@ import { tabularNums } from '@/lib/sx'
 import type { ActionResult } from '@/server/action'
 import type { Digest } from '@/server/briefing'
 import { useHousehold } from '../HouseholdContext'
+import { DeleteTransactionDialog } from '../transactions/DeleteTransactionDialog'
 import { SplitShareDialog } from '../transactions/SplitShareDialog'
 import * as actions from './actions'
 import { BriefingGroup } from './BriefingGroup'
@@ -46,6 +47,7 @@ export function BriefingView({ data }: { data: Digest }) {
   const asked = useSearchParams().get('ownerId')
   const [person, setPerson] = useState(members.some((m) => m.id === asked) ? asked! : me.id)
   const [edits, setEdits] = useState<Record<string, Edit>>({})
+  const [deleting, setDeleting] = useState<Charge | null>(null)
   const [noteFor, setNoteFor] = useState<Charge[] | null>(null)
   const [splitFor, setSplitFor] = useState<{ charges: Charge[]; onPick: (percent: number) => void } | null>(null)
   const [, startTransition] = useTransition()
@@ -120,11 +122,15 @@ export function BriefingView({ data }: { data: Digest }) {
         showAmount({ [id]: amount })
         await send(actions.setAmount({ id, amount }))
       }),
-    remove: ({ id }) =>
-      startTransition(async () => {
-        hide([id])
-        await send(actions.remove({ id }))
-      }),
+    remove: setDeleting,
+  }
+
+  function remove({ id }: Charge) {
+    requestAnimationFrame(() => headline.current?.focus({ preventScroll: true }))
+    startTransition(async () => {
+      hide([id])
+      await send(actions.remove({ id }))
+    })
   }
 
   function undo(items: { id: string; category: string | null }[]) {
@@ -248,6 +254,15 @@ export function BriefingView({ data }: { data: Digest }) {
             ))}
           </Box>
         </Stack>
+      )}
+
+      {deleting && (
+        <DeleteTransactionDialog
+          merchant={deleting.merchant}
+          amount={deleting.amount}
+          onClose={() => setDeleting(null)}
+          onConfirm={() => remove(deleting)}
+        />
       )}
 
       {noteFor && (

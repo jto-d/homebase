@@ -26,6 +26,7 @@ import { useHousehold } from '../HouseholdContext'
 import { LoadingArea } from '../LoadingArea'
 import { useUrlState } from '../useUrlState'
 import { AddTransactionDialog } from './AddTransactionDialog'
+import { DeleteTransactionDialog } from './DeleteTransactionDialog'
 import { LinkBankDialog } from '@/components/LinkBankDialog'
 import { TransactionRow, type CategoryGroup } from './TransactionRow'
 import { SplitShareDialog } from './SplitShareDialog'
@@ -66,6 +67,7 @@ export function TransactionsView({ month, data }: { month: MonthSel; data: Trans
   const [linkOpen, setLinkOpen] = useState(false)
   const [syncing, setSyncing] = useState(false)
   const [splitFor, setSplitFor] = useState<Transaction | null>(null)
+  const [deleting, setDeleting] = useState<Transaction | null>(null)
   const [closed, setClosed] = useState<Record<string, boolean>>({ Filed: true })
   const [, startTransition] = useTransition()
   const [amountOverrides, overrideAmount] = useOptimistic(NONE, (prev, edit: Record<string, number>) => ({
@@ -206,7 +208,7 @@ export function TransactionsView({ month, data }: { month: MonthSel; data: Trans
               onSetShared={(shared) => send(setShared({ id: txn.id, shared }))}
               onSetAmount={(amount) => handleAmount(txn.id, amount)}
               onOpenSplit={() => setSplitFor(txn)}
-              onDelete={() => send(deleteTransaction({ id: txn.id }))}
+              onDelete={() => setDeleting(txn)}
               last={i === items.length - 1}
             />
           ))}
@@ -313,6 +315,15 @@ export function TransactionsView({ month, data }: { month: MonthSel; data: Trans
             (await send(setSplitAmount({ id: splitFor.id, partnerAmount: share }))).error == null
           }
           onUnsplit={async () => (await send(setShared({ id: splitFor.id, shared: null }))).error == null}
+        />
+      )}
+
+      {deleting && (
+        <DeleteTransactionDialog
+          merchant={deleting.merchant}
+          amount={deleting.amount}
+          onClose={() => setDeleting(null)}
+          onConfirm={() => send(deleteTransaction({ id: deleting.id }))}
         />
       )}
 
