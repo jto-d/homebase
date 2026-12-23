@@ -225,7 +225,7 @@ function AnnualLimitBar({
   return (
     <Box sx={{ mt: 1, maxWidth: 340 }} onClick={(e) => e.stopPropagation()}>
       <Row justify="between" sx={{ mb: 0.5 }}>
-        <Typography variant="note" color="text.disabled">
+        <Typography variant="note" sx={{ color: 'text.tertiary' }}>
           Annual limit · YTD
         </Typography>
         <Row gap="2px">

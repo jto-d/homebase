@@ -76,7 +76,7 @@ export function SummaryStrip({ totals, sel }: { totals: BudgetTotals; sel: Month
           {LEGEND.map(({ c, label }) => (
             <Row key={label} inline gap="7px">
               <Dot size={9} color={c} />
-              <Typography variant="label" color="text.secondary">
+              <Typography variant="label" sx={{ color: 'text.secondary' }}>
                 {label}
               </Typography>
             </Row>
