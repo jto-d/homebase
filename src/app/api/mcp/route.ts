@@ -31,7 +31,7 @@ const handler = createMcpHandler(
       'get_inbox',
       {
         description:
-          'Sync the banks and list charges that still need filing, newest first. `total` is the full count, which can exceed the charges returned. `history` is how the same payer filed that merchant before. If `syncError` is set, tell the person the list may be out of date.',
+          'Sync the banks and list charges that still need filing, newest first. `total` and `totalAmount` cover every match, which can exceed the charges returned. `history` is how the same payer filed that merchant before. If `syncError` is set, tell the person the list may be out of date.',
         inputSchema: z.strictObject({
           needs: z
             .enum(['category', 'split'])
@@ -76,7 +76,7 @@ const handler = createMcpHandler(
       'search_transactions',
       {
         description:
-          'Find charges, filed or not, newest first. `total` is the full count. `partnerAmount` is the share of whoever did not pay; null means undecided.',
+          'Find charges, filed or not, newest first. `total` and `totalAmount` cover every match, including those past `limit`: use them rather than adding up rows. `totalAmount` is full bills, before any split. `partnerAmount` is the share of whoever did not pay; null means undecided.',
         inputSchema: z.strictObject({
           merchant: z.string().optional().describe('Text the merchant name contains'),
           from: date.optional(),
