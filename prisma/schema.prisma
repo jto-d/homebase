@@ -34,6 +34,7 @@ model Household {
   transactions  Transaction[]
   plaidItems    PlaidItem[]
   settlements   Settlement[]
+  purchaseNotes PurchaseNote[]
   creditCards   CreditCard[]
   pointsPrograms PointsProgram[]
 }
@@ -59,6 +60,7 @@ model User {
   budgetNodes      BudgetNode[]
   incomeSources    IncomeSource[]
   paidTransactions Transaction[]
+  purchaseNotes    PurchaseNote[]
   plaidItems       PlaidItem[]
   settlementsPaid     Settlement[] @relation("SettlementsPaid")
   settlementsReceived Settlement[] @relation("SettlementsReceived")
@@ -303,6 +305,31 @@ model AgentProposal {
   /// Categories are paths, checked on write and again on read.
   options        Json?
   createdAt      DateTime    @default(now())
+}
+
+/// What someone told their agent about a purchase before the bank reported it.
+/// An agent matches it to a charge, which moves the text to `Transaction.note`
+/// and deletes this row. Until then it waits.
+model PurchaseNote {
+  id        String   @id @default(cuid())
+  text      String
+  /// The day of the purchase, not the day the note was saved.
+  date      DateTime @db.Date
+  createdAt DateTime @default(now())
+
+  /// Charges it might belong to, when the agent isn't sure. Briefing asks which.
+  /// Transaction ids without a foreign key: ones that are gone or filed are skipped on read.
+  candidateIds String[] @default([])
+  /// Charges a person said it does not belong to, so nobody is asked twice.
+  ruledOutIds  String[] @default([])
+
+  householdId String
+  household   Household @relation(fields: [householdId], references: [id], onDelete: Cascade)
+  /// Who made the purchase.
+  ownerId     String
+  owner       User      @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+
+  @@index([householdId])
 }
 
 /// One share of a transaction, filed against exactly one budget node.

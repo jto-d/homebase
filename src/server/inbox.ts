@@ -14,6 +14,7 @@ import { dateRange, isoDay, isoMonth, monthRange, parseDateOnly } from '@/lib/da
 import { publicMessage, UserFacingError } from '@/lib/errors'
 import { memberLabel } from '@/lib/members'
 import { budgetMonth, fileableLeaves, filedWhere, uncountedCharges } from './budget'
+import { waitingNotes } from './notes'
 import { syncPlaidTransactions } from './plaid'
 import type { Viewer } from './session'
 import { splitMonth } from './split'
@@ -156,14 +157,19 @@ export async function inbox(
     syncError = publicMessage(error)
   }
 
-  const [found, leaves, members] = await Promise.all([
+  const [found, leaves, members, notes] = await Promise.all([
     charges(viewer, { AND: where }, limit),
     fileableLeaves(householdId),
     membersOf(householdId),
+    waitingNotes(householdId),
   ])
   return {
     syncError,
     ...found,
+    notes: notes.map(({ ownerId, ...note }) => ({
+      ...note,
+      person: memberLabel(members.find((m) => m.id === ownerId)!),
+    })),
     categories: members.map((m) => ({
       person: memberLabel(m),
       paths: leaves.filter((l) => l.ownerId === m.id).map((l) => l.path),
