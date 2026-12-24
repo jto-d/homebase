@@ -36,6 +36,7 @@ export type CatalogPerk = PerkCycle & {
   delivery: PerkDelivery
   how: string
   needs: string | null
+  setUpWith?: string
   yearlyOptIn?: true
   setUpBetween?: { from: string; to: string }
   startsOn?: string
@@ -119,6 +120,7 @@ const COBRAND_DOORDASH: CatalogPerk[] = [
     period: 'MONTHLY',
     reset: 'CALENDAR',
     needs: 'Active DashPass, first turned on with this card on or after September 1, 2026.',
+    setUpWith: 'dashpass',
     setUpBetween: { from: '2026-09-01', to: '2027-12-31' },
     source: COBRAND_DOORDASH_TERMS,
     checkedOn: '2026-12-24',
@@ -129,6 +131,7 @@ const COBRAND_DOORDASH: CatalogPerk[] = [
     period: 'QUARTERLY',
     reset: 'CALENDAR',
     needs: 'Active DashPass, first turned on with this card between February 1, 2025 and August 31, 2026.',
+    setUpWith: 'dashpass',
     setUpBetween: { from: '2025-02-01', to: '2026-08-31' },
     source: COBRAND_DOORDASH_TERMS,
     checkedOn: '2026-12-24',
@@ -167,6 +170,7 @@ function instacartCredit(amount: number, startsOn: string, source: string): Cata
     delivery: 'checkout',
     how: 'Pay with this card on one Instacart order of $10 or more from one store. Only one credit works per order, and not on alcohol or with Apple Pay. Chase allows one offer per household, so check that it shows at checkout.',
     needs: 'Active Instacart+ membership, set up with this card.',
+    setUpWith: 'instacart-plus',
     startsOn,
     endsOn: '2027-12-31',
     source,
@@ -252,6 +256,7 @@ export const CARD_CATALOG: CardProduct[] = [
         period: 'MONTHLY',
         reset: 'CALENDAR',
         needs: 'Active DashPass, turned on with this card.',
+        setUpWith: 'dashpass',
         source: SAPPHIRE_DOORDASH_TERMS,
         checkedOn: '2026-12-24',
       },
@@ -573,3 +578,15 @@ export const CARD_CATALOG: CardProduct[] = [
     perks: [],
   },
 ]
+
+export function findProduct(design: string | null): CardProduct | undefined {
+  return CARD_CATALOG.find((product) => product.slug === design)
+}
+
+export function setUpKey(perk: CatalogPerk): string {
+  return perk.setUpWith ?? perk.key
+}
+
+export function takesSetUp(perk: CatalogPerk): boolean {
+  return perk.period === 'ONCE' || perk.needs !== null || perk.yearlyOptIn === true
+}
