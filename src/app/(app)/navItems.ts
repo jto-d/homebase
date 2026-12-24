@@ -5,8 +5,8 @@ import HandshakeIcon from '@mui/icons-material/HandshakeOutlined'
 import ReceiptLongIcon from '@mui/icons-material/ReceiptLongOutlined'
 
 export const NAV_ITEMS = [
-  { href: '/budget', label: 'Budget', Icon: DonutLargeIcon },
   { href: '/briefing', label: 'Briefing', Icon: FactCheckIcon },
+  { href: '/budget', label: 'Budget', Icon: DonutLargeIcon },
   { href: '/transactions', label: 'Transactions', Icon: ReceiptLongIcon },
   { href: '/accounts', label: 'Accounts', Icon: AccountBalanceIcon },
   { href: '/split', label: 'Split', Icon: HandshakeIcon },
