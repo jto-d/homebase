@@ -57,7 +57,6 @@ colors:
     row: "{colors.primitive.zinc.50}"
     control: "{colors.primitive.zinc.100}"
   divider: "{colors.primitive.zinc.200}"
-  dividerStrong: "{colors.primitive.zinc.300}"
   primary:
     main: "{colors.primitive.teal.700}"
     dark: "{colors.primitive.teal.800}"
@@ -75,7 +74,6 @@ colors:
     light: "{colors.primitive.teal.50}"
   chart:
     spent: "{colors.primitive.teal.600}"
-    remaining: "{colors.primitive.teal.200}"
     warning: "{colors.primitive.gold.500}"
     over: "{colors.primitive.red.500}"
   member:
@@ -94,7 +92,6 @@ typography:
   label: { fontSize: 12px, fontWeight: 500, lineHeight: 1.4 }
   note: { fontSize: 11px, fontWeight: 500, lineHeight: 1.4 }
   overline: { fontSize: 11px, fontWeight: 600, lineHeight: 1.4, letterSpacing: 0.06em, textTransform: uppercase }
-  statHero: { fontSize: 40px, fontWeight: 700, lineHeight: 1.05, letterSpacing: -0.02em, fontVariantNumeric: tabular-nums }
   statXl: { fontSize: 28px, fontWeight: 600, lineHeight: 1, letterSpacing: -0.02em, fontVariantNumeric: tabular-nums }
   statLg: { fontSize: 22px, fontWeight: 700, lineHeight: 1.05, letterSpacing: -0.02em, fontVariantNumeric: tabular-nums }
 
@@ -170,34 +167,32 @@ imported: `import { radius, shadow, motion, icon, space } from '@/lib/tokens'`.
 
 - **text.primary**: Names, amounts, titles, and the active nav link or person.
 - **text.secondary**: Sub-lines, sentences, and icon buttons at rest.
-- **text.tertiary**: Inactive nav links and people, eyebrows, counts, "carried" and YTD notes, Spent figures.
+- **text.tertiary**: Inactive nav links and people, eyebrows, counts, zero amounts.
   - Avoid: On `background.control` or any `.light` tint. It drops below 4.5:1 there, use `text.secondary`.
 - **text.disabled**: Disabled controls, faint row icons, zero dashes.
   - Avoid: Text people need to read. It's 2.56:1 on white, use `text.tertiary`.
 - **background.default**: The page and the top nav.
 - **background.paper**: Cards, the phone tab bar, chips, inline editors.
 - **background.sunken**: Group bands and footers inside a card.
-- **background.control**: Segmented and month tracks, progress track, count pills, neutral icon tile.
+- **background.control**: Group rows on Budget, segmented and month tracks, progress track, count pills, neutral icon tile.
 - **hover.row**: Hover on white rows and inline editors.
 - **hover.control**: Hover on icon buttons, subtle buttons and sunken bands.
 - **divider**: Card borders and row lines.
-- **dividerStrong**: The line above the ledger total, and separator dots.
 - **primary.main**: The main button, links, active toggles.
 - **primary.dark**: Hover on the main button.
 - **primary.light**: Filed chip, accent icon tile, edit ring.
   - Avoid: Numbered shades like `primary.50`. MUI resolves them to nothing, use `primary.light`.
 - **primary.contrastText**: Text on a filled button or avatar.
-- **error.main**: Over-budget amounts, delete, error messages.
+- **error.main**: Amounts when the whole month is over budget, delete, error messages.
 - **error.dark**: Hover on a filled delete button.
 - **error.light**: Tint behind `error.main`.
-- **warning.main**: Nearly out of budget, above pace, needs assignment.
+- **warning.main**: Needs assignment.
 - **warning.light**: Tint behind `warning.main`.
 - **success.main**, **success.light**: Success alerts.
-- **chart.spent**: Progress and spent bars.
+- **chart.spent**: Progress rings and bars, the spending graph.
   - Avoid: Icons and controls. It marks data, not actions, use `primary.main`.
-- **chart.remaining**: The left-to-spend bar.
-- **chart.warning**: A bar at 85% of its limit.
-- **chart.over**: A bar over its limit.
+- **chart.warning**: The dot on a notice that needs attention.
+- **chart.over**: Rings and bars over budget, when the whole month is over.
 - **member.teal**, **member.amber**: Member avatars only, through `MemberAvatar`.
 - **scrim**: Behind dialogs.
 
@@ -217,7 +212,6 @@ Inter throughout. Amounts use tabular figures.
 - **label**: The sub-line under a row name.
 - **note**: The smallest metadata.
 - **overline**: Section and column labels.
-- **statHero**: The main figure on Budget.
 - **statXl**: A page's headline figure.
 - **statLg**: Every other stat.
 

@@ -15,10 +15,6 @@ export function currentMonth(now: Date = new Date()): MonthSel {
   return { year: now.getFullYear(), month: now.getMonth() + 1 }
 }
 
-export function currentDayOfMonth(now: Date = new Date()): number {
-  return now.getDate()
-}
-
 export function parseDateOnly(input: string): Date {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(input)) {
     throw new UserFacingError('Date must look like 2026-08-09')
@@ -34,10 +30,6 @@ export function isoDay(stored: Date): string {
 
 export function isoMonth(stored: Date): string {
   return stored.toISOString().slice(0, 7)
-}
-
-export function utcMonth(stored: Date): MonthSel {
-  return { year: stored.getUTCFullYear(), month: stored.getUTCMonth() + 1 }
 }
 
 export function utcDayOfMonth(stored: Date): number {
@@ -70,4 +62,15 @@ export function addMonths(sel: MonthSel, delta: number): MonthSel {
 
 export function daysInMonth({ year, month }: MonthSel): number {
   return new Date(Date.UTC(year, month, 0)).getUTCDate()
+}
+
+export function maybeCurrentMonth(sel: MonthSel, now: number = Date.now()): boolean {
+  const day = 86_400_000
+  return [now - day, now + day].some((time) => monthOrdinal(currentMonth(new Date(time))) === monthOrdinal(sel))
+}
+
+export function daysElapsed(sel: MonthSel, now: Date = new Date()): number {
+  const ahead = monthOrdinal(sel) - monthOrdinal(currentMonth(now))
+  if (ahead === 0) return now.getDate()
+  return ahead < 0 ? daysInMonth(sel) : 0
 }

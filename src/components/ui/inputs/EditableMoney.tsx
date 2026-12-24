@@ -11,6 +11,7 @@ import { COARSE, TOUCH_SIZE } from '@/lib/sx'
 interface EditableMoneyProps {
   value: number
   onChange: (v: number) => void
+  label?: string
   muted?: boolean
   precise?: boolean
   color?: string
@@ -18,7 +19,7 @@ interface EditableMoneyProps {
   weight?: number
 }
 
-export function EditableMoney({ value, onChange, muted, precise, color, size = 14, weight = 500 }: EditableMoneyProps) {
+export function EditableMoney({ value, onChange, label, muted, precise, color, size = 14, weight = 500 }: EditableMoneyProps) {
   const [editing, setEditing] = useState(false)
   const [draft, setDraft] = useState('')
   const [byKeyboard, setByKeyboard] = useState(false)
@@ -61,6 +62,7 @@ export function EditableMoney({ value, onChange, muted, precise, color, size = 1
           variant="standard"
           autoFocus
           slotProps={{
+            htmlInput: { 'aria-label': label },
             input: {
               disableUnderline: true,
               sx: {
@@ -79,9 +81,12 @@ export function EditableMoney({ value, onChange, muted, precise, color, size = 1
     )
   }
 
+  const shown = value === 0 && muted ? '—' : precise ? fmtMoney(value) : fmtDollars(value)
+
   return (
     <Box
       component="button"
+      aria-label={label && `${label}, ${shown}`}
       autoFocus={byKeyboard}
       onClick={() => {
         setDraft(value ? String(value) : '')
@@ -110,7 +115,7 @@ export function EditableMoney({ value, onChange, muted, precise, color, size = 1
         transition: `background-color ${motion.fast}`,
       }}
     >
-      {value === 0 && muted ? '—' : precise ? fmtMoney(value) : fmtDollars(value)}
+      {shown}
     </Box>
   )
 }

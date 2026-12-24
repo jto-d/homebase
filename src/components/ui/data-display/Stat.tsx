@@ -3,26 +3,25 @@ import Typography from '@mui/material/Typography'
 import type { LayoutSx } from '@/lib/sx'
 import { Eyebrow } from './Eyebrow'
 
-const VARIANT = { lg: 'statLg', xl: 'statXl', hero: 'statHero' } as const
+const VARIANT = { lg: 'statLg', xl: 'statXl' } as const
 
 interface StatProps {
   label: React.ReactNode
   value: React.ReactNode
   sub?: React.ReactNode
-  size?: 'lg' | 'xl' | 'hero'
+  size?: 'lg' | 'xl'
   color?: string
-  valueColor?: string
   align?: 'left' | 'right'
   sx?: LayoutSx
 }
 
-export function Stat({ label, value, sub, size = 'lg', color, valueColor, align = 'left', sx }: StatProps) {
+export function Stat({ label, value, sub, size = 'lg', color, align = 'left', sx }: StatProps) {
   return (
     <Box sx={{ minWidth: 0, textAlign: align, ...sx }}>
       <Eyebrow color={color ?? 'text.secondary'} sx={{ mb: 0.75 }}>
         {label}
       </Eyebrow>
-      <Typography variant={VARIANT[size]} sx={{ color: valueColor ?? color ?? 'text.primary' }}>
+      <Typography variant={VARIANT[size]} sx={{ color: color ?? 'text.primary' }}>
         {value}
       </Typography>
       {sub && (

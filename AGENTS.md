@@ -201,15 +201,18 @@ badge.
   local on purpose. Months are 1-based everywhere.
 - Pages render in the browser only (`AppShell`), because the server's clock may be on another day and
   break hydration.
+- For the same reason the server loads last month when the month asked for is current a day either side of now
+  (`maybeCurrentMonth`), and the browser decides whether to show it.
 - Sum and compare money in integer cents (`toCents`, `sumMoney`), never as floats.
 
 **Budgets and splits**
 
-- Both people have the same budget lines: same names, same nesting. Amounts, rollover, limits and income are
+- Both people have the same budget lines: same names, same nesting. Amounts, limits and income are
   per person. A split finds the other person's line by its path, so adding, renaming or deleting a line has to
   change both budgets. `matchBudgetLines` adds whatever either person is missing.
-- A line's first child starts with the line's own amounts, because a parent's budget is the sum of its children.
-  Otherwise adding a child would zero the other person's budget for that line.
+- A line's first child takes over the line's amounts, moved savings and yearly limit, in both budgets
+  (`moveToFirstChild`), because nobody can edit them on a parent. Deleting a category's last line gives them back
+  (`returnToParent`). Charges stay filed on the parent, and a parent with its own charges counts as one line.
 - A budget never stores what was spent. Spend is always summed from `TransactionSplit`.
 - A transaction's splits sum to its full amount, or it has none (unfiled). `replaceSplits` replaces them
   all at once and must run inside the caller's `$transaction`.
@@ -218,6 +221,11 @@ badge.
   own splits plus theirs, so charges filed before it had children still count.
 - File only into leaves outside a savings subtree. A savings row holds a typed transfer for that month.
 - `budgetMonth` and `getDigest` seed a default tree for someone who has none, since a new person lands on Briefing. A read that must not write checks first.
+- Lines cover each other. Over is red only when the whole month is over, and nothing carries into the next month.
+- A month's over is covered by unbudgeted income, then savings not moved yet from the bottom of the list, then
+  existing money. What is left over goes to Emergency Fund, else the last savings line without a yearly limit.
+  This rule lives in `src/lib/closing.ts`.
+- Income is before the 401k, because the 401k is also a budgeted savings line.
 - When deleting budget nodes, delete splits by transaction, not by node: removing one person's half leaves
   the rest summing to less than the charge.
 - Order transactions with `id` last. A bank sync gives a whole batch the same `createdAt`, and ties reorder
@@ -249,7 +257,7 @@ badge.
 **Known shortcuts**
 
 - Two simultaneous first loads can seed a budget twice.
-- Rent is found by its label, not a flag.
+- Income has no month, so changing it changes past months' results.
 - A joint charge files to whoever clicked.
 - A synced charge that later goes pending or drops to zero is left as it was, not removed.
 

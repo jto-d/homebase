@@ -180,17 +180,16 @@ model BudgetNode {
   /// Unused leftover. A month with no BudgetNodeMonth.budget is $0; copy last
   /// month's amounts explicitly via copyBudgetFromLastMonth.
   budget      Decimal  @default(0) @db.Decimal(10, 2)
-  /// Set = this is a savings node, which draws a year-to-date bar against the
-  /// limit. There is no SavingsAccount model: savings is a shape, not a table.
+  /// The most a savings line should get in a year, shown next to its year-to-date
+  /// total. There is no SavingsAccount model: savings is a shape, not a table.
   annualLimit Decimal? @db.Decimal(10, 2)
   /// Marks a savings subtree: set on a group, descendants inherit it (see
   /// `savingsNodeIds`). A savings node's spend is a typed transfer, not derived
   /// from transactions, and it drops out of `budgetLeaves` — nothing can be filed
   /// into it.
   isSavings   Boolean  @default(false)
-  /// Unspent budget accrues forward instead of evaporating at month end — for
-  /// lumpy categories (travel, gifts) that sit near zero then take one big hit.
-  /// Unlike `isSavings` this is NOT inherited: it is set per node.
+  /// Unused leftover. Nothing carries into the next month; dropping the column
+  /// needs a migration.
   rollsOver   Boolean  @default(false)
   createdAt   DateTime @default(now())
 
@@ -228,13 +227,14 @@ model BudgetNodeMonth {
   @@unique([nodeId, year, month])
 }
 
-/// Net monthly income, per person. `sub` is the grey second line ("Net, monthly").
+/// Monthly income before the 401k, per person.
 ///
 /// No month dimension: income is a standing figure, edited when it changes,
 /// rather than re-entered twelve times a year.
 model IncomeSource {
   id       String  @id @default(cuid())
   label    String
+  /// Unused leftover. Dropping the column needs a migration.
   sub      String?
   amount   Decimal @default(0) @db.Decimal(10, 2)
   position Int

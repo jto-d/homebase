@@ -1,3 +1,5 @@
+import type { MonthSel } from './date'
+
 const money = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' })
 
 export function fmtMoney(amount: number): string {
@@ -6,10 +8,6 @@ export function fmtMoney(amount: number): string {
 
 export function fmtDollars(amount: number): string {
   return '$' + Math.round(Math.abs(amount)).toLocaleString('en-US')
-}
-
-export function fmtSigned(amount: number): string {
-  return (amount < 0 ? '−' : '+') + '$' + Math.round(Math.abs(amount)).toLocaleString('en-US')
 }
 
 export function fmtNet(n: number): string {
@@ -30,6 +28,10 @@ export function monthLabel(year: number, month: number): string {
     year: 'numeric',
     timeZone: 'UTC',
   })
+}
+
+export function monthName({ year, month }: MonthSel): string {
+  return monthLabel(year, month).split(' ')[0]!
 }
 
 export function fmtDay(iso: string): string {

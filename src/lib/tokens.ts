@@ -16,7 +16,6 @@ export const palette = {
     "control": "#F4F4F5"
   },
   "divider": "#E4E4E7",
-  "dividerStrong": "#D4D4D8",
   "primary": {
     "main": "#0B6360",
     "dark": "#094F4D",
@@ -38,7 +37,6 @@ export const palette = {
   },
   "chart": {
     "spent": "#0D7A78",
-    "remaining": "#97D8D7",
     "warning": "#F59E0B",
     "over": "#EF4444"
   },
@@ -120,13 +118,6 @@ export const typography = {
     "lineHeight": 1.4,
     "letterSpacing": "0.06em",
     "textTransform": "uppercase"
-  },
-  "statHero": {
-    "fontSize": "40px",
-    "fontWeight": 700,
-    "lineHeight": 1.05,
-    "letterSpacing": "-0.02em",
-    "fontVariantNumeric": "tabular-nums"
   },
   "statXl": {
     "fontSize": "28px",

@@ -30,12 +30,9 @@ export const setAnnualLimit = action(z.object({ id, annualLimit: amount.nullable
   budget.setNodeAnnualLimit(householdId, input)
 )
 
-export const setContributed = action(z.object({ id, ...monthFields, amount }), ({ householdId }, input) =>
-  budget.setNodeContributed(householdId, input)
-)
-
-export const setRollover = action(z.object({ id, rollsOver: z.boolean() }), ({ householdId }, input) =>
-  budget.setNodeRollover(householdId, input)
+export const setContributed = action(
+  z.object({ ...monthFields, items: z.array(z.object({ id, amount })) }),
+  ({ householdId }, input) => budget.setNodeContributed(householdId, input)
 )
 
 export const addIncome = action(z.object({ ownerId, label, amount }), ({ householdId }, input) =>

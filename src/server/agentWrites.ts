@@ -35,7 +35,7 @@ export async function setBudgets(
       const saved = lines.find((l) => l.id === id)!.saved
       const changes: Record<string, { from: number; to: number }> = {}
       if (contributed != null) {
-        await setNodeContributed(householdId, { id, year, month, amount: contributed })
+        await setNodeContributed(householdId, { year, month, items: [{ id, amount: contributed }] })
         changes.contributed = { from: saved?.contributed?.toNumber() ?? 0, to: roundCents(contributed) }
       }
       if (budget != null) {
