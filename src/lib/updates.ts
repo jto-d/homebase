@@ -60,6 +60,14 @@ function pastMonths(spending: readonly Spend[], month: MonthSel): MonthSel[] {
   return Array.from({ length: HISTORY_MONTHS }, (_, i) => addMonths(month, -1 - i)).filter((m) => monthOrdinal(m) >= start)
 }
 
+const chargeKey = (s: Spend) => `${s.budgetId}:${s.merchant.toLowerCase()}`
+
+function paidMonthlyBills(spending: readonly Spend[], past: readonly MonthSel[], month: MonthSel): Set<string> {
+  const byKey = Map.groupBy(spending, chargeKey)
+  const count = (list: readonly Spend[], m: MonthSel) => list.filter(inMonth(m)).length
+  return new Set([...byKey].filter(([, list]) => count(list, month) > 0 && past.every((m) => count(list, m) === 1)).map(([key]) => key))
+}
+
 function monthPace({ months, spending }: Facts, today: string) {
   const month = monthOf(today)
   const data = months.find((m) => sameMonth(m, month))
@@ -73,8 +81,9 @@ function monthPace({ months, spending }: Facts, today: string) {
   const length = daysInMonth(month)
   const past = pastMonths(spending, month)
   const started = new Set(spending.filter(inMonth(month)).map((s) => s.budgetId))
+  const paid = paidMonthlyBills(spending, past, month)
   const stillToCome = spending.filter(
-    (s) => past.some((m) => inMonth(m)(s)) && (dayOf(s.day) > day || !started.has(s.budgetId))
+    (s) => past.some((m) => inMonth(m)(s)) && !paid.has(chargeKey(s)) && (dayOf(s.day) > day || !started.has(s.budgetId))
   )
   const left = totals.spendingRemaining
   return {
