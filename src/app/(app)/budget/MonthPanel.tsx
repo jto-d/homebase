@@ -13,24 +13,11 @@ import { fmtDollars, fmtNet, monthName, plural } from '@/lib/format'
 import { tabularNums } from '@/lib/sx'
 import { icon, radius } from '@/lib/tokens'
 import { focusRing } from '../navItems'
+import { PanelSection } from '../PanelSection'
 import { Key } from './Key'
 import { Name } from './Name'
 import { OverUnderBars } from './OverUnderBars'
 import { SpendingGraph } from './SpendingGraph'
-
-function Section({ title, action, children }: { title: string; action?: React.ReactNode; children: React.ReactNode }) {
-  return (
-    <Stack component="section" aria-label={title} gap={0.5} sx={{ px: 2.5, py: 2, borderTop: '1px solid', borderColor: 'divider' }}>
-      <Row justify="between" sx={{ minHeight: 28 }}>
-        <Typography variant="label" sx={{ color: 'text.secondary' }}>
-          {title}
-        </Typography>
-        {action}
-      </Row>
-      {children}
-    </Stack>
-  )
-}
 
 function Fact({ label, children }: { label: string; children: React.ReactNode }) {
   return (
@@ -180,26 +167,26 @@ export function MonthPanel({
         )}
       </Stack>
       {totals.budgeted > 0 && (
-        <Section title="Over and under">
+        <PanelSection title="Over and under">
           <OverUnderBars roots={roots} monthOver={monthOver} overBy={overBy} slack={roundCents(left + overBy)} />
-        </Section>
+        </PanelSection>
       )}
       {close ? (
-        <Section title={`How ${monthName(month)} closed`}>
+        <PanelSection title={`How ${monthName(month)} closed`}>
           <Sums close={close} monthOver={monthOver} />
-        </Section>
+        </PanelSection>
       ) : (
         (planned > 0 || left < 0) && (
-          <Section title="Spending">
+          <PanelSection title="Spending">
             <Row gap={3} sx={{ pb: 1.5 }}>
               <Key color="text.disabled" name="Planned" value={planned} />
               <Key color="chart.spent" name="Spent" value={roundCents(planned - left)} />
             </Row>
             <SpendingGraph month={month} dailySpend={dailySpend} planned={planned} />
-          </Section>
+          </PanelSection>
         )
       )}
-      <Section
+      <PanelSection
         title="Income"
         action={
           <IconButton size="small" aria-label="Add income" disabled={adding} onClick={onAddIncome} sx={{ width: 28, height: 28, mr: -0.75, borderRadius: radius.inner }}>
@@ -232,8 +219,8 @@ export function MonthPanel({
             No income yet
           </Typography>
         )}
-      </Section>
-      <Section title="Plan">
+      </PanelSection>
+      <PanelSection title="Plan">
         <Fact label="Spending">{fmtDollars(planned)}</Fact>
         <Fact label="Savings">{fmtDollars(totals.savings)}</Fact>
         {totals.income > 0 && (
@@ -243,7 +230,7 @@ export function MonthPanel({
             </Box>
           </Fact>
         )}
-      </Section>
+      </PanelSection>
     </Box>
   )
 }

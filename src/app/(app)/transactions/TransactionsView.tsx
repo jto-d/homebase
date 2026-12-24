@@ -4,7 +4,6 @@ import { useOptimistic, useState, useTransition } from 'react'
 import Link from 'next/link'
 import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
-import Drawer from '@mui/material/Drawer'
 import MuiLink from '@mui/material/Link'
 import Typography from '@mui/material/Typography'
 import useMediaQuery from '@mui/material/useMediaQuery'
@@ -24,6 +23,7 @@ import { useHeld } from '@/lib/useHeld'
 import type { ActionResult } from '@/server/action'
 import type { Charge, Transactions } from '@/server/transactions'
 import { BankStatus } from '../BankStatus'
+import { DetailsSheet } from '../DetailsSheet'
 import { useHousehold } from '../HouseholdContext'
 import { LoadingArea } from '../LoadingArea'
 import { PageHeader } from '../PageHeader'
@@ -47,32 +47,6 @@ function byDay(charges: Charge[]) {
   const days = new Map<string, Charge[]>()
   for (const c of charges) days.set(c.date, [...(days.get(c.date) ?? []), c])
   return [...days]
-}
-
-function DetailsSheet({ onClose, children }: { onClose: () => void; children: React.ReactElement | null }) {
-  const [details, forget] = useHeld(children)
-  return (
-    <Drawer
-      anchor="bottom"
-      open={children != null}
-      onClose={onClose}
-      slotProps={{
-        transition: { onExited: forget },
-        paper: {
-          'aria-label': 'Charge details',
-          sx: {
-            maxHeight: '88dvh',
-            p: 2.5,
-            borderTopLeftRadius: radius.dialog,
-            borderTopRightRadius: radius.dialog,
-          },
-        },
-      }}
-    >
-      {details}
-      <Box sx={{ flex: 'none', height: 'env(safe-area-inset-bottom)' }} />
-    </Drawer>
-  )
 }
 
 export function TransactionsView({ list, data }: { list: MonthSel & { ownerId: string; q: string }; data: Transactions }) {
@@ -308,7 +282,9 @@ export function TransactionsView({ list, data }: { list: MonthSel & { ownerId: s
         )}
       </LoadingArea>
 
-      <DetailsSheet onClose={close}>{isPhone ? details : null}</DetailsSheet>
+      <DetailsSheet label="Charge details" onClose={close}>
+        {isPhone && details ? <Box sx={{ p: 2.5 }}>{details}</Box> : null}
+      </DetailsSheet>
 
       {toDelete && (
         <DeleteTransactionDialog
