@@ -29,7 +29,7 @@ export function DeleteTransactionDialog({
           <Box component="span" sx={{ fontWeight: 600, color: 'text.primary' }}>
             {merchant}
           </Box>{' '}
-          for {fmtMoney(amount)} will be permanently deleted. This cannot be undone.
+          for {fmtMoney(amount)} will be deleted. This can’t be undone.
         </Typography>
       </Box>
       <Row justify="end" gap={1.25} sx={{ px: space.dialogInset, pt: 2, pb: 2.5 }}>

@@ -28,7 +28,7 @@ export async function plaid<T>(call: () => Promise<T>): Promise<T> {
     const { error_code, error_message, request_id } = response?.data ?? {}
     console.error('Plaid error', { status: response?.status, code, error_code, error_message, request_id })
     if (error_code === 'ITEM_LOGIN_REQUIRED') throw new UserFacingError('The bank needs you to sign in again.')
-    throw new UserFacingError(error_message ? `Plaid: ${error_message}` : "Couldn't reach Plaid.")
+    throw new UserFacingError(error_message ? `Plaid: ${error_message}` : 'Couldn’t reach Plaid.')
   }
 }
 

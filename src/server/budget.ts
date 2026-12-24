@@ -12,7 +12,7 @@ import {
   savingsNodeIds,
 } from '@/lib/budget'
 import { DEFAULT_GROUPS, DEFAULT_INCOME } from '@/lib/budgetDefaults'
-import { addMonths, daysInMonth, maybeCurrentMonth, monthOrdinal, monthRange, utcDayOfMonth, type MonthSel } from '@/lib/date'
+import { addMonths, budgetStartOf, daysInMonth, maybeCurrentMonth, monthOrdinal, monthRange, utcDayOfMonth, type MonthSel } from '@/lib/date'
 import { UserFacingError } from '@/lib/errors'
 import { plural } from '@/lib/format'
 import { assertMember, getHousehold } from './household'
@@ -83,7 +83,7 @@ interface BudgetOf extends MonthSel {
   ownerId: string
 }
 
-async function readMonth(householdId: string, { year, month, ownerId }: BudgetOf) {
+export async function readMonth(householdId: string, { year, month, ownerId }: BudgetOf) {
   const range = monthRange({ year, month })
   const filed = await filedWhere(householdId)
   const [nodes, income, splits, ytdContributed, uncounted] = await Promise.all([
@@ -144,19 +144,12 @@ async function readMonth(householdId: string, { year, month, ownerId }: BudgetOf
   }
 }
 
-export async function budgetMonth(householdId: string, budget: BudgetOf) {
-  await seedIfEmpty(householdId, budget.ownerId)
-  return readMonth(householdId, budget)
-}
-
 export async function getBudgetMonth(budget: BudgetOf) {
   const { household } = await getHousehold()
-  const { id: householdId, budgetStartYear, budgetStartMonth } = household
+  const householdId = household.id
+  const start = budgetStartOf(household)
   const last = addMonths(budget, -1)
-  const started =
-    budgetStartYear == null ||
-    budgetStartMonth == null ||
-    monthOrdinal(last) >= monthOrdinal({ year: budgetStartYear, month: budgetStartMonth })
+  const started = start == null || monthOrdinal(last) >= monthOrdinal(start)
 
   await seedIfEmpty(householdId, budget.ownerId)
   const [month, lastMonth] = await Promise.all([
@@ -189,7 +182,7 @@ async function budgetLines(householdId: string) {
   }
   const inBothBudgets = (id: string) => {
     const node = nodes.find((n) => n.id === id)
-    if (!node) throw new UserFacingError('Budget not found')
+    if (!node) throw new UserFacingError('Budget line not found')
     const matches = nodes.filter((n) => n.id === id || (n.ownerId !== node.ownerId && paths.get(n.id) === paths.get(id)))
     return { node, ids: new Set(matches.map((n) => n.id)) }
   }
@@ -198,7 +191,7 @@ async function budgetLines(householdId: string) {
 
 export async function addBudgetNode(
   householdId: string,
-  { ownerId, parentId = null, label, icon }: { ownerId: string; parentId?: string | null; label: string; icon: string }
+  { ownerId, parentId, label, icon }: { ownerId: string; parentId: string | null; label: string; icon: string }
 ): Promise<string> {
   const name = label.trim()
   if (!name) throw new UserFacingError('Give it a name')
@@ -211,9 +204,9 @@ export async function addBudgetNode(
           where: { id: parentId, householdId, ownerId },
           select: { parent: { select: { parentId: true } } },
         })
-  if (parentId != null && !parent) throw new UserFacingError('Budget not found')
+  if (parentId != null && !parent) throw new UserFacingError('Budget line not found')
   if (parent?.parent?.parentId != null) {
-    throw new UserFacingError("Line items can't have their own line items")
+    throw new UserFacingError('Lines can’t have their own lines')
   }
 
   const { nodes, taken } = await budgetLines(householdId)
@@ -258,7 +251,7 @@ export async function deleteBudgetNode(householdId: string, { id }: { id: string
   })
   if (filed > 0) {
     throw new UserFacingError(
-      `${plural(filed, 'transaction')} across the household still filed under this — refile them first`
+      `${plural(filed, 'charge')} in your household still ${filed === 1 ? 'uses' : 'use'} this. Move ${filed === 1 ? 'it' : 'them'} to another category first.`
     )
   }
 
@@ -279,15 +272,14 @@ export async function setNodeBudget(
   { id, year, month, budget }: { id: string; year: number; month: number; budget: number }
 ): Promise<void> {
   if (budget < 0) throw new UserFacingError('A budget cannot be negative')
-  if (month < 1 || month > 12) throw new UserFacingError('That month does not exist')
 
   const node = await prisma.budgetNode.findFirst({
     where: { id, householdId },
     select: { _count: { select: { children: true } } },
   })
-  if (!node) throw new UserFacingError('Budget not found')
+  if (!node) throw new UserFacingError('Budget line not found')
   if (node._count.children > 0) {
-    throw new UserFacingError('This is calculated from its line items')
+    throw new UserFacingError('This is the sum of its lines')
   }
 
   await prisma.budgetNodeMonth.upsert({
@@ -299,15 +291,15 @@ export async function setNodeBudget(
 
 export async function setNodeAnnualLimit(
   householdId: string,
-  { id, annualLimit }: { id: string; annualLimit?: number | null }
+  { id, annualLimit }: { id: string; annualLimit: number }
 ): Promise<void> {
-  if (annualLimit != null && annualLimit < 0) throw new UserFacingError('A limit cannot be negative')
+  if (annualLimit < 0) throw new UserFacingError('A limit cannot be negative')
 
   const { count } = await prisma.budgetNode.updateMany({
     where: { id, householdId },
-    data: { annualLimit: annualLimit ? annualLimit : null },
+    data: { annualLimit: annualLimit || null },
   })
-  if (count === 0) throw new UserFacingError('Budget not found')
+  if (count === 0) throw new UserFacingError('Budget line not found')
 }
 
 export async function setNodeContributed(
@@ -315,7 +307,6 @@ export async function setNodeContributed(
   { year, month, items }: MonthSel & { items: readonly { id: string; amount: number }[] }
 ): Promise<void> {
   if (items.some((i) => i.amount < 0)) throw new UserFacingError('A contribution cannot be negative')
-  if (month < 1 || month > 12) throw new UserFacingError('That month does not exist')
 
   const nodes = await prisma.budgetNode.findMany({
     where: { householdId },
@@ -323,10 +314,10 @@ export async function setNodeContributed(
   })
   const savings = savingsNodeIds(nodes)
   for (const { id } of items) {
-    if (!nodes.some((n) => n.id === id)) throw new UserFacingError('Budget not found')
-    if (!savings.has(id)) throw new UserFacingError('This is not a savings category')
+    if (!nodes.some((n) => n.id === id)) throw new UserFacingError('Budget line not found')
+    if (!savings.has(id)) throw new UserFacingError('This is not a savings line')
     if (nodes.some((n) => n.parentId === id)) {
-      throw new UserFacingError('This is calculated from its line items')
+      throw new UserFacingError('This is the sum of its lines')
     }
   }
 
@@ -422,13 +413,12 @@ export async function copyBudgetFrom(
   householdId: string,
   { fromOwnerId, toOwnerId, year, month }: { fromOwnerId: string; toOwnerId: string; year: number; month: number }
 ): Promise<void> {
-  if (month < 1 || month > 12) throw new UserFacingError('That month does not exist')
   if (fromOwnerId === toOwnerId) throw new UserFacingError('That is the same person')
   await assertMember(householdId, fromOwnerId)
   await assertMember(householdId, toOwnerId)
 
   const source = await prisma.budgetNode.count({ where: { householdId, ownerId: fromOwnerId } })
-  if (source === 0) throw new UserFacingError('They have not set up a budget yet')
+  if (source === 0) throw new UserFacingError('There is no budget to copy yet')
 
   await prisma.$transaction((tx) => matchBudgetLines(tx, householdId, toOwnerId))
   await copyAmounts(householdId, { ownerId: fromOwnerId, year, month }, { ownerId: toOwnerId, year, month })
@@ -438,19 +428,15 @@ export async function copyBudgetFromLastMonth(
   householdId: string,
   { ownerId, year, month }: { ownerId: string; year: number; month: number }
 ): Promise<void> {
-  if (month < 1 || month > 12) throw new UserFacingError('That month does not exist')
   await assertMember(householdId, ownerId)
 
   const prev = addMonths({ year, month }, -1)
-  const household = await prisma.household.findUnique({
+  const household = await prisma.household.findUniqueOrThrow({
     where: { id: householdId },
     select: { budgetStartYear: true, budgetStartMonth: true },
   })
-  if (
-    household?.budgetStartYear != null &&
-    household.budgetStartMonth != null &&
-    monthOrdinal(prev) < monthOrdinal({ year: household.budgetStartYear, month: household.budgetStartMonth })
-  ) {
+  const start = budgetStartOf(household)
+  if (start && monthOrdinal(prev) < monthOrdinal(start)) {
     throw new UserFacingError('This is the first month of the budget')
   }
 

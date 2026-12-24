@@ -4,7 +4,7 @@ import { useState } from 'react'
 import Button from '@mui/material/Button'
 import Typography from '@mui/material/Typography'
 import { Row, Stack } from '@/components/ui'
-import { fmtMoney } from '@/lib/format'
+import { capitalize, fmtMoney } from '@/lib/format'
 import { focusOutline, tabularNums } from '@/lib/sx'
 import type { Desk } from './BriefingView'
 import { ChargeRow } from './ChargeRow'
@@ -12,10 +12,8 @@ import { historyWords, leafName, splitWords, total, type Charge, type ChargeGrou
 import { Expander } from './Expander'
 import { CategoryWord } from './Word'
 
-const capital = (text: string) => text[0]!.toUpperCase() + text.slice(1)
-
 function Answers({ charges, desk }: { charges: Charge[]; desk: Desk }) {
-  const first = charges[0]!
+  const first = charges[0]
   const [picked, setPicked] = useState<string | null>(null)
   const category = picked ?? first.category
   const other = desk.other(first)
@@ -45,12 +43,12 @@ function Answers({ charges, desk }: { charges: Charge[]; desk: Desk }) {
       <Row gap={1} wrap sx={{ typography: 'body' }}>
         <CategoryWord value={category} paths={desk.paths(first)} onChange={setPicked} />
         <Button variant="outlined" size="small" disabled={!category} onClick={(e) => e.detail < 2 && file(category!, 0)}>
-          {desk.solo ? 'File' : capital(splitWords(0, other))}
+          {desk.solo ? 'Approve' : capitalize(splitWords(0, other))}
         </Button>
         {!desk.solo && (
           <>
             <Button variant="outlined" size="small" disabled={!canSplit} onClick={(e) => e.detail < 2 && file(category!, 50)}>
-              {capital(splitWords(50, other))}
+              {capitalize(splitWords(50, other))}
             </Button>
             <Button
               variant="subtle"
@@ -58,7 +56,7 @@ function Answers({ charges, desk }: { charges: Charge[]; desk: Desk }) {
               disabled={!canSplit}
               onClick={() => desk.customSplit({ charges, files: true, onPick: (percent) => file(category!, percent) })}
             >
-              Another share…
+              Custom split…
             </Button>
           </>
         )}
@@ -72,15 +70,15 @@ function Answers({ charges, desk }: { charges: Charge[]; desk: Desk }) {
   )
 }
 
-function ask({ merchant, category }: Charge, n: number): string {
+function ask({ merchant, category }: Charge, n: number, solo: boolean): string {
   const these = n === 1 ? `this ${merchant} charge` : `these ${n} ${merchant} charges`
-  if (category) return `Split ${these}?`
+  if (category) return `${solo ? 'Approve' : 'Split'} ${these}?`
   return n === 1 ? `What was ${merchant}?` : `What were ${these}?`
 }
 
 export function BriefingQuestion({ group, desk }: { group: ChargeGroup; desk: Desk }) {
   const { charges } = group
-  const first = charges[0]!
+  const first = charges[0]
   const n = charges.length
   const why = [first.reason, historyWords(charges, desk.other(first))].filter(Boolean)
 
@@ -93,7 +91,7 @@ export function BriefingQuestion({ group, desk }: { group: ChargeGroup; desk: De
     >
       <Row justify="between" align="baseline" gap={2}>
         <Typography variant="panelTitle" component="h3">
-          {ask(first, n)}
+          {ask(first, n, desk.solo)}
         </Typography>
         <Typography variant="bodyStrong" sx={tabularNums}>
           {fmtMoney(total(charges))}

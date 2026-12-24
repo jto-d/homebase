@@ -30,7 +30,7 @@ const toasterStyle = {
 
 export const metadata: Metadata = {
   title: 'Homebase',
-  description: 'Shared personal finance for two',
+  description: 'A shared budget for two',
 }
 
 export default function RootLayout({

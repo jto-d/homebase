@@ -14,7 +14,7 @@ import { ACCOUNT_TYPES, accountKind, MAX_BALANCE, signedBalance, type AccountTyp
 import { parseMoney } from '@/lib/budget'
 import { fmtNet } from '@/lib/format'
 import { memberLabel } from '@/lib/members'
-import { HOVER, tabularNums } from '@/lib/sx'
+import { HOVER, inputText, tabularNums } from '@/lib/sx'
 import { icon, motion, radius, space } from '@/lib/tokens'
 import { focusRing } from '../navItems'
 
@@ -206,8 +206,9 @@ function BalanceForm({
           onChange={(e) => setName(e.target.value)}
           error={nameMissing}
           helperText={nameMissing && 'Give it a name'}
+          sx={inputText}
         />
-        <TextField id="account-owner" label="Belongs to" size="small" select value={owner} onChange={(e) => setOwner(e.target.value)}>
+        <TextField id="account-owner" label="Belongs to" size="small" select value={owner} onChange={(e) => setOwner(e.target.value)} sx={inputText}>
           {members.map((m) => (
             <MenuItem key={m.id} value={m.id}>
               {memberLabel(m)}
