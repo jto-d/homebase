@@ -1,7 +1,6 @@
 'use client'
 
 import { useState, useTransition } from 'react'
-import { signOut } from 'next-auth/react'
 import Button from '@mui/material/Button'
 import Stack from '@mui/material/Stack'
 import TextField from '@mui/material/TextField'
@@ -140,14 +139,6 @@ export function SettingsView() {
               Save
             </Button>
           </Stack>
-        </Stack>
-      </SurfaceCard>
-
-      <SurfaceCard>
-        <Stack sx={{ p: 2.5, alignItems: 'flex-start' }}>
-          <Button color="inherit" onClick={() => signOut({ callbackUrl: '/login' })}>
-            Sign out
-          </Button>
         </Stack>
       </SurfaceCard>
     </Stack>

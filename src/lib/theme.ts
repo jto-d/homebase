@@ -111,6 +111,7 @@ export const theme = createTheme({
     },
     MuiMenu: {
       defaultProps: { slots: { transition: PopTransition }, transitionDuration: menu.duration },
+      styleOverrides: { paper: { border: `1px solid ${palette.divider}`, boxShadow: shadow.overlay } },
     },
     MuiDrawer: {
       defaultProps: { transitionDuration: sheet.duration, slotProps: { transition: { easing: sheet.easing } } },

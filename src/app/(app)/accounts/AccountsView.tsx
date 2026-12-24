@@ -115,12 +115,12 @@ export function AccountsView({ accounts: saved }: { accounts: Account[] }) {
   }
 
   const groups = [
-    { label: 'Cash', icon: 'wallet', tone: 'neutral', items: cash },
-    { label: 'Investments', icon: 'trendingUp', tone: 'accent', items: investments },
-    { label: 'Credit cards', icon: 'creditCard', tone: 'neutral', items: credit },
-  ] as const
+    { label: 'Cash', items: cash },
+    { label: 'Investments', items: investments },
+    { label: 'Credit cards', items: credit },
+  ]
 
-  function renderGroup({ label, icon, tone, items }: (typeof groups)[number], first: boolean) {
+  function renderGroup({ label, items }: (typeof groups)[number], first: boolean) {
     const groupTotal = sumMoney(items, (a) => a.balance)
     const collapsed = !!closed[label]
     return (
@@ -148,10 +148,7 @@ export function AccountsView({ accounts: saved }: { accounts: Account[] }) {
           }}
         >
           <Chevron open={!collapsed} />
-          <CatGlyph icon={icon} tone={tone} size={26} />
-          <Eyebrow sx={{ flex: 1 }}>
-            {label} {items.length}
-          </Eyebrow>
+          <Eyebrow sx={{ flex: 1 }}>{label}</Eyebrow>
           <Typography variant="bodyStrong" sx={{ color: 'text.primary', ...tabularNums }}>
             {fmtNet(groupTotal)}
           </Typography>
