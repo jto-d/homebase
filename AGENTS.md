@@ -332,12 +332,16 @@ split rows instead of building another badge.
 - A joint charge files to whoever clicked.
 - A synced charge that later goes pending or drops to zero is left as it was, not removed.
 
-## Cards and Points (removed, data kept)
+## Cards and Points (being rebuilt)
 
-Both features were deleted; their code is in git history before the commit "Remove Cards and Points".
-The tables (`CreditCard`, `Perk`, `PerkCredit`, `PointsProgram`, `PointsRedemption`) still hold real
-data, so their Prisma models stay, and so do their two lines in `migrateHouseholdRecords()`. Deleting
-a model makes the next `prisma migrate dev` drop its table: only do that when asked to.
+The first version was deleted; its code is in git history before the commit "Remove Cards and Points".
+Its tables (`CreditCard`, `Perk`, `PerkCredit`, `PointsProgram`, `PointsRedemption`) are coming back into use and
+still hold real old data, so never delete or rewrite old rows. Deleting a model makes the next
+`prisma migrate dev` drop its table: only do that when asked to.
+
+- A perk's terms live in code, in `src/lib/cardCatalog.ts`. When a row has a `catalogKey`, read its terms
+  from the catalog, never from the row. Old rows have no `catalogKey`.
+- `CreditCard.plaidAccountId` is `PlaidAccount.id`, not Plaid's own `account_id` that `PlaidAccount.plaidAccountId` holds.
 
 ## MCP server
 
