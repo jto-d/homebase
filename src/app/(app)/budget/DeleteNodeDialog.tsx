@@ -41,11 +41,11 @@ export function DeleteNodeDialog({
           {node.childCount > 0 && (
             <>
               {' '}and{' '}
-              {bold(node.childCount === 1 ? '1 item inside it' : `${node.childCount} items inside it`)}
+              {bold(node.childCount === 1 ? '1 line inside it' : `${node.childCount} lines inside it`)}
             </>
           )}{' '}
-          will be permanently deleted
-          {shared && ' from both budgets, along with the amounts each of you set'}. This cannot be undone.
+          will be deleted
+          {shared && ' from both budgets, along with the amounts each of you set'}. This can’t be undone.
         </Typography>
       </Box>
       <Row justify="end" gap={1.25} sx={{ px: space.dialogInset, pt: 2, pb: 2.5 }}>

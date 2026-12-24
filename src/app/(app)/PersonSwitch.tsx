@@ -2,7 +2,7 @@
 
 import Box from '@mui/material/Box'
 import { MemberAvatar } from '@/components/MemberAvatar'
-import { memberLabel } from '@/lib/members'
+import { firstName } from '@/lib/members'
 import { COARSE, HOVER, tabularNums, TOUCH_SIZE, type LayoutSx } from '@/lib/sx'
 import { motion, radius } from '@/lib/tokens'
 import { useHousehold } from './HouseholdContext'
@@ -24,11 +24,11 @@ export function PersonSwitch({
   const { me, members } = useHousehold()
   const options = [
     ...(everyone ? [{ id: everyone, label: 'Everyone', member: null }] : []),
-    ...members.map((m) => ({ id: m.id, label: m.id === me.id ? 'You' : memberLabel(m).split(' ')[0], member: m })),
+    ...members.map((m) => ({ id: m.id, label: m.id === me.id ? 'You' : firstName(m), member: m })),
   ]
 
   return (
-    <Box component="fieldset" aria-label="Whose" sx={{ display: 'flex', border: 0, p: 0, m: 0, minWidth: 0, ...sx }}>
+    <Box component="fieldset" aria-label="Person" sx={{ display: 'flex', border: 0, p: 0, m: 0, minWidth: 0, ...sx }}>
       {options.map(({ id, label, member }) => {
         const active = id === value
         return (

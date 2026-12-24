@@ -7,38 +7,6 @@ import { nextMemberColor, MEMBER_COLORS } from './members'
 
 export const HOUSEHOLD_MAX_MEMBERS = 2
 
-export function generateInviteCode(): string {
-  return randomBytes(9).toString('base64url')
-}
-
-export interface AcceptInviteFacts {
-  invite: { status: 'PENDING' | 'ACCEPTED'; householdId: string } | null
-  targetMemberCount: number
-  userHouseholdId: string
-  userHouseholdMemberCount: number
-}
-
-export type AcceptInviteDecision = { ok: true } | { ok: false; error: string }
-
-export function decideAcceptInvite(facts: AcceptInviteFacts): AcceptInviteDecision {
-  const { invite, targetMemberCount, userHouseholdId, userHouseholdMemberCount } = facts
-
-  if (!invite) return { ok: false, error: 'Invite not found' }
-  if (invite.householdId === userHouseholdId) {
-    return { ok: false, error: "You're already a member of this household" }
-  }
-  if (invite.status !== 'PENDING') {
-    return { ok: false, error: 'This invite has already been used' }
-  }
-  if (userHouseholdMemberCount >= HOUSEHOLD_MAX_MEMBERS) {
-    return { ok: false, error: "You're already paired with someone" }
-  }
-  if (targetMemberCount >= HOUSEHOLD_MAX_MEMBERS) {
-    return { ok: false, error: 'That household is already full' }
-  }
-  return { ok: true }
-}
-
 export async function migrateHouseholdRecords(
   tx: Prisma.TransactionClient,
   fromHouseholdId: string,
@@ -127,22 +95,17 @@ class InviteRaceLost extends Error {}
 export async function createInvite(input: {
   householdId: string
   createdByUserId: string
-}): Promise<{ code: string }> {
+}): Promise<string> {
   const memberCount = await prisma.user.count({ where: { householdId: input.householdId } })
   if (memberCount >= HOUSEHOLD_MAX_MEMBERS) {
     throw new UserFacingError('Your household is already full')
   }
 
-  for (let attempt = 0; attempt < 3; attempt++) {
-    const code = generateInviteCode()
-    const taken = await prisma.householdInvite.findUnique({ where: { code }, select: { id: true } })
-    if (taken) continue
-    await prisma.householdInvite.create({
-      data: { code, householdId: input.householdId, createdByUserId: input.createdByUserId },
-    })
-    return { code }
-  }
-  throw new UserFacingError('Could not generate an invite code, please try again')
+  const code = randomBytes(9).toString('base64url')
+  await prisma.householdInvite.create({
+    data: { code, householdId: input.householdId, createdByUserId: input.createdByUserId },
+  })
+  return code
 }
 
 export async function upsertUserForSignIn(input: {
@@ -161,8 +124,8 @@ export async function upsertUserForSignIn(input: {
   return createSoloUser(input.email, name)
 }
 
-export async function acceptInvite(input: { code: string; userId: string }): Promise<string> {
-  return prisma.$transaction(async (tx) => {
+export async function acceptInvite(input: { code: string; userId: string }): Promise<void> {
+  await prisma.$transaction(async (tx) => {
     const user = await tx.user.findUniqueOrThrow({
       where: { id: input.userId },
       select: {
@@ -172,7 +135,7 @@ export async function acceptInvite(input: { code: string; userId: string }): Pro
       },
     })
 
-    const invite = await tx.householdInvite.findUnique({
+    const target = await tx.householdInvite.findUnique({
       where: { code: input.code },
       select: {
         status: true,
@@ -181,15 +144,18 @@ export async function acceptInvite(input: { code: string; userId: string }): Pro
       },
     })
 
-    const decision = decideAcceptInvite({
-      invite: invite && { status: invite.status, householdId: invite.householdId },
-      targetMemberCount: invite?.household.members.length ?? 0,
-      userHouseholdId: user.householdId,
-      userHouseholdMemberCount: user.household._count.members,
-    })
-    if (!decision.ok) throw new UserFacingError(decision.error)
+    if (!target) throw new UserFacingError('Invite not found')
+    if (target.householdId === user.householdId) {
+      throw new UserFacingError('You’re already a member of this household')
+    }
+    if (target.status !== 'PENDING') throw new UserFacingError('This invite has already been used')
+    if (user.household._count.members >= HOUSEHOLD_MAX_MEMBERS) {
+      throw new UserFacingError('You’re already paired with someone')
+    }
+    if (target.household.members.length >= HOUSEHOLD_MAX_MEMBERS) {
+      throw new UserFacingError('That household is already full')
+    }
 
-    const target = invite!
     if (!(await claimInvite(tx, input.code, user.id, target.householdId))) {
       throw new UserFacingError('This invite has already been used')
     }
@@ -210,7 +176,5 @@ export async function acceptInvite(input: { code: string; userId: string }): Pro
     if (remaining === 0) {
       await tx.household.delete({ where: { id: previousHouseholdId } })
     }
-
-    return target.householdId
   })
 }

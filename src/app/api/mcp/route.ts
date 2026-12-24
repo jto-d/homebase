@@ -250,7 +250,7 @@ const handler = createMcpHandler(
       'get_split',
       {
         description:
-          "Who owes whom. `outstanding` is the running balance over all time: `from` owes `to`; both null means settled up. `monthNet` nets only that month's shared charges, before paybacks. `undecided` is unfiled charges from all months, which the balance leaves out: if it is not zero, say the balance is incomplete. Read-only: paybacks are recorded in the app.",
+          "Who owes whom. `outstanding` is the running balance over all time: `from` owes `to`; both null means settled up. `monthNet` nets only that month's shared charges, before settle-up payments. `undecided` is unfiled charges from all months, which the balance leaves out: if it is not zero, say the balance is incomplete. Read-only: settle-up payments are recorded in the app.",
         inputSchema: z.strictObject({ month }),
         annotations: { readOnlyHint: true },
       },

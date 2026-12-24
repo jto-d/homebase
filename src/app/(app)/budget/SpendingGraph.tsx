@@ -28,7 +28,7 @@ export function SpendingGraph({ month, dailySpend, planned }: { month: MonthSel;
       <Box
         component="svg"
         viewBox={`0 0 ${W} ${H}`}
-        aria-label={`${fmtDollars(upTo(today))} spent by day ${today}, of ${fmtDollars(planned)} planned`}
+        aria-label={`${fmtDollars(upTo(today))} spent by ${name} ${Math.max(1, today)}, of ${fmtDollars(planned)} planned`}
         onPointerMove={(e: React.PointerEvent<SVGSVGElement>) => {
           const box = e.currentTarget.getBoundingClientRect()
           setHover(Math.max(0, Math.round(((e.clientX - box.left) / box.width) * days)))

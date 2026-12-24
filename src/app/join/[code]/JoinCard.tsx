@@ -2,7 +2,6 @@
 
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { useSession } from 'next-auth/react'
 import Alert from '@mui/material/Alert'
 import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
@@ -40,7 +39,6 @@ export function JoinCard({
   signedIn: boolean
 }) {
   const router = useRouter()
-  const { update } = useSession()
   const [joining, setJoining] = useState(false)
   const [joinError, setJoinError] = useState<string | null>(null)
 
@@ -48,7 +46,7 @@ export function JoinCard({
     return (
       <Frame>
         <Typography variant="paragraph" sx={{ color: 'text.secondary' }}>
-          This invite link isn&apos;t valid. Ask your partner to send a new one.
+          This invite link isn’t valid. Ask your partner to send a new one.
         </Typography>
       </Frame>
     )
@@ -60,7 +58,7 @@ export function JoinCard({
     return (
       <Frame>
         <Typography variant="paragraph" sx={{ color: 'text.secondary' }}>
-          {inviterName}&apos;s household is already full. Homebase is built for two people.
+          {inviterName}’s household is already full. Homebase is built for two people.
         </Typography>
       </Frame>
     )
@@ -75,7 +73,6 @@ export function JoinCard({
       setJoining(false)
       return
     }
-    await update()
     router.push('/briefing')
   }
 
@@ -85,7 +82,7 @@ export function JoinCard({
         <strong>{inviterName}</strong> invited you to share their Homebase.
       </Typography>
       <Typography variant="paragraph" sx={{ color: 'text.secondary' }}>
-        You&apos;ll both see the same budgets, transactions, and accounts. This can&apos;t be undone.
+        You’ll both see the same budgets, transactions and accounts. This can’t be undone.
       </Typography>
 
       {joinError && (

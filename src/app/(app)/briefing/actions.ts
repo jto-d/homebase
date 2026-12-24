@@ -21,13 +21,13 @@ export const undo = action(
 )
 
 export const setAmount = action(z.object({ id, amount: z.number() }), ({ householdId }, input) =>
-  transactions.updateTransaction(householdId, input)
+  transactions.setTransactionAmount(householdId, input)
 )
 
 export const setNote = action(
   z.object({ ids: z.array(id).min(1), note: z.string().max(500) }),
   async ({ householdId }, { ids, note }) => {
-    await Promise.all(ids.map((id) => transactions.updateTransaction(householdId, { id, note })))
+    await Promise.all(ids.map((id) => transactions.setTransactionNote(householdId, { id, note })))
   }
 )
 

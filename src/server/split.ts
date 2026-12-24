@@ -1,4 +1,3 @@
-import type { Settlement } from '@prisma/client'
 import { prisma } from '@/lib/prisma'
 import { toCents } from '@/lib/budget'
 import { isoDay, monthRange, parseDateOnly, type MonthSel } from '@/lib/date'
@@ -13,10 +12,6 @@ function balance(netCents: number, aId: string, bId: string) {
     : { debtorUserId: aId, creditorUserId: bId, amount: -netCents / 100 }
 }
 
-function settlementData({ id, fromUserId, toUserId, amount, date, note }: Settlement) {
-  return { id, fromUserId, toUserId, amount: amount.toNumber(), date: isoDay(date), note }
-}
-
 export async function splitMonth(householdId: string, { year, month }: MonthSel) {
   const empty = { outstanding: balance(0, '', ''), monthNet: balance(0, '', ''), items: [], settlements: [] }
 
@@ -26,7 +21,7 @@ export async function splitMonth(householdId: string, { year, month }: MonthSel)
     select: { id: true },
   })
   if (members.length < 2) return empty
-  const [a, b] = members as [{ id: string }, { id: string }]
+  const [a, b] = members
 
   const crossOwed = (payerId: string, debtorId: string) =>
     prisma.transactionSplit.aggregate({
@@ -51,7 +46,6 @@ export async function splitMonth(householdId: string, { year, month }: MonthSel)
       },
       select: {
         amount: true,
-        budget: { select: { ownerId: true } },
         transaction: { select: { id: true, merchant: true, date: true, ownerId: true, amount: true } },
       },
       orderBy: [
@@ -86,11 +80,17 @@ export async function splitMonth(householdId: string, { year, month }: MonthSel)
       merchant: s.transaction.merchant,
       date: s.transaction.date.toISOString(),
       payerUserId: s.transaction.ownerId!,
-      debtorUserId: s.budget.ownerId,
       amount: s.transaction.amount.toNumber(),
       owed: s.amount.toNumber(),
     })),
-    settlements: monthSettlements.map(settlementData),
+    settlements: monthSettlements.map(({ id, fromUserId, toUserId, amount, date, note }) => ({
+      id,
+      fromUserId,
+      toUserId,
+      amount: amount.toNumber(),
+      date: isoDay(date),
+      note,
+    })),
   }
 }
 
@@ -109,20 +109,18 @@ export async function createSettlement(
     date: string
     note?: string | null
   }
-) {
+): Promise<void> {
   if (amount <= 0) throw new UserFacingError('Amount must be more than $0')
   if (fromUserId === toUserId) throw new UserFacingError('That is the same person')
   await assertMember(householdId, fromUserId)
   await assertMember(householdId, toUserId)
 
-  return settlementData(
-    await prisma.settlement.create({
-      data: { householdId, fromUserId, toUserId, amount, date: parseDateOnly(date), note: note?.trim() || null },
-    })
-  )
+  await prisma.settlement.create({
+    data: { householdId, fromUserId, toUserId, amount, date: parseDateOnly(date), note: note?.trim() || null },
+  })
 }
 
 export async function deleteSettlement(householdId: string, { id }: { id: string }): Promise<void> {
   const { count } = await prisma.settlement.deleteMany({ where: { id, householdId } })
-  if (count === 0) throw new UserFacingError('Settlement not found')
+  if (count === 0) throw new UserFacingError('Payment not found')
 }

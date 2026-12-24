@@ -3,7 +3,7 @@
 import Box from '@mui/material/Box'
 import { Dot, Row } from '@/components/ui'
 import { fmtMoney } from '@/lib/format'
-import { memberLabel } from '@/lib/members'
+import { firstName } from '@/lib/members'
 import { roundCents } from '@/lib/budget'
 import { COARSE, HOVER, tabularNums, TOUCH_SIZE, truncate } from '@/lib/sx'
 import type { Charge } from '@/server/transactions'
@@ -34,7 +34,7 @@ export function ChargeRow({
   function myShare(): string | null {
     if (!partner || !partnerAmount) return null
     const mine = ownerId === partner.id ? partnerAmount : roundCents(amount - partnerAmount)
-    if (mine === 0) return `All ${memberLabel(partner).split(' ')[0]}’s`
+    if (mine === 0) return `All ${firstName(partner)}’s`
     return mine === amount ? 'All yours' : `${fmtMoney(mine)} yours`
   }
 

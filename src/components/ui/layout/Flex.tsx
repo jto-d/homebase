@@ -31,7 +31,6 @@ export interface FlexProps extends BoxProps {
   gap?: number | string
   wrap?: boolean
   inline?: boolean
-  min0?: boolean
 }
 
 export function Flex({
@@ -41,7 +40,6 @@ export function Flex({
   gap,
   wrap,
   inline,
-  min0,
   sx,
   ...rest
 }: FlexProps) {
@@ -55,7 +53,6 @@ export function Flex({
           ...(justify ? { justifyContent: JUSTIFY[justify] } : null),
           ...(gap != null ? { gap } : null),
           ...(wrap ? { flexWrap: 'wrap' } : null),
-          ...(min0 ? { minWidth: 0 } : null),
         },
         ...(Array.isArray(sx) ? sx : sx ? [sx] : []),
       ]}
