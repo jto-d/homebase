@@ -64,9 +64,22 @@ export function dayHeading(iso: string, withYear: boolean): string {
   return ago === 0 ? `Today, ${day}` : ago === 1 ? `Yesterday, ${day}` : day
 }
 
+function localDay(date: Date): string {
+  const now = new Date()
+  if (date.toDateString() === now.toDateString()) return 'today'
+  return date.toLocaleDateString('en-US', {
+    month: 'short',
+    day: 'numeric',
+    year: date.getFullYear() === now.getFullYear() ? undefined : 'numeric',
+  })
+}
+
+export function whenUpdated(iso: string): string {
+  return `Updated ${localDay(new Date(iso))}`
+}
+
 export function whenRan(iso: string): string {
   const ran = new Date(iso)
   const time = ran.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })
-  const isToday = ran.toDateString() === new Date().toDateString()
-  return `${isToday ? 'today' : ran.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })} at ${time}`
+  return `${localDay(ran)} at ${time}`
 }
