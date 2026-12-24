@@ -34,6 +34,7 @@ model Household {
   transactions  Transaction[]
   plaidItems    PlaidItem[]
   manualAccounts ManualAccount[]
+  accountBalances AccountBalance[]
   settlements   Settlement[]
   purchaseNotes PurchaseNote[]
   creditCards   CreditCard[]
@@ -64,6 +65,7 @@ model User {
   purchaseNotes    PurchaseNote[]
   plaidItems       PlaidItem[]
   manualAccounts   ManualAccount[]
+  accountBalances  AccountBalance[]
   settlementsPaid     Settlement[] @relation("SettlementsPaid")
   settlementsReceived Settlement[] @relation("SettlementsReceived")
   creditCards         CreditCard[]
@@ -164,6 +166,30 @@ model ManualAccount {
   owner       User?     @relation(fields: [ownerId], references: [id], onDelete: SetNull)
 
   @@index([householdId])
+}
+
+/// What one account held on one day, so net worth has a history. A day's rows are
+/// every account the household had that day; a day nothing ran has no rows.
+model AccountBalance {
+  /// A PlaidAccount or ManualAccount id. No foreign key: a deleted account keeps
+  /// its past days.
+  accountId String
+  /// The UTC day. Saving again on the same day replaces it.
+  date      DateTime @db.Date
+  /// Negative = owed, like PlaidAccount.balance.
+  balance   Decimal  @db.Decimal(14, 2)
+  /// PlaidAccount.type or ManualAccount.type. Loans are saved too, although net
+  /// worth leaves them out.
+  type      String
+
+  householdId String
+  household   Household @relation(fields: [householdId], references: [id], onDelete: Cascade)
+  /// Whose it was that day. null = joint account.
+  ownerId     String?
+  owner       User?     @relation(fields: [ownerId], references: [id], onDelete: SetNull)
+
+  @@id([accountId, date])
+  @@index([householdId, date])
 }
 
 enum InviteStatus {
