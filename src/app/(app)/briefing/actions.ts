@@ -1,8 +1,11 @@
 'use server'
 
 import { z } from 'zod'
-import { action } from '@/server/action'
+import { MAX_BALANCE } from '@/lib/accountTypes'
+import { setManualBalance } from '@/server/accounts'
+import { action, monthFields } from '@/server/action'
 import * as briefing from '@/server/briefing'
+import { setNodeContributed } from '@/server/budget'
 import * as notes from '@/server/notes'
 import * as transactions from '@/server/transactions'
 
@@ -48,4 +51,13 @@ export const restoreNote = action(
 
 export const remove = action(z.object({ id }), ({ householdId }, input) =>
   transactions.deleteTransaction(householdId, input)
+)
+
+export const setContributed = action(
+  z.object({ ...monthFields, items: z.array(z.object({ id, amount: z.number() })).min(1) }),
+  ({ householdId }, input) => setNodeContributed(householdId, input)
+)
+
+export const setBalance = action(z.object({ id, amount: z.number().min(0).max(MAX_BALANCE) }), ({ householdId }, input) =>
+  setManualBalance(householdId, input)
 )

@@ -102,3 +102,26 @@ export function daysElapsed(sel: MonthSel): number {
   if (ahead === 0) return now.getDate()
   return ahead < 0 ? daysInMonth(sel) : 0
 }
+
+export function monthOf(day: string): MonthSel {
+  const [year, month] = day.split('-').map(Number)
+  return { year: year!, month: month! }
+}
+
+export function addDays(day: string, delta: number): string {
+  return isoDay(new Date(parseDateOnly(day).getTime() + delta * 86_400_000))
+}
+
+export function daysBetween(from: string, to: string): number {
+  return Math.round((parseDateOnly(to).getTime() - parseDateOnly(from).getTime()) / 86_400_000)
+}
+
+export function daysSinceMonday(day: string): number {
+  return (parseDateOnly(day).getUTCDay() + 6) % 7
+}
+
+export function possibleToday(): string[] {
+  const now = Date.now()
+  const hour = 3_600_000
+  return [...new Set([now - 12 * hour, now, now + 14 * hour].map((time) => isoDay(new Date(time))))]
+}

@@ -1,0 +1,70 @@
+'use client'
+
+import { useState } from 'react'
+import Box from '@mui/material/Box'
+import Button from '@mui/material/Button'
+import { Chevron, ExitList, Row } from '@/components/ui'
+import { daysInMonth, monthRange, isoDay } from '@/lib/date'
+import type { Update, UpdateOf } from '@/lib/updates'
+import { LastMonth } from './LastMonth'
+import { LastWeek } from './LastWeek'
+import { MonthPace } from './MonthPace'
+import { OldBalance } from './OldBalance'
+import { PriceRise } from './PriceRise'
+import { RunningHigh } from './RunningHigh'
+import { waitingBetween } from './waiting'
+
+const SHOWN_FIRST = 3
+
+interface UpdateActions {
+  onMoved: (update: UpdateOf<'close'>) => void
+  onBalance: (update: UpdateOf<'balance'>, amount: number) => void
+}
+
+export function UpdateList({
+  updates,
+  ownerId,
+  waiting,
+  onMoved,
+  onBalance,
+}: UpdateActions & {
+  updates: Update[]
+  ownerId: string
+  waiting: readonly { date: string; amount: number }[]
+}) {
+  const [open, setOpen] = useState(false)
+  const more = updates.length - SHOWN_FIRST
+
+  function show(update: Update) {
+    switch (update.kind) {
+      case 'pace': {
+        const first = isoDay(monthRange(update.month).gte)
+        const last = `${first.slice(0, 8)}${daysInMonth(update.month)}`
+        return <MonthPace key={update.id} update={update} waiting={waitingBetween(waiting, first, last)} />
+      }
+      case 'close':
+        return <LastMonth key={update.id} update={update} onMoved={() => onMoved(update)} />
+      case 'week':
+        return <LastWeek key={update.id} update={update} waiting={waitingBetween(waiting, update.from, update.to)} />
+      case 'high':
+        return <RunningHigh key={update.id} update={update} ownerId={ownerId} />
+      case 'price':
+        return <PriceRise key={update.id} update={update} ownerId={ownerId} />
+      case 'balance':
+        return <OldBalance key={update.id} update={update} onBalance={(amount) => onBalance(update, amount)} />
+    }
+  }
+
+  return (
+    <Box component="section" aria-label="Updates">
+      <ExitList grow>{(open ? updates : updates.slice(0, SHOWN_FIRST)).map(show)}</ExitList>
+      {more > 0 && (
+        <Row sx={{ ml: -1.25 }}>
+          <Button variant="subtle" size="small" aria-expanded={open} onClick={() => setOpen(!open)} endIcon={<Chevron open={open} />}>
+            {open ? 'Show fewer updates' : `Show ${more} more ${more === 1 ? 'update' : 'updates'}`}
+          </Button>
+        </Row>
+      )}
+    </Box>
+  )
+}
