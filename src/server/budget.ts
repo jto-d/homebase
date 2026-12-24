@@ -17,7 +17,7 @@ import { plural } from '@/lib/format'
 import { assertMember } from './household'
 import { requireHousehold } from './session'
 
-async function seedIfEmpty(householdId: string, ownerId: string): Promise<void> {
+export async function seedIfEmpty(householdId: string, ownerId: string): Promise<void> {
   const existing = await prisma.budgetNode.count({ where: { householdId, ownerId } })
   if (existing > 0) return
 

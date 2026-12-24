@@ -2,7 +2,7 @@ import { z } from 'zod'
 import { prisma } from '@/lib/prisma'
 import { replaceSplits, shareCents, toCents, type BudgetLeaf } from '@/lib/budget'
 import { publicMessage, UserFacingError } from '@/lib/errors'
-import { fileableLeaves, filedWhere } from './budget'
+import { fileableLeaves, filedWhere, seedIfEmpty } from './budget'
 import { chargesWithHistory } from './inbox'
 import { waitingNotes } from './notes'
 import { requireHousehold, type Viewer } from './session'
@@ -26,6 +26,7 @@ const answers = z.array(z.object({ category: z.string(), partnerPercent: z.numbe
 export async function getDigest() {
   const viewer = await requireHousehold()
   const { householdId, userId } = viewer
+  await seedIfEmpty(householdId, userId)
   const [found, leaves, lastRun, notes] = await Promise.all([
     filedWhere(householdId).then((filed) => chargesWithHistory(viewer, { NOT: filed })),
     fileableLeaves(householdId),

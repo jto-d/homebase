@@ -217,7 +217,7 @@ badge.
 - `buildBudgetTree` is the only roll-up. A parent's budget is the sum of its children, but its spent is its
   own splits plus theirs, so charges filed before it had children still count.
 - File only into leaves outside a savings subtree. A savings row holds a typed transfer for that month.
-- `budgetMonth` seeds a default tree for someone who has none. A read that must not write checks first.
+- `budgetMonth` and `getDigest` seed a default tree for someone who has none, since a new person lands on Briefing. A read that must not write checks first.
 - When deleting budget nodes, delete splits by transaction, not by node: removing one person's half leaves
   the rest summing to less than the charge.
 - Order transactions with `id` last. A bank sync gives a whole batch the same `createdAt`, and ties reorder
