@@ -17,17 +17,25 @@ This version has breaking changes — APIs, conventions, and file structure may 
 **Do NOT create feature branches or PRs.** Commit directly on `main` and push there — the
 user has confirmed this explicitly. No `git checkout -b`, no `gh pr create`.
 
+**Small changes go straight to `main`. Database changes and visible redesigns wait for the user's yes**,
+with screenshots of anything visible.
+
 **Run `pnpm lint` before every commit**, and don't commit until it passes.
+
+**Pushing to `main` deploys to production automatically. Migrations don't run with it: the user runs them.**
+Never run one against the live database. When a change includes a migration, say so before pushing and say
+which goes first: a new column has to exist before the code that reads it deploys, and a dropped column has
+to stay until the code that reads it is gone.
 
 ## What Homebase is
 
 A **two-person** personal finance app. Homebase is a ground-up rebuild of Anchor (the previous
-single-user app, still at `../anchor` for reference) around a shared `Household` rather than a
+single-user app, still at `../anchor` on the user's Mac for reference) around a shared `Household` rather than a
 flat per-user scope.
 
 The repo contains the **foundation** (auth, households, the invite/pairing flow, the ownership
-convention below) plus the features landed on top of it so far: Budgeting, Transactions,
-Accounts and Split. Subscriptions still gets its own design brief.
+convention below) plus the features landed on top of it so far: Briefing, Budgeting, Transactions,
+Accounts, Split and the MCP server for agents. Subscriptions still gets its own design brief.
 
 ## Ask before acting
 
@@ -162,7 +170,8 @@ exports `{ handlers, auth, signIn, signOut }`.
   renders before the partner has signed in; it exposes just the inviter's display name and whether the
   household is full.
 - **Env vars** — `DATABASE_URL`, `DIRECT_URL`, `AUTH_SECRET`, `AUTH_GOOGLE_ID`,
-  `AUTH_GOOGLE_SECRET`, `NEXT_PUBLIC_APP_URL`. See `.env.example`.
+  `AUTH_GOOGLE_SECRET`, `NEXT_PUBLIC_APP_URL`, `PLAID_CLIENT_ID`, `PLAID_SECRET`, `PLAID_ENV`,
+  `PLAID_REDIRECT_URI`, `MCP_TOKENS`. See `.env.example`.
 
 ## Pairing flow
 
@@ -305,6 +314,9 @@ class mismatches.
 
 ## When something looks off
 
+- **`pnpm install` fails on `DIRECT_URL`, or `pnpm build` reports implicit `any` errors on a fresh clone** →
+  `prisma generate` needs `DIRECT_URL` set, and the build needs `DATABASE_URL`. With no `.env`, set both to
+  the placeholder in `Dockerfile`; nothing connects at build time.
 - **Type errors after editing a Prisma model** → run `pnpm exec prisma generate`.
 - **Prisma CLI error about `url`/`directUrl`** → removed from `datasource` in Prisma 7; they belong
   in `prisma.config.ts`.
