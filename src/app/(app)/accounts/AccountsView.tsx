@@ -1,25 +1,25 @@
 'use client'
 
 import { useState } from 'react'
-import Alert from '@mui/material/Alert'
 import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
 import Collapse from '@mui/material/Collapse'
+import IconButton from '@mui/material/IconButton'
 import Typography from '@mui/material/Typography'
 import AddIcon from '@mui/icons-material/AddOutlined'
-import ExpandMoreIcon from '@mui/icons-material/ExpandMoreOutlined'
 import { MemberAvatar, type Member } from '@/components/MemberAvatar'
 import { LinkBankDialog } from '@/components/LinkBankDialog'
-import { CatGlyph, EditableLabel, Eyebrow, ListRow, Row, Stack, Stat, SurfaceCard } from '@/components/ui'
+import { CatGlyph, Chevron, EditableLabel, Eyebrow, ListRow, Row, Stack, Stat, SurfaceCard } from '@/components/ui'
 import { attempt } from '@/lib/attempt'
 import { fmtDollars, fmtMoney, fmtNet } from '@/lib/format'
 import { memberLabel } from '@/lib/members'
-import { tabularNums, truncate } from '@/lib/sx'
-import { icon as iconSize, motion } from '@/lib/tokens'
+import { clearError, showError } from '@/lib/notify'
+import { HOVER, tabularNums, truncate } from '@/lib/sx'
 import type { Account } from '@/server/accounts'
 import type { ActionResult } from '@/server/action'
 import { BankStatus } from '../BankStatus'
 import { useHousehold } from '../HouseholdContext'
+import { focusRing } from '../navItems'
 import { PageHeader } from '../PageHeader'
 import { PersonSwitch } from '../PersonSwitch'
 import { createInvestmentLinkToken, linkInvestmentAccount, renameAccount } from './actions'
@@ -28,7 +28,6 @@ const HOUSEHOLD = 'household'
 
 export function AccountsView({ accounts: all }: { accounts: Account[] }) {
   const { me, partner, members, banks } = useHousehold()
-  const [error, setError] = useState<string | null>(null)
   const [linkOpen, setLinkOpen] = useState(false)
   const [expanded, setExpanded] = useState<Record<string, boolean>>({})
   const [closed, setClosed] = useState<Record<string, boolean>>({})
@@ -37,7 +36,8 @@ export function AccountsView({ accounts: all }: { accounts: Account[] }) {
 
   async function send<T>(sent: Promise<ActionResult<T>>): Promise<ActionResult<T>> {
     const result = await attempt(sent)
-    setError(result.error ?? null)
+    if (result.error) showError(result.error)
+    else clearError()
     return result
   }
 
@@ -75,24 +75,37 @@ export function AccountsView({ accounts: all }: { accounts: Account[] }) {
     const collapsed = !!closed[label]
     return (
       <Box key={label}>
-        <Stack
-          direction="row"
-          align="center"
+        <Row
+          component="button"
+          aria-expanded={!collapsed}
           gap={1.25}
           onClick={() => setClosed((p) => ({ ...p, [label]: !p[label] }))}
-          sx={{ px: 2.5, py: 1.5, bgcolor: 'background.sunken', borderBottom: '1px solid', borderColor: 'divider', cursor: 'pointer', '&:hover': { bgcolor: 'hover.control' } }}
+          sx={{
+            width: '100%',
+            px: 2.5,
+            py: 1.5,
+            border: 0,
+            borderBottom: '1px solid',
+            borderColor: 'divider',
+            bgcolor: 'background.sunken',
+            color: 'text.secondary',
+            fontFamily: 'inherit',
+            textAlign: 'start',
+            cursor: 'pointer',
+            [HOVER]: { '&:hover': { bgcolor: 'hover.control' } },
+            '&:active': { bgcolor: 'hover.control' },
+            ...focusRing,
+          }}
         >
-          <ExpandMoreIcon
-            sx={{ fontSize: iconSize.md, color: 'text.secondary', transform: collapsed ? 'rotate(-90deg)' : 'none', transition: `transform ${motion.fast}` }}
-          />
+          <Chevron open={!collapsed} />
           <CatGlyph icon={icon} tone={tone} size={26} />
           <Eyebrow sx={{ flex: 1 }}>
             {label} {items.length}
           </Eyebrow>
-          <Typography variant="bodyStrong" sx={tabularNums}>
+          <Typography variant="bodyStrong" sx={{ color: 'text.primary', ...tabularNums }}>
             {fmtNet(groupTotal)}
           </Typography>
-        </Stack>
+        </Row>
         <Collapse in={!collapsed}>
           {items.map((a, i) => (
             <AccountRow
@@ -120,7 +133,6 @@ export function AccountsView({ accounts: all }: { accounts: Account[] }) {
         add={{ label: 'Link account', onClick: () => setLinkOpen(true) }}
       />
 
-      {error && <Alert severity="error" onClose={() => setError(null)}>{error}</Alert>}
       <BankStatus />
 
       {loading ? (
@@ -195,7 +207,7 @@ function AccountRow({
       <ListRow gap={1.5} last={last && !expanded} hover={isInvestment} onClick={isInvestment ? onToggle : undefined}>
         {owner ? <MemberAvatar member={owner} size={32} /> : <CatGlyph icon="wallet" tone="neutral" size={32} />}
         <Stack sx={{ flex: 1, minWidth: 0 }}>
-          <Box onClick={(e) => e.stopPropagation()} sx={{ minWidth: 0 }}>
+          <Box onClick={(e) => e.stopPropagation()} sx={{ alignSelf: 'flex-start', maxWidth: '100%' }}>
             <EditableLabel value={name} onChange={onRename} size={14} weight={600} />
           </Box>
           <Typography variant="label" noWrap sx={{ color: 'text.secondary', ...truncate }}>
@@ -206,7 +218,9 @@ function AccountRow({
           {isInvestment ? fmtDollars(account.balance) : fmtMoney(account.balance)}
         </Typography>
         {isInvestment && (
-          <ExpandMoreIcon sx={{ fontSize: iconSize.lg, color: 'text.secondary', transform: expanded ? 'none' : 'rotate(-90deg)', transition: `transform ${motion.fast}` }} />
+          <IconButton size="small" aria-expanded={expanded} aria-label={`Holdings in ${name}`} sx={{ mr: -0.5 }}>
+            <Chevron open={expanded} />
+          </IconButton>
         )}
       </ListRow>
       {isInvestment && (

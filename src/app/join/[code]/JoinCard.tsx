@@ -2,13 +2,15 @@
 
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { signIn, useSession } from 'next-auth/react'
+import { useSession } from 'next-auth/react'
 import Alert from '@mui/material/Alert'
 import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
 import Stack from '@mui/material/Stack'
 import Typography from '@mui/material/Typography'
 import { SurfaceCard } from '@/components/ui'
+import { attempt } from '@/lib/attempt'
+import { GoogleButton } from '../../GoogleButton'
 import { joinHousehold, stashInviteCode } from './actions'
 
 function Frame({ children }: { children: React.ReactNode }) {
@@ -64,15 +66,10 @@ export function JoinCard({
     )
   }
 
-  async function handleSignIn() {
-    await stashInviteCode(code)
-    await signIn('google', { callbackUrl: `/join/${code}` })
-  }
-
   async function handleJoin() {
     setJoining(true)
     setJoinError(null)
-    const result = await joinHousehold({ code })
+    const result = await attempt(joinHousehold({ code }))
     if (result.error) {
       setJoinError(result.error)
       setJoining(false)
@@ -98,13 +95,11 @@ export function JoinCard({
       )}
 
       {signedIn ? (
-        <Button variant="contained" size="large" fullWidth onClick={handleJoin} disabled={joining}>
+        <Button variant="contained" size="large" fullWidth onClick={handleJoin} loading={joining}>
           Join {inviterName}
         </Button>
       ) : (
-        <Button variant="contained" size="large" fullWidth onClick={handleSignIn}>
-          Continue with Google
-        </Button>
+        <GoogleButton callbackUrl={`/join/${code}`} before={() => stashInviteCode(code)} />
       )}
     </Frame>
   )

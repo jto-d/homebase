@@ -5,7 +5,7 @@ import IconButton from '@mui/material/IconButton'
 import Typography from '@mui/material/Typography'
 import AddIcon from '@mui/icons-material/Add'
 import CloseIcon from '@mui/icons-material/Close'
-import { EditableMoney, Row, Stack } from '@/components/ui'
+import { EditableMoney, ExitList, Row, Stack } from '@/components/ui'
 import { roundCents, sumMoney, type BudgetTotals, type BudgetTreeNode } from '@/lib/budget'
 import { isOver, leavesOf, leftOf, story, type Closing } from '@/lib/closing'
 import { currentMonth, daysElapsed, daysInMonth, monthOrdinal, type MonthSel } from '@/lib/date'
@@ -114,7 +114,11 @@ export function MonthPanel({
   close,
   waitingCount,
   dailySpend,
+  ownerId,
   income,
+  adding,
+  naming,
+  onNaming,
   briefingHref,
   summaryRef,
   onSettle,
@@ -130,14 +134,18 @@ export function MonthPanel({
   close: Closing | null
   waitingCount: number
   dailySpend: number[]
+  ownerId: string
   income: { id: string; label: string; amount: number }[]
+  adding: boolean
+  naming: string | null
+  onNaming: () => void
   briefingHref: string
   summaryRef: React.Ref<HTMLDivElement>
   onSettle: () => void
   onAddIncome: () => void
   onRenameIncome: (id: string, label: string) => void
   onSetIncome: (id: string, amount: number) => void
-  onRemoveIncome: (id: string) => void
+  onRemoveIncome: (source: { id: string; label: string; amount: number }) => void
 }) {
   const left = totals.spendingRemaining
   const planned = roundCents(totals.budgeted - totals.savings)
@@ -192,27 +200,31 @@ export function MonthPanel({
       <Section
         title="Income"
         action={
-          <IconButton size="small" aria-label="Add income" onClick={onAddIncome} sx={{ width: 28, height: 28, mr: -0.75, borderRadius: radius.inner }}>
+          <IconButton size="small" aria-label="Add income" disabled={adding} onClick={onAddIncome} sx={{ width: 28, height: 28, mr: -0.75, borderRadius: radius.inner }}>
             <AddIcon sx={{ fontSize: icon.md }} />
           </IconButton>
         }
       >
-        {income.map((source) => (
-          <Row key={source.id} justify="between" gap={1} sx={{ minHeight: 28 }}>
-            <Name value={source.label} onChange={(v) => onRenameIncome(source.id, v)} />
-            <Row sx={{ mr: -1 }}>
-              <IconButton
-                size="small"
-                aria-label={`Remove ${source.label}`}
-                onClick={() => onRemoveIncome(source.id)}
-                sx={{ width: 28, height: 28, borderRadius: radius.inner, color: 'text.tertiary' }}
-              >
-                <CloseIcon sx={{ fontSize: icon.sm }} />
-              </IconButton>
-              <EditableMoney label={source.label} value={source.amount} onChange={(v) => onSetIncome(source.id, v)} size={13} />
-            </Row>
-          </Row>
-        ))}
+        <Box>
+          <ExitList key={ownerId}>
+            {income.map((source) => (
+              <Row key={source.id} justify="between" gap={1} sx={{ minHeight: 28 }}>
+                <Name startNaming={naming === source.id} onNaming={onNaming} value={source.label} onChange={(v) => onRenameIncome(source.id, v)} />
+                <Row sx={{ mr: -1 }}>
+                  <IconButton
+                    size="small"
+                    aria-label={`Remove ${source.label}`}
+                    onClick={() => onRemoveIncome(source)}
+                    sx={{ width: 28, height: 28, borderRadius: radius.inner, color: 'text.tertiary' }}
+                  >
+                    <CloseIcon sx={{ fontSize: icon.sm }} />
+                  </IconButton>
+                  <EditableMoney label={source.label} value={source.amount} onChange={(v) => onSetIncome(source.id, v)} size={13} />
+                </Row>
+              </Row>
+            ))}
+          </ExitList>
+        </Box>
         {income.length === 0 && (
           <Typography variant="body" sx={{ color: 'text.tertiary' }}>
             No income yet

@@ -3,7 +3,6 @@
 import { useEffect, useState } from 'react'
 import { usePlaidLink } from 'react-plaid-link'
 import Button from '@mui/material/Button'
-import CircularProgress from '@mui/material/CircularProgress'
 import MenuItem from '@mui/material/MenuItem'
 import Stack from '@mui/material/Stack'
 import TextField from '@mui/material/TextField'
@@ -75,7 +74,8 @@ export function LinkBankDialog({
   return (
     <AppDialog
       open={open}
-      onClose={() => { setError(null); onClose() }}
+      onClose={onClose}
+      onExited={() => setError(null)}
       title={title}
       subtitle={subtitle}
       width={420}
@@ -90,15 +90,14 @@ export function LinkBankDialog({
           <MenuItem value={JOINT}>Joint account</MenuItem>
         </TextField>
         {error && (
-          <Typography variant="body" sx={{ color: 'error.main' }}>
+          <Typography variant="body" role="alert" sx={{ color: 'error.main' }}>
             {error}
           </Typography>
         )}
         <Button
           variant="contained"
           onClick={handleConnect}
-          disabled={loading}
-          startIcon={loading ? <CircularProgress size={16} /> : undefined}
+          loading={loading || linkToken != null}
           sx={{ alignSelf: 'flex-start' }}
         >
           Continue to Plaid

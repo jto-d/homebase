@@ -7,7 +7,7 @@ import Typography from '@mui/material/Typography'
 import { Row } from '@/components/ui'
 import { addMonths, currentMonth, monthOrdinal, type MonthSel } from '@/lib/date'
 import { monthLabel } from '@/lib/format'
-import { tabularNums } from '@/lib/sx'
+import { HOVER, tabularNums } from '@/lib/sx'
 import { icon, radius, shadow, space } from '@/lib/tokens'
 
 export function MonthStepper({
@@ -32,9 +32,12 @@ export function MonthStepper({
     height: title ? 40 : 32,
     borderRadius: radius.inner,
     color: disabled ? 'text.disabled' : 'text.secondary',
-    '&:hover': {
-      bgcolor: disabled ? 'transparent' : title ? 'hover.control' : 'background.paper',
-      boxShadow: disabled || title ? 'none' : shadow.raised,
+    '&:hover': { bgcolor: 'transparent' },
+    [HOVER]: {
+      '&:hover': {
+        bgcolor: disabled ? 'transparent' : title ? 'hover.control' : 'background.paper',
+        boxShadow: disabled || title ? 'none' : shadow.raised,
+      },
     },
   })
 

@@ -6,8 +6,25 @@ import { COARSE, HOVER, truncate } from '@/lib/sx'
 import { radius } from '@/lib/tokens'
 import { focusRing } from '../navItems'
 
-export function Name({ value, onChange, strong }: { value: string; onChange: (v: string) => void; strong?: boolean }) {
+export function Name({
+  value,
+  onChange,
+  strong,
+  startNaming = false,
+  onNaming,
+}: {
+  value: string
+  onChange: (v: string) => void
+  strong?: boolean
+  startNaming?: boolean
+  onNaming?: () => void
+}) {
   const [draft, setDraft] = useState<string | null>(null)
+  const [started, setStarted] = useState(false)
+  if (startNaming !== started) {
+    setStarted(startNaming)
+    if (startNaming) setDraft(value)
+  }
   const [refocus, setRefocus] = useState(false)
   const type = { typography: 'body', fontFamily: 'inherit', fontWeight: strong ? 600 : 500, color: 'text.primary' }
   const box = { height: 28, mx: -0.75, px: 0.75, border: 0, borderRadius: radius.inner, minWidth: 0, maxWidth: '100%' }
@@ -24,7 +41,10 @@ export function Name({ value, onChange, strong }: { value: string; onChange: (v:
         aria-label="Name"
         autoFocus
         value={draft}
-        onFocus={(e: React.FocusEvent<HTMLInputElement>) => e.target.select()}
+        onFocus={(e: React.FocusEvent<HTMLInputElement>) => {
+          e.target.select()
+          onNaming?.()
+        }}
         onChange={(e: React.ChangeEvent<HTMLInputElement>) => setDraft(e.target.value)}
         onBlur={save}
         onKeyDown={(e: React.KeyboardEvent) => {
@@ -34,7 +54,7 @@ export function Name({ value, onChange, strong }: { value: string; onChange: (v:
           if (e.key === 'Enter') save()
           else setDraft(null)
         }}
-        sx={{ ...type, ...box, width: 240, bgcolor: 'background.paper', outline: '1px solid', outlineColor: 'primary.main', [COARSE]: { fontSize: 'max(1em, 16px)' } }}
+        sx={{ ...type, ...box, width: 240, minWidth: 64, fieldSizing: 'content', '@supports (field-sizing: content)': { width: 'auto', maxWidth: 240 }, bgcolor: 'background.paper', outline: '1px solid', outlineColor: 'primary.main', [COARSE]: { fontSize: 'max(1em, 16px)' } }}
       />
     )
   }

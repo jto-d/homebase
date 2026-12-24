@@ -1,11 +1,9 @@
 'use client'
 
 import { useOptimistic, useRef, useState, useTransition } from 'react'
-import Alert from '@mui/material/Alert'
 import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
 import Typography from '@mui/material/Typography'
-import { toast } from 'sonner'
 import { MonthStepper } from '@/components/MonthStepper'
 import { AppDialog, Row, Stack } from '@/components/ui'
 import { attempt } from '@/lib/attempt'
@@ -15,7 +13,9 @@ import { closeMonth, type Waiting } from '@/lib/closing'
 import { addMonths, currentMonth, monthOrdinal, type MonthSel } from '@/lib/date'
 import { fmtDollars, monthLabel, monthName } from '@/lib/format'
 import { memberLabel } from '@/lib/members'
+import { clearError, showDone, showError } from '@/lib/notify'
 import { radius, space } from '@/lib/tokens'
+import { useHeld } from '@/lib/useHeld'
 import type { ActionResult } from '@/server/action'
 import type { BudgetMonth } from '@/server/budget'
 import { useHousehold } from '../HouseholdContext'
@@ -33,7 +33,6 @@ type Amounts = Record<string, number>
 
 interface After {
   done?: () => void
-  fail?: (message: string) => void
 }
 
 const NONE: Amounts = {}
@@ -43,10 +42,6 @@ const waitingIn = ({ uncategorized, splitUndecided }: { uncategorized: Waiting; 
   count: uncategorized.count + splitUndecided.count,
   total: sumMoney([uncategorized, splitUndecided], (w) => w.total),
 })
-
-const tellWithUndo = (message: string, undo: () => void) =>
-  toast(message, { duration: 20_000, action: { label: 'Undo', onClick: undo } })
-const toastError = (message: string) => toast.error(message, { duration: Infinity, closeButton: true })
 
 export function BudgetView({
   month,
@@ -61,15 +56,21 @@ export function BudgetView({
   const { shown, go, loading } = useUrlState({ ...month, ownerId })
   const [pendingDelete, setPendingDelete] = useState<PendingDelete | null>(null)
   const [confirmCopy, setConfirmCopy] = useState<'partner' | 'lastMonth' | null>(null)
-  const [error, setError] = useState<string | null>(null)
+  const [toDelete, doneDeleting] = useHeld(pendingDelete)
+  const [naming, setNaming] = useState<string | null>(null)
+  const [adding, setAdding] = useState(false)
 
   const [, startTransition] = useTransition()
   const [overrides, override] = useOptimistic(NONE, (prev, edits: Amounts) => ({ ...prev, ...edits }))
   const [names, showName] = useOptimistic(NO_NAMES, (prev, edit: Record<string, string>) => ({ ...prev, ...edit }))
+  const [gone, hide] = useOptimistic<string[], string>([], (prev, id) => [...prev, id])
   const summary = useRef<HTMLDivElement>(null)
   const inMonth = (field: 'budget' | 'spent', id: string) => `${field}:${month.year}-${month.month}:${id}`
 
-  const nodes: BudgetNodeData[] = data.nodes.map((n) => {
+  const parentOf = new Map(data.nodes.map((n) => [n.id, n.parentId]))
+  const isGone = (id: string | null | undefined): boolean => id != null && (gone.includes(id) || isGone(parentOf.get(id)))
+
+  const nodes: BudgetNodeData[] = data.nodes.filter((n) => !isGone(n.id)).map((n) => {
     const spent = overrides[inMonth('spent', n.id)] ?? n.spent
     return {
       ...n,
@@ -80,7 +81,7 @@ export function BudgetView({
       ytd: roundCents(n.ytd + spent - n.spent),
     }
   })
-  const income = data.income.map((i) => ({
+  const income = data.income.filter((i) => !gone.includes(i.id)).map((i) => ({
     ...i,
     label: names[i.id] ?? i.label,
     amount: overrides[`income:${i.id}`] ?? i.amount,
@@ -99,13 +100,13 @@ export function BudgetView({
 
   function run(
     fire: () => Promise<ActionResult<unknown>>,
-    { show, done, fail = setError }: After & { show?: () => void } = {}
+    { show, done }: After & { show?: () => void } = {}
   ) {
     startTransition(async () => {
       show?.()
       const result = await attempt(fire())
-      if (result.error) return fail(result.error)
-      setError(null)
+      if (result.error) return showError(result.error)
+      clearError()
       done?.()
     })
   }
@@ -115,10 +116,41 @@ export function BudgetView({
   function add(parentId: string | null) {
     const parent = nodes.find((n) => n.id === parentId)
     const kind = !parent ? NEW_GROUP : parent.parentId == null ? NEW_CATEGORY : NEW_LINE_ITEM
-    run(() => actions.addNode({ ownerId, parentId, ...kind }))
+    addNew(() => actions.addNode({ ownerId, parentId, ...kind }))
   }
 
-  const addIncome = () => run(() => actions.addIncome({ ownerId, ...NEW_INCOME, amount: 0 }))
+  async function addNew(fire: () => Promise<ActionResult<string>>) {
+    if (adding) return
+    setAdding(true)
+    const { data: id, error } = await attempt(fire())
+    setAdding(false)
+    if (error) return showError(error)
+    clearError()
+    setNaming(id ?? null)
+  }
+
+  const addIncome = () => addNew(() => actions.addIncome({ ownerId, ...NEW_INCOME, amount: 0 }))
+
+  function removeIncome({ id, label, amount }: { id: string; label: string; amount: number }) {
+    run(() => actions.removeIncome({ id }), {
+      show: () => hide(id),
+      done: () => showDone(`Removed ${label}.`, () => run(() => actions.addIncome({ ownerId, label, amount }))),
+    })
+  }
+
+  function remove(id: string) {
+    const { parentId = null } = nodes.find((n) => n.id === id) ?? {}
+    const parent = nodes.find((n) => n.id === parentId)
+    const inside = nodes.filter((n) => n.parentId === parentId)
+    const givesBack = parent?.parentId != null && inside.length === 1
+    requestAnimationFrame(focusSummary)
+    run(() => actions.deleteNode({ id }), {
+      show: () => {
+        hide(id)
+        if (givesBack) override({ [inMonth('budget', parent.id)]: inside[0]!.budget })
+      },
+    })
+  }
 
   const contribute = (items: { id: string; amount: number }[], after?: After) =>
     run(() => actions.setContributed({ ...month, items }), {
@@ -131,7 +163,7 @@ export function BudgetView({
       run(() => actions.setAnnualLimit({ id, annualLimit: value }), { show: () => override({ [`limit:${id}`]: value }), ...after })
     save(annualLimit, {
       done: () => {
-        if (annualLimit === 0) tellWithUndo(`Removed the yearly limit for ${label}.`, () => save(before!, { fail: toastError }))
+        if (annualLimit === 0) showDone(`Removed the yearly limit for ${label}.`, () => save(before!))
       },
     })
   }
@@ -142,13 +174,13 @@ export function BudgetView({
     const after = close.moves.map(({ line, amount }) => ({ id: line.id, amount: roundCents(line.spent + amount) }))
     focusSummary()
     contribute(after, {
-      done: () => tellWithUndo(`Marked ${fmtDollars(close.toMove)} as moved.`, () => contribute(before, { fail: toastError })),
+      done: () => showDone(`Marked ${fmtDollars(close.toMove)} as moved.`, () => contribute(before)),
     })
   }
 
   const copyLastMonth = () =>
     run(() => actions.copyBudgetFromLastMonth({ ownerId, ...month }), {
-      done: () => toast(`Copied ${monthName(last)}’s amounts.`),
+      done: () => showDone(`Copied ${monthName(last)}’s amounts.`),
     })
 
   function copyFromNotice() {
@@ -180,12 +212,6 @@ export function BudgetView({
         ]}
       />
 
-      {error && (
-        <Alert severity="error" onClose={() => setError(null)}>
-          {error}
-        </Alert>
-      )}
-
       <LoadingArea loading={loading}>
         <Box
           sx={{
@@ -208,8 +234,12 @@ export function BudgetView({
               briefingHref={briefingHref}
             />
             <BudgetList
+              ownerId={ownerId}
               roots={roots}
               monthOver={monthOver}
+              adding={adding}
+              naming={naming}
+              onNaming={() => setNaming(null)}
               onAdd={add}
               onRename={(id, label) => run(() => actions.renameNode({ id, label }), { show: () => showName({ [id]: label }) })}
               onDelete={({ id, label, children }) =>
@@ -230,7 +260,11 @@ export function BudgetView({
             close={close}
             waitingCount={waiting.count}
             dailySpend={data.dailySpend}
+            ownerId={ownerId}
             income={income}
+            adding={adding}
+            naming={naming}
+            onNaming={() => setNaming(null)}
             briefingHref={briefingHref}
             summaryRef={summary}
             onSettle={settle}
@@ -239,21 +273,24 @@ export function BudgetView({
             onSetIncome={(id, amount) =>
               run(() => actions.setIncomeAmount({ id, amount }), { show: () => override({ [`income:${id}`]: amount }) })
             }
-            onRemoveIncome={(id) => run(() => actions.removeIncome({ id }))}
+            onRemoveIncome={removeIncome}
           />
         </Box>
       </LoadingArea>
 
-      <DeleteNodeDialog
-        node={pendingDelete}
-        shared={other != null}
-        onClose={() => setPendingDelete(null)}
-        onConfirm={() => {
-          const id = pendingDelete?.id
-          setPendingDelete(null)
-          if (id) run(() => actions.deleteNode({ id }))
-        }}
-      />
+      {toDelete && (
+        <DeleteNodeDialog
+          open={pendingDelete != null}
+          node={toDelete}
+          shared={other != null}
+          onClose={() => setPendingDelete(null)}
+          onExited={doneDeleting}
+          onConfirm={() => {
+            setPendingDelete(null)
+            remove(toDelete.id)
+          }}
+        />
+      )}
 
       <AppDialog
         open={confirmCopy === 'lastMonth'}

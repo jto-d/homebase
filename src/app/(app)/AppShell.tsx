@@ -2,7 +2,7 @@
 
 import { useSyncExternalStore } from 'react'
 import Box from '@mui/material/Box'
-import CircularProgress from '@mui/material/CircularProgress'
+import { PageSpinner } from '@/components/PageSpinner'
 import type { HouseholdData } from '@/server/household'
 import type { Bank } from '@/server/plaid'
 import { HouseholdProvider } from './HouseholdContext'
@@ -29,8 +29,8 @@ export function AppShell({
 
   if (!inBrowser) {
     return (
-      <Box sx={{ display: 'grid', placeItems: 'center', height: '100vh' }}>
-        <CircularProgress />
+      <Box sx={{ pt: 8 }}>
+        <PageSpinner />
       </Box>
     )
   }

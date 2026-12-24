@@ -1,7 +1,6 @@
 'use client'
 
-import { useState } from 'react'
-import Alert from '@mui/material/Alert'
+import { useOptimistic, useState, useTransition } from 'react'
 import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
 import IconButton from '@mui/material/IconButton'
@@ -12,13 +11,14 @@ import DeleteOutlineIcon from '@mui/icons-material/DeleteOutlineOutlined'
 import HandshakeIcon from '@mui/icons-material/HandshakeOutlined'
 import { MonthStepper } from '@/components/MonthStepper'
 import { MemberAvatar } from '@/components/MemberAvatar'
-import { Eyebrow, ListRow, Row, Stack, SurfaceCard } from '@/components/ui'
+import { ExitList, Eyebrow, ListRow, Row, Stack, SurfaceCard } from '@/components/ui'
 import { attempt } from '@/lib/attempt'
 import type { MonthSel } from '@/lib/date'
 import { fmtDay, fmtMoney } from '@/lib/format'
 import { memberLabel } from '@/lib/members'
+import { clearError, showDone, showError } from '@/lib/notify'
 import { tabularNums } from '@/lib/sx'
-import type { ActionResult } from '@/server/action'
+import { useHeld } from '@/lib/useHeld'
 import type { SplitMonth } from '@/server/split'
 import { useHousehold } from '../HouseholdContext'
 import { LoadingArea } from '../LoadingArea'
@@ -30,13 +30,25 @@ import { SettleUpDialog } from './SettleUpDialog'
 export function SplitView({ month, data }: { month: MonthSel; data: SplitMonth }) {
   const { me, partner, members, budgetStart } = useHousehold()
   const { shown, go, loading } = useUrlState(month)
-  const [error, setError] = useState<string | null>(null)
+  const [, startTransition] = useTransition()
+  const [gone, hide] = useOptimistic<string[], string>([], (prev, id) => [...prev, id])
   const [settleOpen, setSettleOpen] = useState(false)
+  const [settling, doneSettling] = useHeld(settleOpen || null)
 
-  async function send(sent: Promise<ActionResult<unknown>>): Promise<boolean> {
-    const { error } = await attempt(sent)
-    setError(error ?? null)
-    return error == null
+  function remove({ id, ...settlement }: SplitMonth['settlements'][number]) {
+    startTransition(async () => {
+      hide(id)
+      const { error } = await attempt(deleteSettlement({ id }))
+      if (error) return showError(error)
+      clearError()
+      showDone('Deleted the settlement.', () => restore(settlement))
+    })
+  }
+
+  async function restore(settlement: Parameters<typeof createSettlement>[0]) {
+    const { error } = await attempt(createSettlement(settlement))
+    if (error) showError(error)
+    else clearError()
   }
 
   if (partner == null) {
@@ -54,7 +66,8 @@ export function SplitView({ month, data }: { month: MonthSel; data: SplitMonth }
     )
   }
 
-  const { outstanding, items, settlements } = data
+  const { outstanding, items } = data
+  const settlements = data.settlements.filter((s) => !gone.includes(s.id))
   const square = outstanding.amount === 0
 
   const debtor = members.find((m) => m.id === outstanding.debtorUserId) ?? me
@@ -67,8 +80,6 @@ export function SplitView({ month, data }: { month: MonthSel; data: SplitMonth }
   return (
     <Stack gap={3}>
       <PageHeader heading={<MonthStepper title="Split" value={shown} onChange={go} min={budgetStart} />} />
-
-      {error && <Alert severity="error" onClose={() => setError(null)}>{error}</Alert>}
 
       <LoadingArea loading={loading}>
         <SurfaceCard>
@@ -119,47 +130,53 @@ export function SplitView({ month, data }: { month: MonthSel; data: SplitMonth }
             ))
           )}
 
-          {settlements.length > 0 && (
-            <>
-              <Box sx={{ px: 2.5, pt: 2, pb: 0.5 }}>
-                <Eyebrow>Settlements</Eyebrow>
+          <ExitList key={`${month.year}-${month.month}`} grow>
+            {settlements.length > 0 && (
+              <Box key="settlements">
+                <Box sx={{ px: 2.5, pt: 2, pb: 0.5 }}>
+                  <Eyebrow>Settlements</Eyebrow>
+                </Box>
+                <ExitList grow>
+                  {settlements.map((s, i) => (
+                    <ListRow key={s.id} last={i === settlements.length - 1}>
+                      <Stack sx={{ flex: 1, minWidth: 0 }}>
+                        <Typography variant="bodyStrong" noWrap>
+                          {s.fromUserId === me.id ? 'You' : memberLabel(partner)} paid{' '}
+                          {s.toUserId === me.id ? 'you' : memberLabel(partner)}
+                        </Typography>
+                        <Typography variant="label" noWrap sx={{ color: 'text.secondary' }}>
+                          {fmtDay(s.date)}
+                          {s.note ? ` · ${s.note}` : ''}
+                        </Typography>
+                      </Stack>
+                      <Typography variant="bodyStrong" sx={{ width: 96, textAlign: 'right', ...tabularNums }}>
+                        {fmtMoney(s.amount)}
+                      </Typography>
+                      <IconButton
+                        size="small"
+                        aria-label="Delete settlement"
+                        onClick={(e) => e.detail < 2 && remove(s)}
+                      >
+                        <DeleteOutlineIcon fontSize="small" />
+                      </IconButton>
+                    </ListRow>
+                  ))}
+                </ExitList>
               </Box>
-              {settlements.map((s, i) => (
-                <ListRow key={s.id} last={i === settlements.length - 1}>
-                  <Stack sx={{ flex: 1, minWidth: 0 }}>
-                    <Typography variant="bodyStrong" noWrap>
-                      {s.fromUserId === me.id ? 'You' : memberLabel(partner)} paid{' '}
-                      {s.toUserId === me.id ? 'you' : memberLabel(partner)}
-                    </Typography>
-                    <Typography variant="label" noWrap sx={{ color: 'text.secondary' }}>
-                      {fmtDay(s.date)}
-                      {s.note ? ` · ${s.note}` : ''}
-                    </Typography>
-                  </Stack>
-                  <Typography variant="bodyStrong" sx={{ width: 96, textAlign: 'right', ...tabularNums }}>
-                    {fmtMoney(s.amount)}
-                  </Typography>
-                  <IconButton
-                    size="small"
-                    aria-label="Delete settlement"
-                    onClick={() => send(deleteSettlement({ id: s.id }))}
-                  >
-                    <DeleteOutlineIcon fontSize="small" />
-                  </IconButton>
-                </ListRow>
-              ))}
-            </>
-          )}
+            )}
+          </ExitList>
         </SurfaceCard>
       </LoadingArea>
 
-      {settleOpen && (
+      {settling && (
         <SettleUpDialog
+          open={settleOpen}
+          onExited={doneSettling}
           onClose={() => setSettleOpen(false)}
           debtor={debtor}
           creditor={creditor}
           amountOwed={outstanding.amount}
-          onSubmit={(input) => send(createSettlement(input))}
+          onSubmit={async (input) => (await attempt(createSettlement(input))).error ?? null}
         />
       )}
     </Stack>

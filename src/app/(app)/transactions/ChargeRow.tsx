@@ -79,6 +79,7 @@ export function ChargeRow({
         touchAction: 'manipulation',
         bgcolor: selected ? 'hover.control' : 'transparent',
         [HOVER]: { '&:hover': { bgcolor: selected ? 'hover.control' : 'hover.row' } },
+        '&:active': { bgcolor: 'hover.control' },
         ...focusRing,
       }}
     >

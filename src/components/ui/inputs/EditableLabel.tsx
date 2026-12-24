@@ -3,6 +3,7 @@
 import { useCallback, useState } from 'react'
 import Box from '@mui/material/Box'
 import TextField from '@mui/material/TextField'
+import { focusOutline, HOVER } from '@/lib/sx'
 import { motion, radius, shadow } from '@/lib/tokens'
 
 interface EditableLabelProps {
@@ -15,6 +16,7 @@ interface EditableLabelProps {
 export function EditableLabel({ value, onChange, size = 14, weight = 500 }: EditableLabelProps) {
   const [editing, setEditing] = useState(false)
   const [draft, setDraft] = useState('')
+  const [byKeyboard, setByKeyboard] = useState(false)
 
   const commit = useCallback(() => {
     const trimmed = draft.trim()
@@ -32,7 +34,7 @@ export function EditableLabel({ value, onChange, size = 14, weight = 500 }: Edit
           border: '1px solid',
           borderColor: 'primary.main',
           borderRadius: radius.inner,
-          px: 1,
+          px: 0.5,
           bgcolor: 'background.paper',
           boxShadow: shadow.focusRing,
         }}
@@ -41,9 +43,13 @@ export function EditableLabel({ value, onChange, size = 14, weight = 500 }: Edit
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
           onBlur={commit}
+          onFocus={(e) => e.target.select()}
           onKeyDown={(e) => {
+            if (e.key !== 'Enter' && e.key !== 'Escape') return
+            e.preventDefault()
+            setByKeyboard(true)
             if (e.key === 'Enter') commit()
-            else if (e.key === 'Escape') setEditing(false)
+            else setEditing(false)
           }}
           variant="standard"
           autoFocus
@@ -56,8 +62,10 @@ export function EditableLabel({ value, onChange, size = 14, weight = 500 }: Edit
   return (
     <Box
       component="button"
+      autoFocus={byKeyboard}
       onClick={() => {
         setDraft(value)
+        setByKeyboard(false)
         setEditing(true)
       }}
       title="Click to rename"
@@ -75,7 +83,8 @@ export function EditableLabel({ value, onChange, size = 14, weight = 500 }: Edit
         fontWeight: weight,
         color: 'text.primary',
         textAlign: 'left',
-        '&:hover': { bgcolor: 'hover.row', borderColor: 'divider' },
+        [HOVER]: { '&:hover': { bgcolor: 'hover.row', borderColor: 'divider' } },
+        ...focusOutline,
         transition: `background-color ${motion.fast}`,
       }}
     >
