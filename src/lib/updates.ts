@@ -46,7 +46,7 @@ const HIGH_BY = 50
 const HIGH_SHARE = 0.25
 const PRICE_SHOWN_DAYS = 14
 const PRICE_SAME_MONTHS = 3
-const BALANCE_OLD_DAYS = 30
+export const BALANCE_OLD_DAYS = 30
 
 const spent = (list: readonly { amount: number }[]) => sumMoney(list, (s) => s.amount)
 export const dayOf = (day: string) => Number(day.slice(8))

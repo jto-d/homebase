@@ -15,6 +15,7 @@ export interface Account {
   kind: AccountKind
   subtype: string | null
   institutionName: string | null
+  bankId: string | null
   ownerId: string | null
   balance: number
   holdings: Holding[]
@@ -27,7 +28,7 @@ export async function getAccounts(): Promise<Account[]> {
     prisma.plaidAccount.findMany({
       where: { item: { householdId }, type: { in: ['depository', 'investment', 'credit'] }, balance: { not: null } },
       orderBy: { id: 'asc' },
-      include: { item: { select: { institutionName: true, ownerId: true } } },
+      include: { item: { select: { id: true, institutionName: true, ownerId: true } } },
     }),
     prisma.manualAccount.findMany({ where: { householdId }, orderBy: { id: 'asc' } }),
   ])
@@ -37,7 +38,19 @@ export async function getAccounts(): Promise<Account[]> {
       const holdings = (saved ?? []) as unknown as Holding[]
       const kind: AccountKind =
         type === 'credit' ? 'credit' : type === 'investment' || holdings.length > 0 ? 'investment' : 'cash'
-      return { id, name: nickname || name, mask, kind, subtype, ...item, balance: balance!.toNumber(), holdings, typedAt: null }
+      return {
+        id,
+        name: nickname || name,
+        mask,
+        kind,
+        subtype,
+        institutionName: item.institutionName,
+        bankId: item.id,
+        ownerId: item.ownerId,
+        balance: balance!.toNumber(),
+        holdings,
+        typedAt: null,
+      }
     }),
     ...manual.map(({ id, name, type, ownerId, balance, balanceAt }) => ({
       id,
@@ -46,6 +59,7 @@ export async function getAccounts(): Promise<Account[]> {
       kind: accountKind(type),
       subtype: type,
       institutionName: null,
+      bankId: null,
       ownerId,
       balance: balance.toNumber(),
       holdings: [],

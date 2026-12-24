@@ -7,9 +7,7 @@ export { Chevron } from './data-display/Chevron'
 export { Dot } from './data-display/Dot'
 export { Eyebrow } from './data-display/Eyebrow'
 export { ListRow } from './data-display/ListRow'
-export { Stat } from './data-display/Stat'
 
-export { EditableLabel } from './inputs/EditableLabel'
 export { EditableMoney } from './inputs/EditableMoney'
 export { Segmented } from './inputs/Segmented'
 

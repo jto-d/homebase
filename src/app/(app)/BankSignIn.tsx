@@ -8,7 +8,7 @@ import { clearError, showError } from '@/lib/notify'
 import type { Bank } from '@/server/plaid'
 import { finishBankSignIn, startBankSignIn } from './actions'
 
-export function BankSignIn({ bank }: { bank: Bank }) {
+export function BankSignIn({ bank, outlined }: { bank: Bank; outlined?: boolean }) {
   const [token, setToken] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
 
@@ -49,7 +49,8 @@ export function BankSignIn({ bank }: { bank: Bank }) {
 
   return (
     <Button
-      color="inherit"
+      color={outlined ? 'primary' : 'inherit'}
+      variant={outlined ? 'outlined' : 'text'}
       size="small"
       aria-label={`Sign in again to ${bank.institutionName}`}
       loading={busy}

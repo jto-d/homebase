@@ -272,6 +272,12 @@ split rows instead of building another badge.
   panel edits charges that are already filed.
 - Search ignores the month and stops at 200 rows. The count and total beside it cover every match.
 
+**Accounts page**
+
+- Everything about an account opens in one place: the side panel, or a bottom sheet on a phone. Nothing opens inside the list.
+- The panel shows the overview until an account is picked, then only that account.
+- The list shows whole dollars and says when a balance was updated only if it is old. The details show cents.
+
 **Accounts entered by hand**
 
 - `ManualAccount` is for accounts Plaid can't reach. `getAccounts` returns them with the linked ones; `typedAt` is
