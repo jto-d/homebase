@@ -341,6 +341,15 @@ still hold real old data, so never delete or rewrite old rows. Deleting a model 
 
 - A perk's terms live in code, in `src/lib/cardCatalog.ts`. When a row has a `catalogKey`, read its terms
   from the catalog, never from the row. Old rows have no `catalogKey`.
+- Every perk needs a `source` and the `checkedOn` date someone last read it. Prefer the issuer's page. When terms change,
+  edit the perk and its date, but never its `key` or the card's `slug`: saved rows point at them.
+- `amount` is for the whole period. `uses` splits it evenly, and what one use leaves of its share is lost. Without
+  `uses`, it can be spent over any number of purchases.
+- `setUpBetween` picks between perks that replace each other, by when the person turned the membership on: DoorDash is
+  monthly or quarterly on United and Aeroplan cards, never both. `yearlyOptIn` means last year's opt-in no longer counts.
+- `sharedLimit` marks perks that don't add up across one person's cards: one DoorDash account uses one card's credits at a time.
+- Leave out perks that must be earned by spending or by a number of rides. Nothing records when they were earned.
+- `LAST_USE` counts four years from the last credit. `ONCE` is a membership to turn on by `endsOn`, not a credit.
 - `CreditCard.plaidAccountId` is `PlaidAccount.id`, not Plaid's own `account_id` that `PlaidAccount.plaidAccountId` holds.
 
 ## MCP server
