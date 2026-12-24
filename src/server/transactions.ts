@@ -13,7 +13,7 @@ import {
 import { monthRange, parseDateOnly, type MonthSel } from '@/lib/date'
 import { publicMessage, UserFacingError } from '@/lib/errors'
 import { fmtMoney } from '@/lib/format'
-import { fileableLeaves, filedWhere } from './budget'
+import { fileableLeaves, filedWhere, spendingLines } from './budget'
 import { assertMember } from './household'
 import { requireHousehold, type Viewer } from './session'
 
@@ -30,6 +30,10 @@ export const FILING_SELECT = {
   splits: { select: { budgetId: true, amount: true, budget: { select: { ownerId: true, label: true } } } },
 } satisfies Prisma.TransactionSelect
 
+const LOCKED_SELECT = { ...FILING_SELECT, merchant: true, originalAmount: true } satisfies Prisma.TransactionSelect
+
+type LockedCharge = Prisma.TransactionGetPayload<{ select: typeof LOCKED_SELECT }>
+
 export function filingOf(
   txn: Prisma.TransactionGetPayload<{ select: typeof FILING_SELECT }>,
   viewerId: string,
@@ -44,6 +48,23 @@ export function filingOf(
         ? null
         : sumMoney(txn.splits.filter((s) => s.budget.ownerId !== payerId), (s) => s.amount.toNumber()),
   }
+}
+
+export async function lockCharges(tx: Prisma.TransactionClient, householdId: string, ids: readonly string[]): Promise<void> {
+  await tx.$queryRaw`SELECT id FROM "Transaction" WHERE "householdId" = ${householdId} AND id = ANY(${ids}) ORDER BY id FOR UPDATE`
+}
+
+async function changeCharge<T>(
+  householdId: string,
+  id: string,
+  change: (tx: Prisma.TransactionClient, charge: LockedCharge) => Promise<T>
+): Promise<T> {
+  return prisma.$transaction(async (tx) => {
+    await lockCharges(tx, householdId, [id])
+    const charge = await tx.transaction.findFirst({ where: { id, householdId }, select: LOCKED_SELECT })
+    if (!charge) throw new UserFacingError('Charge not found')
+    return change(tx, charge)
+  })
 }
 
 export function matchCategory<T extends { path: string }>(leaves: readonly T[], category: string): T[] {
@@ -150,21 +171,20 @@ export function splitsFor(
   return splits
 }
 
-async function refileTransaction(
-  householdId: string,
+async function refile(
+  tx: Prisma.TransactionClient,
+  lines: readonly BudgetLeaf[],
   payerId: string,
   txnId: string,
   amount: number,
   path: string | null,
   partnerCents: number | null
 ): Promise<void> {
-  const splits = path == null ? [] : splitsFor(await fileableLeaves(householdId), payerId, amount, path, partnerCents)
+  const splits = path == null ? [] : splitsFor(lines, payerId, amount, path, partnerCents)
   const shared = path == null || partnerCents == null ? null : partnerCents > 0
 
-  await prisma.$transaction(async (tx) => {
-    await replaceSplits(tx, txnId, splits)
-    await tx.transaction.update({ where: { id: txnId }, data: { shared } })
-  })
+  await replaceSplits(tx, txnId, splits)
+  await tx.transaction.update({ where: { id: txnId }, data: { shared } })
 }
 
 export async function createTransaction(
@@ -199,23 +219,19 @@ export async function setTransactionAmount(
   householdId: string,
   { id, amount }: { id: string; amount: number }
 ): Promise<void> {
-  const existing = await prisma.transaction.findFirst({
-    where: { id, householdId },
-    select: { amount: true, originalAmount: true, splits: { select: { budgetId: true, amount: true } } },
-  })
-  if (!existing) throw new UserFacingError('Charge not found')
   if (amount <= 0) throw new UserFacingError('Amount must be more than $0')
-  if (existing.amount.equals(amount)) return
 
-  const imported = existing.originalAmount ?? existing.amount
-  const scaled = scaleSplits(
-    existing.amount.toNumber(),
-    amount,
-    existing.splits.map((s) => ({ budgetId: s.budgetId, amount: s.amount.toNumber() }))
-  )
-  const stillFits = splitsFit(amount, scaled)
+  await changeCharge(householdId, id, async (tx, existing) => {
+    if (existing.amount.equals(amount)) return
 
-  await prisma.$transaction(async (tx) => {
+    const imported = existing.originalAmount ?? existing.amount
+    const scaled = scaleSplits(
+      existing.amount.toNumber(),
+      amount,
+      existing.splits.map((s) => ({ budgetId: s.budgetId, amount: s.amount.toNumber() }))
+    )
+    const stillFits = splitsFit(amount, scaled)
+
     await replaceSplits(tx, id, stillFits ? scaled : [])
     await tx.transaction.update({
       where: { id },
@@ -246,52 +262,32 @@ export async function setTransactionCategory(
   { userId, householdId }: Viewer,
   { id, path }: { id: string; path: string }
 ): Promise<void> {
-  const txn = await prisma.transaction.findFirst({
-    where: { id, householdId },
-    select: {
-      amount: true,
-      ownerId: true,
-      shared: true,
-      splits: { select: { amount: true, budget: { select: { ownerId: true } } } },
-    },
+  const leaves = await fileableLeaves(householdId)
+  await changeCharge(householdId, id, async (tx, txn) => {
+    const payerId = txn.ownerId ?? userId
+    const { partnerAmount } = filingOf(txn, userId, leaves)
+    const partnerCents = partnerAmount == null ? null : toCents(partnerAmount)
+    await refile(tx, leaves, payerId, id, txn.amount.toNumber(), path, partnerCents)
   })
-  if (!txn) throw new UserFacingError('Charge not found')
-  const payerId = txn.ownerId ?? userId
-  const partnerCents =
-    txn.shared == null
-      ? null
-      : txn.splits
-          .filter((s) => s.budget.ownerId !== payerId)
-          .reduce((sum, s) => sum + toCents(s.amount.toNumber()), 0)
-
-  await refileTransaction(householdId, payerId, id, txn.amount.toNumber(), path, partnerCents)
-}
-
-async function filedTransaction(householdId: string, id: string) {
-  const txn = await prisma.transaction.findFirst({
-    where: { id, householdId },
-    select: { amount: true, ownerId: true, splits: { select: { budgetId: true }, take: 1 } },
-  })
-  if (!txn) throw new UserFacingError('Charge not found')
-  if (txn.splits.length === 0) throw new UserFacingError('Pick a category first')
-
-  const leaf = (await fileableLeaves(householdId)).find((l) => l.id === txn.splits[0].budgetId)
-  if (!leaf) throw new UserFacingError('That category can’t take charges anymore. Pick another one first.')
-  return { amount: txn.amount.toNumber(), ownerId: txn.ownerId, path: leaf.path }
 }
 
 export async function setTransactionSplitAmount(
   { userId, householdId }: Viewer,
   { id, partnerAmount }: { id: string; partnerAmount: number }
 ): Promise<void> {
-  const txn = await filedTransaction(householdId, id)
-  const totalCents = toCents(txn.amount)
-  const partnerCents = toCents(partnerAmount)
-  if (partnerCents < 0 || partnerCents > totalCents) {
-    throw new UserFacingError('The partner share must be between $0 and the full charge')
-  }
+  const lines = await spendingLines(householdId)
+  await changeCharge(householdId, id, async (tx, txn) => {
+    if (txn.splits.length === 0) throw new UserFacingError('Pick a category first')
+    const line = lines.find((l) => l.id === txn.splits[0].budgetId)
+    if (!line) throw new UserFacingError('That category can’t take charges anymore. Pick another one first.')
 
-  await refileTransaction(householdId, txn.ownerId ?? userId, id, txn.amount, txn.path, partnerCents)
+    const amount = txn.amount.toNumber()
+    const partnerCents = toCents(partnerAmount)
+    if (partnerCents < 0 || partnerCents > toCents(amount)) {
+      throw new UserFacingError('The partner share must be between $0 and the full charge')
+    }
+    await refile(tx, lines, txn.ownerId ?? userId, id, amount, line.path, partnerCents)
+  })
 }
 
 export interface FileInput {
@@ -310,38 +306,36 @@ async function fileTransaction(
     throw new UserFacingError('Give partnerPercent or partnerAmount, not both')
   }
 
-  const [txn, filed, leaves] = await Promise.all([
-    prisma.transaction.findFirst({ where: { id, householdId }, select: { ...FILING_SELECT, merchant: true } }),
-    filedWhere(householdId).then((where) => prisma.transaction.count({ where: { AND: [{ id, householdId }, where] } })),
-    fileableLeaves(householdId),
-  ])
-  if (!txn) throw new UserFacingError('Charge not found')
-  const now = filingOf(txn, userId, leaves)
-  if (filed > 0 && !overwrite) {
-    throw new UserFacingError(
-      `${txn.merchant} is already filed under ${now.category}, partner share ${fmtMoney(now.partnerAmount ?? 0)}. Set overwrite to change it.`
-    )
-  }
+  const [filedCharges, leaves] = await Promise.all([filedWhere(householdId), fileableLeaves(householdId)])
+  return changeCharge(householdId, id, async (tx, txn) => {
+    const filed = await tx.transaction.count({ where: { AND: [{ id, householdId }, filedCharges] } })
+    const now = filingOf(txn, userId, leaves)
+    if (filed > 0 && !overwrite) {
+      throw new UserFacingError(
+        `${txn.merchant} is already filed under ${now.category}, partner share ${fmtMoney(now.partnerAmount ?? 0)}. Set overwrite to change it.`
+      )
+    }
 
-  const amount = txn.amount.toNumber()
-  const payerId = txn.ownerId ?? userId
-  if (category == null) {
-    await refileTransaction(householdId, payerId, id, amount, null, null)
-    return { merchant: txn.merchant, amount, category: null, partnerAmount: null }
-  }
+    const amount = txn.amount.toNumber()
+    const payerId = txn.ownerId ?? userId
+    if (category == null) {
+      await refile(tx, leaves, payerId, id, amount, null, null)
+      return { merchant: txn.merchant, amount, category: null, partnerAmount: null }
+    }
 
-  const totalCents = toCents(amount)
-  const share = partnerAmount ?? now.partnerAmount
-  const partnerCents =
-    partnerPercent != null ? shareCents(amount, partnerPercent) : share == null ? null : toCents(share)
-  if (partnerCents != null && !(partnerCents >= 0 && partnerCents <= totalCents)) {
-    throw new UserFacingError('The partner share must be between $0 and the full charge')
-  }
+    const totalCents = toCents(amount)
+    const share = partnerAmount ?? now.partnerAmount
+    const partnerCents =
+      partnerPercent != null ? shareCents(amount, partnerPercent) : share == null ? null : toCents(share)
+    if (partnerCents != null && !(partnerCents >= 0 && partnerCents <= totalCents)) {
+      throw new UserFacingError('The partner share must be between $0 and the full charge')
+    }
 
-  const payable = leaves.filter((l) => (l.ownerId === payerId) === (partnerCents ?? 0) < totalCents)
-  const { path } = matchCategory(payable, category)[0]
-  await refileTransaction(householdId, payerId, id, amount, path, partnerCents)
-  return { merchant: txn.merchant, amount, category: path, partnerAmount: partnerCents == null ? null : partnerCents / 100 }
+    const payable = leaves.filter((l) => (l.ownerId === payerId) === (partnerCents ?? 0) < totalCents)
+    const { path } = matchCategory(payable, category)[0]
+    await refile(tx, leaves, payerId, id, amount, path, partnerCents)
+    return { merchant: txn.merchant, amount, category: path, partnerAmount: partnerCents == null ? null : partnerCents / 100 }
+  })
 }
 
 export async function fileTransactions(viewer: Viewer, items: readonly FileInput[]) {

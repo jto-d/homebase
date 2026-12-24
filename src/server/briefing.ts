@@ -1,18 +1,13 @@
-import { z } from 'zod'
+import type { Prisma } from '@prisma/client'
 import { prisma } from '@/lib/prisma'
 import { replaceSplits, shareCents, toCents, type BudgetLeaf } from '@/lib/budget'
 import { publicMessage, UserFacingError } from '@/lib/errors'
 import { fileableLeaves, filedWhere, seedIfEmpty } from './budget'
-import { chargesWithHistory } from './inbox'
+import { chargesWithHistory, convertPercent, membersOf, type Answer } from './inbox'
 import { waitingNotes } from './notes'
 import { requireHousehold, type Viewer } from './session'
-import { matchCategory, splitsFor } from './transactions'
+import { FILING_SELECT, filingOf, lockCharges, matchCategory, splitsFor } from './transactions'
 import { financialUpdates } from './updates'
-
-export interface Answer {
-  category: string
-  partnerPercent: number
-}
 
 export interface ProposalInput {
   id: string
@@ -22,13 +17,10 @@ export interface ProposalInput {
   options?: Answer[]
 }
 
-const answers = z.array(z.object({ category: z.string(), partnerPercent: z.number() }))
-
 export async function getDigest() {
   const viewer = await requireHousehold()
   const { householdId, userId } = viewer
-  const members = await prisma.user.findMany({ where: { householdId }, orderBy: { createdAt: 'asc' }, select: { id: true } })
-  const memberIds = members.map((m) => m.id)
+  const memberIds = (await membersOf(householdId)).map((m) => m.id)
   for (const id of memberIds) await seedIfEmpty(householdId, id)
   const [found, leaves, lastRun, notes, updates] = await Promise.all([
     filedWhere(householdId).then((filed) => chargesWithHistory(viewer, { NOT: filed })),
@@ -60,7 +52,7 @@ export async function getDigest() {
         seen: proposal != null,
         partnerPercent: category && percent != null && fits({ category, partnerPercent: percent }) ? percent : null,
         reason: proposal?.reason ?? null,
-        options: (answers.safeParse(proposal?.options).data ?? []).filter(fits),
+        options: (proposal?.options ?? []).filter(fits),
       }
     }),
   }
@@ -80,6 +72,7 @@ export type WaitingCharge = Digest['charges'][number]
 async function propose(
   { userId, householdId }: Viewer,
   leaves: readonly BudgetLeaf[],
+  members: readonly { id: string }[],
   { id, category, partnerPercent, reason, options }: ProposalInput
 ) {
   const txn = await prisma.transaction.findFirst({
@@ -118,6 +111,13 @@ async function propose(
     options: options?.map(check) ?? [],
   }
 
+  const toSave = (percent: number) => convertPercent(percent, txn.ownerId, members, userId)
+  const saved = {
+    ...proposal,
+    partnerPercent: partnerPercent == null ? null : toSave(partnerPercent),
+    options: proposal.options.map((o) => ({ ...o, partnerPercent: toSave(o.partnerPercent) })),
+  }
+
   await prisma.$transaction(async (tx) => {
     const { count } = await tx.transaction.updateMany({
       where: { id, householdId, shared: null, amount: txn.amount },
@@ -127,15 +127,16 @@ async function propose(
     if (category !== undefined) await replaceSplits(tx, id, path ? splitsFor(leaves, payerId, amount, path, null) : [])
     await tx.agentProposal.upsert({
       where: { transactionId: id },
-      create: { transactionId: id, ...proposal },
-      update: { ...proposal, createdAt: new Date() },
+      create: { transactionId: id, ...saved },
+      update: { ...saved, createdAt: new Date() },
     })
   })
   return { merchant: txn.merchant, amount, category: path ?? null, ...proposal }
 }
 
 export async function proposeTransactions(viewer: Viewer, items: readonly ProposalInput[]) {
-  if ((await prisma.user.count({ where: { householdId: viewer.householdId } })) < 2) {
+  const members = await membersOf(viewer.householdId)
+  if (members.length < 2) {
     throw new UserFacingError('Suggestions need two people in the household. Ask the person about each charge, then use file_transactions for what they approve.')
   }
 
@@ -143,7 +144,7 @@ export async function proposeTransactions(viewer: Viewer, items: readonly Propos
   const results = []
   for (const item of items) {
     try {
-      results.push({ id: item.id, ok: true, ...(await propose(viewer, leaves, item)) })
+      results.push({ id: item.id, ok: true, ...(await propose(viewer, leaves, members, item)) })
     } catch (error) {
       results.push({ id: item.id, ok: false, error: publicMessage(error) })
     }
@@ -154,37 +155,49 @@ export async function proposeTransactions(viewer: Viewer, items: readonly Propos
   return results
 }
 
-export interface Approval {
-  id: string
+interface Filing {
   amount: number
   category: string
   partnerAmount: number
 }
 
-type Filing = { id: string; amount?: number; category: string | null; partnerAmount: number | null }
+export interface Approval extends Filing {
+  id: string
+  note: string | null
+}
 
-async function fileBatch({ userId, householdId }: Viewer, items: readonly Filing[], expected: 'waiting' | 'filed') {
+export interface Undo {
+  id: string
+  category: string | null
+  approved: Filing
+}
+
+const FILED_SELECT = { ...FILING_SELECT, id: true, note: true } satisfies Prisma.TransactionSelect
+
+async function refileBatch<T extends { id: string }>(
+  { userId, householdId }: Viewer,
+  items: readonly T[],
+  resultOf: (item: T, row: Prisma.TransactionGetPayload<{ select: typeof FILED_SELECT }>, leaves: readonly BudgetLeaf[], held: ReadonlySet<string>) =>
+    { category: string | null; partnerCents: number | null } | null
+) {
   const leaves = await fileableLeaves(householdId)
+  const itemBy = new Map(items.map((item) => [item.id, item]))
   return prisma.$transaction(async (tx) => {
-    const locked = await tx.transaction.updateManyAndReturn({
-      where: {
-        householdId,
-        id: { in: items.map((i) => i.id) },
-        shared: expected === 'waiting' ? null : { not: null },
-      },
-      data: { shared: null },
-      select: { id: true, amount: true, ownerId: true },
+    await lockCharges(tx, householdId, [...itemBy.keys()])
+    const rows = await tx.transaction.findMany({
+      where: { householdId, id: { in: [...itemBy.keys()] } },
+      select: FILED_SELECT,
     })
-    const rows = new Map(locked.map((row) => [row.id, row]))
-    const ready = items.flatMap((item) => {
-      const row = rows.get(item.id)
-      if (!row || (item.amount != null && !row.amount.equals(item.amount))) return []
-      const partnerCents = item.partnerAmount == null ? null : toCents(item.partnerAmount)
+    const asking = await tx.purchaseNote.findMany({ where: { householdId }, select: { candidateIds: true } })
+    const held = new Set(asking.flatMap((note) => note.candidateIds))
+
+    const ready = rows.flatMap((row) => {
+      const result = resultOf(itemBy.get(row.id)!, row, leaves, held)
+      if (!result) return []
+      const { category, partnerCents } = result
       const splits =
-        item.category == null
-          ? []
-          : splitsFor(leaves, row.ownerId ?? userId, row.amount.toNumber(), item.category, partnerCents)
-      return [{ id: item.id, partnerCents, splits }]
+        category == null ? [] : splitsFor(leaves, row.ownerId ?? userId, row.amount.toNumber(), category, partnerCents)
+      return [{ id: row.id, shared: partnerCents == null ? null : partnerCents > 0, splits }]
     })
 
     const ids = ready.map((r) => r.id)
@@ -192,22 +205,29 @@ async function fileBatch({ userId, householdId }: Viewer, items: readonly Filing
     await tx.transactionSplit.createMany({
       data: ready.flatMap(({ id, splits }) => splits.map((split) => ({ transactionId: id, ...split }))),
     })
-    const decided = ready.filter((r) => r.partnerCents != null)
-    for (const shared of [true, false]) {
-      const matching = decided.filter((r) => r.partnerCents! > 0 === shared).map((r) => r.id)
+    for (const shared of [true, false, null]) {
+      const matching = ready.filter((r) => r.shared === shared).map((r) => r.id)
       await tx.transaction.updateMany({ where: { id: { in: matching } }, data: { shared } })
     }
-    return { done: ids, skipped: items.map((i) => i.id).filter((id) => !ids.includes(id)) }
+    return { done: ids, skipped: [...itemBy.keys()].filter((id) => !ids.includes(id)) }
   })
 }
 
 export async function approveCharges(viewer: Viewer, { items }: { items: readonly Approval[] }) {
-  return fileBatch(viewer, items, 'waiting')
+  return refileBatch(viewer, items, (item, row, _leaves, held) => {
+    const unchanged = row.shared == null && row.amount.equals(item.amount) && row.note === item.note
+    if (!unchanged || held.has(row.id)) return null
+    return { category: item.category, partnerCents: toCents(item.partnerAmount) }
+  })
 }
 
-export async function undoApproval(
-  viewer: Viewer,
-  { items }: { items: readonly { id: string; category: string | null }[] }
-) {
-  return fileBatch(viewer, items.map((item) => ({ ...item, partnerAmount: null })), 'filed')
+export async function undoApproval(viewer: Viewer, { items }: { items: readonly Undo[] }) {
+  return refileBatch(viewer, items, ({ category, approved }, row, leaves) => {
+    const now = filingOf(row, viewer.userId, leaves)
+    const unchanged =
+      row.amount.equals(approved.amount) &&
+      now.category === approved.category &&
+      now.partnerAmount === approved.partnerAmount
+    return unchanged ? { category, partnerCents: null } : null
+  })
 }

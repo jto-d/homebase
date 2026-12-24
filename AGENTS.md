@@ -229,11 +229,14 @@ split rows instead of building another badge.
 - A budget never stores what was spent. Spend is always summed from `TransactionSplit`.
 - A transaction's splits sum to its full amount, or it has none (no category yet). With two people, a charge
   is filed only once it has splits and `shared` is decided. `replaceSplits` replaces them
-  all at once and must run inside the caller's `$transaction`.
+  all at once and must run inside the caller's `$transaction`, after `lockCharges` and before reading the charge. Without
+  the lock, two people saving at once leave two sets of splits.
 - `shared: null` means the split is undecided, `false` means all on the payer. Undecided is not zero.
 - `buildBudgetTree` is the only roll-up. A parent's budget is the sum of its children, but its spent is its
   own splits plus theirs, so charges filed before it had children still count.
-- File only into leaves outside a savings subtree. A savings row holds a typed transfer for that month.
+- Renaming a line to a name only the other person has pairs the two up. Changes to lines run under `lockLines`, so two
+  people can't add the same line twice.
+- File only into leaves outside a savings subtree. Changing the split of a charge filed on a parent keeps it there. A savings row holds a typed transfer for that month.
 - `getBudgetMonth` and `getDigest` seed a default tree for someone who has none, since a new person lands on Briefing. A read that must not write checks first.
 - Lines cover each other. Over is red only when the whole month is over, and nothing carries into the next month.
 - A month's over is covered by unbudgeted income, then savings not moved yet from the bottom of the list, then
@@ -248,7 +251,11 @@ split rows instead of building another badge.
 **Briefing**
 
 - While Briefing asks which charge a note is for, those charges are held out of "Approve all". Otherwise one
-  could be filed without the split its note asked for.
+  could be filed without the split its note asked for. `approveCharges` checks this again, and that the note and amount are
+  what the page showed, because the page may be old.
+- Undo skips a charge whose category, split or amount is no longer what was approved: the other person changed it.
+- A joint charge has no payer, so a suggested split is saved as if the household's first member paid and turned around
+  for the other (`convertPercent`).
 - Buttons that file a charge skip clicks with `e.detail` of 2 or more. The filed group collapses, so the
   second half of a double-click would land on the next group's button.
 - `src/lib/updates.ts` decides which financial updates show, and holds every threshold. An update is a sentence, a

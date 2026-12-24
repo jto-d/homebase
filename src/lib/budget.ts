@@ -121,16 +121,20 @@ export function nodePaths(
   return new Map(nodes.map((n) => [n.id, lineage(byId, n).map((l) => l.label).join(PATH_SEPARATOR)]))
 }
 
-export function budgetLeaves(
-  nodes: readonly { id: string; label: string; parentId: string | null; ownerId: string; isSavings: boolean }[]
-): BudgetLeaf[] {
-  const paths = nodePaths(nodes)
-  const hasChildren = new Set(nodes.map((n) => n.parentId).filter((id) => id != null))
-  const savings = savingsNodeIds(nodes)
+type LineData = { id: string; label: string; parentId: string | null; ownerId: string; isSavings: boolean }
 
+export function outsideSavings(nodes: readonly LineData[]): BudgetLeaf[] {
+  const paths = nodePaths(nodes)
+  const savings = savingsNodeIds(nodes)
   return nodes
-    .filter((node) => !hasChildren.has(node.id) && !savings.has(node.id))
+    .filter((node) => !savings.has(node.id))
     .map((node) => ({ id: node.id, path: paths.get(node.id)!, ownerId: node.ownerId }))
+}
+
+export function budgetLeaves(nodes: readonly LineData[]): BudgetLeaf[] {
+  const hasChildren = new Set(nodes.map((n) => n.parentId))
+  return outsideSavings(nodes)
+    .filter((line) => !hasChildren.has(line.id))
     .sort((a, b) => a.path.localeCompare(b.path))
 }
 

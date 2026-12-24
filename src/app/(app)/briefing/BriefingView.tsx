@@ -17,7 +17,7 @@ import { focusOutline, tabularNums } from '@/lib/sx'
 import type { UpdateOf } from '@/lib/updates'
 import { useHeld } from '@/lib/useHeld'
 import type { ActionResult } from '@/server/action'
-import type { Digest } from '@/server/briefing'
+import type { Digest, Undo } from '@/server/briefing'
 import type { WaitingNote } from '@/server/notes'
 import { BankStatus } from '../BankStatus'
 import { useHousehold } from '../HouseholdContext'
@@ -81,7 +81,7 @@ export function BriefingView({ data }: { data: Digest }) {
   const asks = data.notes
     .filter((n) => !gone.includes(n.id))
     .map((note) => ({ note, charges: waiting.filter((c) => note.candidateIds.includes(c.id)) }))
-  const held = new Set(asks.flatMap((a) => a.charges.map((c) => c.id)))
+  const held = new Set(data.notes.flatMap((n) => n.candidateIds))
   const { ready, groups, questions, withAgent } = sortDigest(
     theirs(person).filter((c) => !held.has(c.id)),
     edits
@@ -126,6 +126,7 @@ export function BriefingView({ data }: { data: Digest }) {
         amount: c.amount,
         category: c.category!,
         partnerAmount: partnerShare(c),
+        note: c.note,
       }))
       const saved = new Map(charges.map((c) => [c.id, c.saved]))
       keepFocus()
@@ -133,7 +134,9 @@ export function BriefingView({ data }: { data: Digest }) {
         hide(items.map((i) => i.id))
         const result = await send(actions.approve({ items }))
         if (!result) return
-        const done = result.done.map((id) => ({ id, category: saved.get(id) ?? null }))
+        const done = items
+          .filter((i) => result.done.includes(i.id))
+          .map(({ id, note, ...approved }) => ({ id, category: saved.get(id) ?? null, approved }))
         const message = [
           done.length > 0 ? `Approved ${plural(done.length, 'charge')}.` : null,
           result.skipped.length > 0
@@ -215,7 +218,7 @@ export function BriefingView({ data }: { data: Digest }) {
     })
   }
 
-  function undo(items: { id: string; category: string | null }[]) {
+  function undo(items: Undo[]) {
     startTransition(async () => {
       const result = await send(actions.undo({ items }))
       if (result?.skipped.length) {
