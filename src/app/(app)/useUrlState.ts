@@ -12,7 +12,9 @@ export function useUrlState<T extends MonthSel>(loaded: T) {
 
   function go(patch: Partial<T>, how: 'push' | 'replace' = 'push') {
     const next = { ...shown, ...patch }
-    const query = new URLSearchParams(Object.entries(next).map(([key, value]) => [key, String(value)]))
+    const query = new URLSearchParams(
+      Object.entries(next).flatMap(([key, value]) => (value === '' ? [] : [[key, String(value)]]))
+    )
     startTransition(() => {
       show(next)
       router[how](`?${query}`, { scroll: false })

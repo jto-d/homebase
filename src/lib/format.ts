@@ -1,4 +1,4 @@
-import type { MonthSel } from './date'
+import { daysAgo, type MonthSel } from './date'
 
 const money = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' })
 
@@ -40,6 +40,28 @@ export function fmtDay(iso: string): string {
     day: 'numeric',
     timeZone: 'UTC',
   })
+}
+
+export function fmtLongDay(iso: string): string {
+  return new Date(iso).toLocaleDateString('en-US', {
+    weekday: 'long',
+    month: 'long',
+    day: 'numeric',
+    year: 'numeric',
+    timeZone: 'UTC',
+  })
+}
+
+export function dayHeading(iso: string, withYear: boolean): string {
+  const day = new Date(iso).toLocaleDateString('en-US', {
+    weekday: 'short',
+    month: 'short',
+    day: 'numeric',
+    year: withYear ? 'numeric' : undefined,
+    timeZone: 'UTC',
+  })
+  const ago = daysAgo(iso)
+  return ago === 0 ? `Today, ${day}` : ago === 1 ? `Yesterday, ${day}` : day
 }
 
 export function whenRan(iso: string): string {

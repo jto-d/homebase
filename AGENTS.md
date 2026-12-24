@@ -247,6 +247,12 @@ badge.
 - Buttons that file a charge skip clicks with `e.detail` of 2 or more. The filed group leaves at once, so the
   second half of a double-click would land on the next group's button.
 
+**Transactions**
+
+- The page is for reading. Approving a charge happens on Briefing or through an agent, never here; the details
+  panel edits charges that are already filed.
+- Search ignores the month and stops at 200 rows. The count and total beside it cover every match.
+
 **Plaid**
 
 - A positive amount is money out. Zero or less is a refund or deposit, and is skipped.

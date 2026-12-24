@@ -1,301 +1,304 @@
 'use client'
 
-import { useMemo, useOptimistic, useState, useTransition } from 'react'
-import Alert from '@mui/material/Alert'
+import { useOptimistic, useState, useTransition } from 'react'
+import Link from 'next/link'
 import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
-import Collapse from '@mui/material/Collapse'
+import Drawer from '@mui/material/Drawer'
+import MuiLink from '@mui/material/Link'
 import Typography from '@mui/material/Typography'
+import useMediaQuery from '@mui/material/useMediaQuery'
+import type { Theme } from '@mui/material/styles'
 import AccountBalanceIcon from '@mui/icons-material/AccountBalanceOutlined'
-import CheckCircleOutlineIcon from '@mui/icons-material/CheckCircleOutlineOutlined'
-import ExpandMoreIcon from '@mui/icons-material/ExpandMoreOutlined'
+import { toast } from 'sonner'
+import { LinkBankDialog } from '@/components/LinkBankDialog'
 import { MonthStepper } from '@/components/MonthStepper'
-import { Eyebrow, ProgressBar, Segmented, Stack, SurfaceCard } from '@/components/ui'
+import { Row, Stack, SurfaceCard } from '@/components/ui'
 import { attempt } from '@/lib/attempt'
+import { roundCents, sumMoney } from '@/lib/budget'
 import type { MonthSel } from '@/lib/date'
-import { memberLabel } from '@/lib/members'
-import { icon, motion, radius } from '@/lib/tokens'
+import { dayHeading, fmtMoney, monthLabel, plural } from '@/lib/format'
+import { tabularNums } from '@/lib/sx'
+import { radius, shadow } from '@/lib/tokens'
 import type { ActionResult } from '@/server/action'
-import type { Transaction, TransactionsMonth } from '@/server/transactions'
+import type { Charge, Transactions } from '@/server/transactions'
 import { BankStatus } from '../BankStatus'
 import { useHousehold } from '../HouseholdContext'
 import { LoadingArea } from '../LoadingArea'
 import { PageHeader } from '../PageHeader'
+import { PersonSwitch } from '../PersonSwitch'
 import { useUrlState } from '../useUrlState'
+import * as actions from './actions'
 import { AddTransactionDialog } from './AddTransactionDialog'
-import { DeleteTransactionDialog } from './DeleteTransactionDialog'
-import { LinkBankDialog } from '@/components/LinkBankDialog'
-import { TransactionRow, type CategoryGroup } from './TransactionRow'
-import { SplitShareDialog } from './SplitShareDialog'
-import {
-  createLinkToken,
-  createTransaction,
-  deleteTransaction,
-  linkBank,
-  setCategory,
-  setShared,
-  setSplitAmount,
-  updateAmount,
-} from './actions'
+import { ChargeDetails } from './ChargeDetails'
+import { ChargeRow, rowId } from './ChargeRow'
+import { SearchField } from './SearchField'
 
-type Tab = 'all' | 'unfiled' | 'filed'
+type Edit = Partial<Charge> & { gone?: boolean }
 
-function groupPaths(paths: readonly string[]): CategoryGroup[] {
-  const byGroup = new Map<string, string[]>()
-  for (const path of paths) {
-    const group = path.split(' › ')[0]!
-    if (!byGroup.has(group)) byGroup.set(group, [])
-    byGroup.get(group)!.push(path)
-  }
-  return Array.from(byGroup, ([group, paths]) => ({ group, paths }))
+const EVERYONE = 'everyone'
+const NONE: Record<string, Edit> = {}
+
+const focusRow = (id?: string) => id && document.getElementById(rowId(id))?.focus()
+
+function byDay(charges: Charge[]) {
+  const days = new Map<string, Charge[]>()
+  for (const c of charges) days.set(c.date, [...(days.get(c.date) ?? []), c])
+  return [...days]
 }
 
-const NONE: Record<string, number> = {}
-
-export function TransactionsView({ month, data }: { month: MonthSel; data: TransactionsMonth }) {
-  const { leaves, transactions, hasLinkedBank } = data
+export function TransactionsView({ list, data }: { list: MonthSel & { ownerId: string; q: string }; data: Transactions }) {
   const { me, partner, members, budgetStart } = useHousehold()
-  const { shown, go, loading } = useUrlState(month)
-  const [tab, setTab] = useState<Tab>('all')
-  const [error, setError] = useState<string | null>(null)
+  const { shown, go, loading } = useUrlState(list)
+  const isPhone = useMediaQuery((theme: Theme) => theme.breakpoints.down('md'))
   const [addOpen, setAddOpen] = useState(false)
   const [linkOpen, setLinkOpen] = useState(false)
-  const [splitFor, setSplitFor] = useState<Transaction | null>(null)
-  const [deleting, setDeleting] = useState<Transaction | null>(null)
-  const [closed, setClosed] = useState<Record<string, boolean>>({ Filed: true })
+  const [openId, setOpenId] = useState<string | null>(null)
   const [, startTransition] = useTransition()
-  const [amountOverrides, overrideAmount] = useOptimistic(NONE, (prev, edit: Record<string, number>) => ({
+  const [edits, showEdit] = useOptimistic(NONE, (prev, [id, edit]: [string, Edit]) => ({
     ...prev,
-    ...edit,
+    [id]: { ...prev[id], ...edit },
   }))
 
-  const pathById = useMemo(() => new Map(leaves.map((l) => [l.id, l.path])), [leaves])
-  const ownerById = useMemo(() => new Map(leaves.map((l) => [l.id, l.ownerId])), [leaves])
-
-  function counterpartyFor(txn: Transaction): typeof partner {
-    if (!partner) return null
-    const payerId = txn.ownerId ?? me.id
-    return payerId === me.id ? partner : me
-  }
-
-  function counterpartyAmount(txn: Transaction): number | null {
-    if (txn.shared !== true) return null
-    const payerId = txn.ownerId ?? me.id
-    return txn.splits
-      .filter((s) => ownerById.get(s.budgetId) !== payerId)
-      .reduce((total, s) => total + s.amount, 0)
-  }
-  const categoryGroups = useMemo(
-    () => groupPaths(Array.from(new Set(leaves.map((l) => l.path))).sort()),
-    [leaves]
-  )
-
-  function isFiled(txn: Transaction): boolean {
-    return txn.splits.length > 0 && (partner == null || txn.shared != null)
-  }
-
-  const unfiled = transactions.filter((t) => !isFiled(t))
-  const filed = transactions.filter(isFiled)
-  const total = transactions.length
-  const filedPct = total === 0 ? 1 : filed.length / total
+  const query = list.q.trim()
+  const charges = data.charges.filter((c) => !edits[c.id]?.gone).map((c) => ({ ...c, ...edits[c.id] }))
+  const open = charges.find((c) => c.id === openId) ?? null
+  const besideList = open != null && !isPhone
+  const waiting = charges.filter((c) => !c.filed).length
+  const unlistedTotal = data.total - sumMoney(data.charges, (c) => c.amount)
+  const count = data.count - (data.charges.length - charges.length)
 
   async function send<T>(sent: Promise<ActionResult<T>>): Promise<ActionResult<T>> {
     const result = await attempt(sent)
-    setError(result.error ?? null)
+    if (result.error) toast.error(result.error)
     return result
   }
 
-  function handleAmount(id: string, amount: number) {
-    startTransition(async () => {
-      overrideAmount({ [id]: amount })
-      await send(updateAmount({ id, amount }))
-    })
-  }
-
-  function payerLabel(txn: Transaction): string {
-    if (!txn.ownerId) return 'Joint'
-    return memberLabel(members.find((m) => m.id === txn.ownerId) ?? me)
-  }
-
-  function accountLabel(txn: Transaction): string | null {
-    if (!txn.account) return null
-    return txn.account.mask ? `${txn.account.name} •${txn.account.mask}` : txn.account.name
-  }
-
-  function renderGroup(title: string, tone: string, items: Transaction[]) {
-    if (items.length === 0) return null
-    const collapsed = !!closed[title]
-    return (
-      <Box key={title}>
-        <Stack
-          direction="row"
-          align="center"
-          gap={1}
-          onClick={() => setClosed((p) => ({ ...p, [title]: !p[title] }))}
-          sx={{
-            px: 2.5,
-            pt: 2,
-            pb: collapsed ? 2 : 0.5,
-            cursor: 'pointer',
-            '&:hover': { bgcolor: 'hover.row' },
-          }}
-        >
-          <ExpandMoreIcon
-            sx={{
-              fontSize: icon.md,
-              color: 'text.secondary',
-              transform: collapsed ? 'rotate(-90deg)' : 'none',
-              transition: `transform ${motion.fast}`,
-            }}
-          />
-          <Eyebrow color={tone}>{title}</Eyebrow>
-          <Box
-            sx={{
-              display: 'inline-grid',
-              placeItems: 'center',
-              minWidth: 20,
-              height: 18,
-              px: 0.75,
-              borderRadius: radius.pill,
-              bgcolor: 'background.control',
-              color: 'text.secondary',
-              typography: 'note',
-            }}
-          >
-            {items.length}
-          </Box>
-        </Stack>
-        <Collapse in={!collapsed}>
-          {items.map((txn, i) => (
-            <TransactionRow
-              key={txn.id}
-              txn={{
-                ...txn,
-                amount: amountOverrides[txn.id] ?? txn.amount,
-                originalAmount: txn.originalAmount ?? (amountOverrides[txn.id] != null ? txn.amount : null),
-              }}
-              payerLabel={payerLabel(txn)}
-              accountLabel={accountLabel(txn)}
-              counterparty={counterpartyFor(txn)}
-              currentPath={txn.splits[0] ? (pathById.get(txn.splits[0].budgetId) ?? null) : null}
-              counterpartyAmount={counterpartyAmount(txn)}
-              categoryGroups={categoryGroups}
-              onSetCategory={(path) => send(setCategory({ id: txn.id, path }))}
-              onSetShared={(shared) => send(setShared({ id: txn.id, shared }))}
-              onSetAmount={(amount) => handleAmount(txn.id, amount)}
-              onOpenSplit={() => setSplitFor(txn)}
-              onDelete={() => setDeleting(txn)}
-              last={i === items.length - 1}
-            />
-          ))}
-        </Collapse>
-      </Box>
+  function save(id: string, edit: Edit, sent: () => Promise<ActionResult<unknown>>): Promise<boolean> {
+    return new Promise((resolve) =>
+      startTransition(async () => {
+        showEdit([id, edit])
+        resolve(!(await send(sent())).error)
+      })
     )
   }
+
+  function close() {
+    focusRow(openId ?? undefined)
+    setOpenId(null)
+  }
+
+  function setAmount({ id, amount, originalAmount, partnerAmount }: Charge, next: number) {
+    const original = originalAmount ?? amount
+    save(
+      id,
+      {
+        amount: next,
+        originalAmount: original === next ? null : original,
+        partnerAmount: partnerAmount && roundCents((partnerAmount / amount) * next),
+      },
+      () => actions.updateAmount({ id, amount: next })
+    )
+  }
+
+  function remove({ id }: Charge) {
+    const at = charges.findIndex((c) => c.id === id)
+    const neighbor = (charges[at + 1] ?? charges[at - 1])?.id
+    setOpenId(null)
+    save(id, { gone: true }, () => actions.deleteTransaction({ id }))
+    setTimeout(() => focusRow(neighbor))
+  }
+
+  function onKeyDown(e: React.KeyboardEvent<HTMLElement>) {
+    if (e.defaultPrevented) return
+    if (e.key === 'Escape' && open) return close()
+    if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return
+    const at = charges.findIndex((c) => rowId(c.id) === document.activeElement?.id)
+    const next = at < 0 ? undefined : charges[at + (e.key === 'ArrowDown' ? 1 : -1)]
+    if (!next) return
+    e.preventDefault()
+    focusRow(next.id)
+    if (open) setOpenId(next.id)
+  }
+
+  const details = open && (
+    <ChargeDetails
+      key={open.id}
+      charge={open}
+      categories={data.categories}
+      onAmount={(amount) => setAmount(open, amount)}
+      onCategory={(path) => save(open.id, { category: path }, () => actions.setCategory({ id: open.id, path }))}
+      onSplit={(partnerAmount) =>
+        save(open.id, { partnerAmount }, () => actions.setSplitAmount({ id: open.id, partnerAmount }))
+      }
+      onNote={(note) => save(open.id, { note: note || null }, () => actions.setNote({ id: open.id, note }))}
+      onDelete={() => remove(open)}
+      onClose={close}
+    />
+  )
 
   return (
     <Stack gap={3}>
       <PageHeader
-        heading={<MonthStepper title="Transactions" value={shown} onChange={go} min={budgetStart} />}
-        menu={[{ label: hasLinkedBank ? 'Link another bank' : 'Link a bank', onClick: () => setLinkOpen(true) }]}
+        heading={
+          <MonthStepper title="Transactions" value={shown} onChange={(month) => go({ ...month, q: '' })} min={budgetStart} />
+        }
+        people={
+          partner && (
+            <PersonSwitch
+              value={shown.ownerId || EVERYONE}
+              onChange={(id) => go({ ownerId: id === EVERYONE ? '' : id })}
+              everyone={EVERYONE}
+            />
+          )
+        }
+        menu={[{ label: data.hasLinkedBank ? 'Link another bank' : 'Link a bank', onClick: () => setLinkOpen(true) }]}
         add={{ label: 'Add', onClick: () => setAddOpen(true) }}
       />
 
-      {error && <Alert severity="error" onClose={() => setError(null)}>{error}</Alert>}
-      <BankStatus />
+      <Stack gap={1.5}>
+        <SearchField value={shown.q} onSearch={(q) => go({ q }, 'replace')} />
+        <Row justify="between" gap={2} wrap sx={{ rowGap: 0.5 }}>
+          <Typography variant="body" sx={{ color: 'text.secondary', ...tabularNums }}>
+            <output>
+              {plural(count, 'charge')}, {fmtMoney(roundCents(unlistedTotal + sumMoney(charges, (c) => c.amount)))}
+              {query && ' across every month'}.
+            </output>
+            {query && data.count > data.charges.length && ` Showing the newest ${data.charges.length}.`}
+            {!query && waiting > 0 && (
+              <>
+                {' '}
+                {waiting} not approved yet.{' '}
+                <MuiLink component={Link} href={shown.ownerId ? `/briefing?ownerId=${shown.ownerId}` : '/briefing'}>
+                  Review on Briefing
+                </MuiLink>
+              </>
+            )}
+          </Typography>
+          <BankStatus />
+        </Row>
+      </Stack>
 
       <LoadingArea loading={loading}>
-        <SurfaceCard>
-          <Stack direction="row" align="center" justify="between" gap={2.5} sx={{ px: 2.5, py: 1.75, borderBottom: '1px solid', borderColor: 'divider', bgcolor: 'background.sunken' }}>
-            <Stack sx={{ minWidth: 220 }} gap={0.5}>
-              <Stack direction="row" justify="between">
-                <Eyebrow>Filed</Eyebrow>
-                <Typography variant="label" sx={{ fontWeight: 600 }}>
-                  {filed.length} of {total}
-                </Typography>
-              </Stack>
-              <ProgressBar value={filedPct} color="chart.spent" thin />
+        {charges.length === 0 ? (
+          <Stack align="start" gap={2} sx={{ py: 3 }}>
+            <Stack gap={0.5}>
+              <Typography variant="panelTitle" component="h2">
+                {query ? `Nothing matches “${query}”` : `No charges in ${monthLabel(list.year, list.month)}`}
+              </Typography>
+              <Typography variant="paragraph" sx={{ color: 'text.secondary' }}>
+                {query
+                  ? 'Search looks at merchants, notes, categories and amounts in every month.'
+                  : 'Charges show up here once your bank reports them.'}
+              </Typography>
             </Stack>
-            <Segmented
-              value={tab}
-              onChange={(v) => setTab(v as Tab)}
-              options={[
-                { value: 'all', label: `All ${total}` },
-                { value: 'unfiled', label: `Unfiled ${unfiled.length}` },
-                { value: 'filed', label: `Filed ${filed.length}` },
-              ]}
-            />
+            {!query && !data.hasLinkedBank && (
+              <Button variant="outlined" startIcon={<AccountBalanceIcon />} onClick={() => setLinkOpen(true)}>
+                Link a bank
+              </Button>
+            )}
           </Stack>
-
-          {tab !== 'filed' && renderGroup('Needs assignment', 'warning.main', unfiled)}
-          {tab !== 'unfiled' && renderGroup('Filed', 'text.secondary', filed)}
-
-          {total > 0 && unfiled.length === 0 && tab !== 'filed' && (
-            <Stack align="center" gap={1} sx={{ py: 6, px: 3, textAlign: 'center' }}>
-              <Box sx={{ width: 44, height: 44, borderRadius: radius.pill, bgcolor: 'primary.light', display: 'grid', placeItems: 'center' }}>
-                <CheckCircleOutlineIcon sx={{ color: 'primary.main' }} />
+        ) : (
+          <Box
+            onKeyDown={onKeyDown}
+            sx={{
+              display: 'grid',
+              gridTemplateColumns: besideList ? 'minmax(0, 1fr) 340px' : 'minmax(0, 1fr)',
+              alignItems: 'start',
+              gap: 3,
+            }}
+          >
+            <SurfaceCard>
+              {byDay(charges).map(([date, items], i) => (
+                <Box key={date} component="section" aria-label={dayHeading(date, query !== '')}>
+                  <Row
+                    justify="between"
+                    sx={{
+                      height: 32,
+                      px: 2.5,
+                      bgcolor: 'background.sunken',
+                      borderTop: i > 0 ? '1px solid' : 'none',
+                      borderBottom: '1px solid',
+                      borderColor: 'divider',
+                      typography: 'label',
+                      color: 'text.secondary',
+                      ...tabularNums,
+                    }}
+                  >
+                    <span>{dayHeading(date, query !== '')}</span>
+                    {items.length > 1 && <span>{fmtMoney(sumMoney(items, (c) => c.amount))}</span>}
+                  </Row>
+                  {items.map((c) => (
+                    <ChargeRow
+                      key={c.id}
+                      charge={c}
+                      selected={c.id === openId}
+                      narrow={besideList}
+                      onSelect={() => setOpenId(c.id === openId ? null : c.id)}
+                    />
+                  ))}
+                </Box>
+              ))}
+            </SurfaceCard>
+            {besideList && (
+              <Box
+                component="aside"
+                aria-label="Charge details"
+                sx={{
+                  position: 'sticky',
+                  top: 76,
+                  maxHeight: 'calc(100dvh - 92px)',
+                  overflowY: 'auto',
+                  p: 2.5,
+                  bgcolor: 'background.paper',
+                  border: '1px solid',
+                  borderColor: 'divider',
+                  borderRadius: radius.card,
+                  boxShadow: shadow.raised,
+                }}
+              >
+                {details}
               </Box>
-              <Typography variant="panelTitle">Everything&rsquo;s filed</Typography>
-              <Typography variant="paragraph" sx={{ color: 'text.secondary' }}>
-                All {total} transactions are assigned to a budget{partner ? ', a split, or both' : ''}.
-              </Typography>
-            </Stack>
-          )}
-
-          {total === 0 && (
-            <Stack align="start" gap={2} sx={{ px: 2.5, py: 3 }}>
-              <Typography variant="paragraph" sx={{ color: 'text.secondary' }}>
-                Nothing this month.
-              </Typography>
-              {!hasLinkedBank && (
-                <Button variant="outlined" startIcon={<AccountBalanceIcon />} onClick={() => setLinkOpen(true)}>
-                  Link a bank
-                </Button>
-              )}
-            </Stack>
-          )}
-        </SurfaceCard>
+            )}
+          </Box>
+        )}
       </LoadingArea>
+
+      <Drawer
+        anchor="bottom"
+        open={open != null && isPhone}
+        onClose={close}
+        slotProps={{
+          paper: {
+            'aria-label': 'Charge details',
+            sx: {
+              maxHeight: '88dvh',
+              p: 2.5,
+              borderTopLeftRadius: radius.dialog,
+              borderTopRightRadius: radius.dialog,
+            },
+          },
+        }}
+      >
+        {isPhone && details}
+        <Box sx={{ flex: 'none', height: 'env(safe-area-inset-bottom)' }} />
+      </Drawer>
 
       <AddTransactionDialog
         open={addOpen}
         onClose={() => setAddOpen(false)}
         members={members}
         meId={me.id}
-        onSubmit={async (input) => (await send(createTransaction(input))).error == null}
+        onSubmit={async (input) => !(await send(actions.createTransaction(input))).error}
       />
-
-      {splitFor && counterpartyFor(splitFor) && (
-        <SplitShareDialog
-          onClose={() => setSplitFor(null)}
-          merchant={splitFor.merchant}
-          amount={splitFor.amount}
-          payer={members.find((m) => m.id === splitFor.ownerId) ?? me}
-          counterparty={counterpartyFor(splitFor)!}
-          initialCounterpartyAmount={counterpartyAmount(splitFor)}
-          onSubmit={async (share) =>
-            (await send(setSplitAmount({ id: splitFor.id, partnerAmount: share }))).error == null
-          }
-          onUnsplit={async () => (await send(setShared({ id: splitFor.id, shared: null }))).error == null}
-        />
-      )}
-
-      {deleting && (
-        <DeleteTransactionDialog
-          merchant={deleting.merchant}
-          amount={deleting.amount}
-          onClose={() => setDeleting(null)}
-          onConfirm={() => send(deleteTransaction({ id: deleting.id }))}
-        />
-      )}
 
       <LinkBankDialog
         open={linkOpen}
         onClose={() => setLinkOpen(false)}
         members={members}
         meId={me.id}
-        createLinkToken={async () => (await send(createLinkToken({}))).data ?? null}
-        onLinked={async (input) => (await send(linkBank(input))).error == null}
+        createLinkToken={async () => (await send(actions.createLinkToken({}))).data ?? null}
+        onLinked={async (input) => !(await send(actions.linkBank(input))).error}
       />
     </Stack>
   )
