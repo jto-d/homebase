@@ -1,6 +1,6 @@
 import { prisma } from '@/lib/prisma'
 import { nodePaths, roundCents } from '@/lib/budget'
-import { parseDateOnly } from '@/lib/date'
+import { parseDateOnly, parseMonth } from '@/lib/date'
 import { publicMessage, UserFacingError } from '@/lib/errors'
 import { memberLabel } from '@/lib/members'
 import { setNodeBudget, setNodeContributed } from './budget'
@@ -18,7 +18,7 @@ export async function setBudgets(
   }
 ) {
   const { householdId } = viewer
-  const [year, month] = input.split('-').map(Number) as [number, number]
+  const { year, month } = parseMonth(input)
   const { id: ownerId } = await personOrMe(viewer, person)
   const nodes = await prisma.budgetNode.findMany({
     where: { householdId, ownerId },
@@ -26,13 +26,12 @@ export async function setBudgets(
     include: { months: { where: { year, month } } },
   })
   const paths = nodePaths(nodes)
-  const lines = nodes.map((n) => ({ id: n.id, label: n.label, ownerId, path: paths.get(n.id)!, saved: n.months[0] }))
+  const lines = nodes.map((n) => ({ id: n.id, path: paths.get(n.id)!, saved: n.months[0] }))
 
   const results = []
   for (const { category, budget, contributed } of items) {
     try {
-      const { id, path } = matchCategory(lines, category)[0]!
-      const saved = lines.find((l) => l.id === id)!.saved
+      const { id, path, saved } = matchCategory(lines, category)[0]
       const changes: Record<string, { from: number; to: number }> = {}
       if (contributed != null) {
         await setNodeContributed(householdId, { year, month, items: [{ id, amount: contributed }] })

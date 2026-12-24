@@ -9,7 +9,7 @@ import type { PlaidItem } from '@prisma/client'
 import { prisma } from '@/lib/prisma'
 import { publicMessage } from '@/lib/errors'
 import { plaidClient, plaid, upsertPlaidAccounts } from '@/lib/plaid'
-import { monthRange, parseDateOnly } from '@/lib/date'
+import { budgetStartOf, monthRange, parseDateOnly } from '@/lib/date'
 import { assertMember } from './household'
 import { requireHousehold } from './session'
 
@@ -52,10 +52,8 @@ export async function syncBanks(householdId: string): Promise<void> {
     }),
   ])
 
-  const cutoff =
-    household.budgetStartYear != null && household.budgetStartMonth != null
-      ? monthRange({ year: household.budgetStartYear, month: household.budgetStartMonth }).gte
-      : null
+  const start = budgetStartOf(household)
+  const cutoff = start && monthRange(start).gte
 
   await Promise.all(items.map((item) => syncBank(item, cutoff)))
 }
@@ -222,7 +220,7 @@ async function syncTransactions(item: PlaidItem, cutoff: Date | null): Promise<b
 
 export async function createPlaidLinkToken(
   userId: string,
-  { investments }: { investments?: boolean | null }
+  { investments }: { investments?: boolean }
 ): Promise<string> {
   const redirectUri = process.env.PLAID_REDIRECT_URI
   const res = await plaid(() =>
@@ -244,22 +242,21 @@ export async function linkPlaidItem(
     publicToken: string
     institutionName: string
     ownerId?: string | null
-    investmentsOnly?: boolean | null
+    investmentsOnly?: boolean
   }
-): Promise<{ id: string }> {
+): Promise<void> {
   if (ownerId) await assertMember(householdId, ownerId)
 
   const exchange = await plaid(() => plaidClient.itemPublicTokenExchange({ public_token: publicToken }))
 
-  return prisma.plaidItem.create({
+  await prisma.plaidItem.create({
     data: {
       householdId,
       itemId: exchange.data.item_id,
       accessToken: exchange.data.access_token,
       institutionName,
       ownerId: ownerId ?? null,
-      investmentsOnly: investmentsOnly ?? false,
+      investmentsOnly,
     },
-    select: { id: true },
   })
 }

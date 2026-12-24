@@ -12,7 +12,7 @@ export function Left({ node, monthOver, onBand }: { node: BudgetTreeNode; monthO
     <Typography
       variant="body"
       component="span"
-      sx={{ color: over ? (monthOver ? 'error.main' : 'text.secondary') : shown === 0 ? (onBand ? 'text.secondary' : 'text.tertiary') : 'text.primary', ...tabularNums }}
+      sx={{ display: 'block', color: over ? (monthOver ? 'error.main' : 'text.secondary') : shown === 0 ? (onBand ? 'text.secondary' : 'text.tertiary') : 'text.primary', ...tabularNums }}
     >
       {fmtNet(shown)}
     </Typography>

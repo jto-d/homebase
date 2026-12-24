@@ -13,7 +13,7 @@ import CloseIcon from '@mui/icons-material/Close'
 import { EditableMoney, Row, Segmented, Stack } from '@/components/ui'
 import { shareCents, toCents } from '@/lib/budget'
 import { fmtLongDay, fmtMoney } from '@/lib/format'
-import { memberLabel } from '@/lib/members'
+import { firstName, memberLabel } from '@/lib/members'
 import { inputText, tabularNums } from '@/lib/sx'
 import { icon } from '@/lib/tokens'
 import { useHeld } from '@/lib/useHeld'
@@ -138,14 +138,14 @@ export function ChargeDetails({
                 ]}
               />
               <Typography variant="label" sx={{ color: 'text.secondary', ...tabularNums }}>
-                {other.id === me.id ? 'Your' : `${memberLabel(other).split(' ')[0]}’s`} share: {fmtMoney(partnerAmount ?? 0)}
+                {other.id === me.id ? 'Your' : `${firstName(other)}’s`} share: {fmtMoney(partnerAmount ?? 0)}
               </Typography>
             </Stack>
           )}
         </>
       ) : (
         <Alert severity="warning" icon={false}>
-          This isn’t in your budget until it’s approved.{' '}
+          This doesn’t count until it’s approved.{' '}
           <MuiLink component={Link} href={paidByPartner ? `/briefing?ownerId=${partner.id}` : '/briefing'}>
             Review on Briefing
           </MuiLink>
@@ -180,7 +180,6 @@ export function ChargeDetails({
           unsplitLabel="Not split"
           onClose={() => setSplitOpen(false)}
           onSubmit={onCustomSplit}
-          onUnsplit={() => onCustomSplit(0)}
         />
       )}
     </Stack>

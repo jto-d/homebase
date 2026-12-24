@@ -88,7 +88,7 @@ export function story({ result, leftover, moves, cuts, existing, unplaced, waiti
             : `Move ${fmtDollars(amount)}${line.spent > 0 ? ' more' : ''} to ${line.label}.`
     )
   }
-  if (existing > 0) parts.push(`${cuts.length > 0 ? 'Another ' : ''}${fmtDollars(existing)} came from your existing money.`)
+  if (existing > 0) parts.push(`${cuts.length > 0 ? 'Another ' : ''}${fmtDollars(existing)} came from existing money.`)
   if (unplaced > 0) parts.push(`${fmtDollars(unplaced)} is left over.`)
   else if (moves.length === 0 && cuts.length === 0 && existing === 0) parts.push('Nothing left to move.')
   return parts.join(' ')

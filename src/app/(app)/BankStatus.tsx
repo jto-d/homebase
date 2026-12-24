@@ -14,14 +14,14 @@ export function BankStatus() {
   return (
     <Stack gap={1}>
       {(syncing || oldest) && (
-        <Typography variant="label" sx={{ color: 'text.secondary' }}>
-          {syncing ? 'Updating from your banks…' : `Banks updated ${whenRan(oldest!)}`}
+        <Typography variant="body" sx={{ color: 'text.secondary' }}>
+          {syncing ? 'Updating from your banks…' : `Banks updated ${whenRan(oldest!)}.`}
         </Typography>
       )}
       {failing.map((b) => (
         <Alert key={b.id} severity="warning">
-          {b.institutionName} isn’t updating. {b.syncError}
-          {b.lastSyncedAt && ` Last updated ${whenRan(b.lastSyncedAt)}.`}
+          {b.institutionName} isn’t updating.
+          {b.lastSyncedAt && ` Last updated ${whenRan(b.lastSyncedAt)}.`} {b.syncError}
         </Alert>
       ))}
     </Stack>

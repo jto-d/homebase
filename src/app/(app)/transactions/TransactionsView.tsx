@@ -191,7 +191,7 @@ export function TransactionsView({ list, data }: { list: MonthSel & { ownerId: s
           )
         }
         menu={[{ label: data.hasLinkedBank ? 'Link another bank' : 'Link a bank', onClick: () => setLinkOpen(true) }]}
-        add={{ label: 'Add', onClick: () => setAddOpen(true) }}
+        add={{ label: 'Add charge', onClick: () => setAddOpen(true) }}
       />
 
       <Stack gap={1.5}>
@@ -199,8 +199,12 @@ export function TransactionsView({ list, data }: { list: MonthSel & { ownerId: s
         <Row justify="between" gap={2} wrap sx={{ rowGap: 0.5 }}>
           <Typography variant="body" sx={{ color: 'text.secondary', ...tabularNums }}>
             <output>
-              {plural(count, 'charge')}, {fmtMoney(roundCents(unlistedTotal + sumMoney(charges, (c) => c.amount)))}
-              {query && ' across every month'}.
+              {(count > 0 || query) && (
+                <>
+                  {plural(count, 'charge')}, {fmtMoney(roundCents(unlistedTotal + sumMoney(charges, (c) => c.amount)))}
+                  {query && ' across every month'}.
+                </>
+              )}
             </output>
             {query && data.count > data.charges.length && ` Showing the newest ${data.charges.length}.`}
             {!query && waiting > 0 && (

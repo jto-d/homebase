@@ -73,14 +73,14 @@ export function SettingsView() {
 
           <Stack direction="row" spacing={2} sx={{ alignItems: 'center' }}>
             <MemberAvatar member={me} />
-            <Typography variant="paragraph">{memberLabel(me)} (you)</Typography>
+            <Typography variant="bodyStrong">{memberLabel(me)} (you)</Typography>
           </Stack>
 
           {partner ? (
             <Stack direction="row" spacing={2} sx={{ alignItems: 'center' }}>
               <MemberAvatar member={partner} />
               <Stack>
-                <Typography variant="paragraph">{memberLabel(partner)}</Typography>
+                <Typography variant="bodyStrong">{memberLabel(partner)}</Typography>
                 <Typography variant="label" sx={{ color: 'text.secondary' }}>
                   {partner.email}
                 </Typography>
@@ -98,7 +98,7 @@ export function SettingsView() {
                     value={inviteUrl}
                     size="small"
                     fullWidth
-                    slotProps={{ htmlInput: { readOnly: true } }}
+                    slotProps={{ htmlInput: { readOnly: true, 'aria-label': 'Invite link' } }}
                   />
                   <Stack direction="row" spacing={1}>
                     <Button variant="contained" onClick={handleCopy} sx={{ minWidth: 104 }}>
@@ -131,8 +131,7 @@ export function SettingsView() {
           </Typography>
 
           <Typography variant="paragraph" sx={{ color: 'text.secondary' }}>
-            The month your budget begins. Earlier months are hidden from the stepper, for both of
-            you.
+            The first month of your budget. Earlier months are hidden{partner ? ' for both of you' : ''}.
           </Typography>
 
           <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>

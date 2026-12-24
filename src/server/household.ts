@@ -30,18 +30,16 @@ export async function setBudgetStart(
   householdId: string,
   { year, month }: { year: number; month: number }
 ): Promise<void> {
-  if (month < 1 || month > 12) throw new UserFacingError('That month does not exist')
-
   await prisma.household.update({
     where: { id: householdId },
     data: { budgetStartYear: year, budgetStartMonth: month },
   })
 }
 
-export async function createInviteLink({ userId, householdId }: Viewer): Promise<{ code: string; url: string }> {
-  const { code } = await createInvite({ householdId, createdByUserId: userId })
+export async function createInviteLink({ userId, householdId }: Viewer): Promise<{ url: string }> {
+  const code = await createInvite({ householdId, createdByUserId: userId })
   const appUrl = (process.env.NEXT_PUBLIC_APP_URL ?? 'http://localhost:3000').replace(/\/$/, '')
-  return { code, url: `${appUrl}/join/${code}` }
+  return { url: `${appUrl}/join/${code}` }
 }
 
 export async function invitePreview(code: string): Promise<{ inviterName: string; householdFull: boolean } | null> {

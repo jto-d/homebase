@@ -9,6 +9,7 @@ import Typography from '@mui/material/Typography'
 import { AppDialog } from '@/components/ui'
 import { today } from '@/lib/date'
 import { memberLabel } from '@/lib/members'
+import { inputText } from '@/lib/sx'
 import { space } from '@/lib/tokens'
 import { useSubmit } from '@/lib/useSubmit'
 import type { Member } from '@/components/MemberAvatar'
@@ -58,18 +59,18 @@ export function SettleUpDialog({ open, onClose, onExited, debtor, creditor, amou
         }}
         sx={{ px: space.dialogInset, pt: 0.5, pb: space.dialogInset }}
       >
-        <TextField label="Who paid" size="small" select value={fromUserId} onChange={(e) => setFromUserId(e.target.value)}>
+        <TextField label="Paid by" size="small" select value={fromUserId} onChange={(e) => setFromUserId(e.target.value)} sx={inputText}>
           <MenuItem value={debtor.id}>{memberLabel(debtor)}</MenuItem>
           <MenuItem value={creditor.id}>{memberLabel(creditor)}</MenuItem>
         </TextField>
-        <Stack direction="row" spacing={1.5}>
+        <Stack direction={{ xs: 'column', sm: 'row' }} spacing={{ xs: 2, sm: 1.5 }}>
           <TextField
             label="Amount"
             size="small"
             value={amount}
             onChange={(e) => setAmount(e.target.value)}
             slotProps={{ htmlInput: { inputMode: 'decimal' } }}
-            sx={{ flex: 1 }}
+            sx={{ ...inputText, flex: { sm: 1 } }}
           />
           <TextField
             label="Date"
@@ -78,7 +79,7 @@ export function SettleUpDialog({ open, onClose, onExited, debtor, creditor, amou
             value={date}
             onChange={(e) => setDate(e.target.value)}
             slotProps={{ inputLabel: { shrink: true } }}
-            sx={{ flex: 1 }}
+            sx={{ ...inputText, flex: { sm: 1 } }}
           />
         </Stack>
         <TextField
@@ -87,6 +88,7 @@ export function SettleUpDialog({ open, onClose, onExited, debtor, creditor, amou
           placeholder="Venmo, cash, …"
           value={note}
           onChange={(e) => setNote(e.target.value)}
+          sx={inputText}
         />
         {error && (
           <Typography variant="body" role="alert" sx={{ color: 'error.main' }}>

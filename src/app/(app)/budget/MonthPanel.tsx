@@ -61,12 +61,12 @@ const rule = { borderTop: '1px solid', borderColor: 'divider', mt: 0.5, pt: 0.5 
 function Sums({ close, monthOver }: { close: Closing; monthOver: boolean }) {
   return (
     <Box>
-      <Sum label="Budget" value={close.planned} />
+      <Sum label="Planned" value={close.planned} />
       <Sum label="Spent" value={-close.spent} />
       <Box sx={rule}>
         <Sum strong red={monthOver} label={monthOver ? 'Over' : 'Under'} value={close.result} />
       </Box>
-      {close.unbudgeted !== 0 && <Sum label="Unbudgeted income" value={close.unbudgeted} />}
+      {close.unbudgeted !== 0 && <Sum label={close.unbudgeted < 0 ? 'Planned over income' : 'Unbudgeted income'} value={close.unbudgeted} />}
       {close.cut > 0 && <Sum label="Taken from savings" value={close.cut} />}
       {close.existing > 0 && <Sum label="From existing money" value={close.existing} />}
       <Box sx={rule}>
@@ -89,7 +89,7 @@ function Outcome({ close, briefingHref, onSettle }: { close: Closing; briefingHr
       ) : (
         close.moves.length > 0 && (
           <Button variant="contained" size="small" onClick={onSettle} sx={{ flex: 'none' }}>
-            I moved it
+            Mark as moved
           </Button>
         )
       )}
@@ -156,7 +156,7 @@ export function MonthPanel({
   return (
     <Box
       component="aside"
-      aria-label="This month"
+      aria-label="Month summary"
       sx={{ order: { xs: 1, md: 2 }, minWidth: 0, borderLeft: { md: '1px solid' }, borderBottom: { xs: '1px solid', md: 0 }, borderColor: { xs: 'divider', md: 'divider' } }}
     >
       <Stack ref={summaryRef} tabIndex={-1} gap={0.75} sx={{ px: 2.5, py: 2.5, ...focusRing }}>
@@ -189,13 +189,15 @@ export function MonthPanel({
           <Sums close={close} monthOver={monthOver} />
         </Section>
       ) : (
-        <Section title="Spending">
-          <Row gap={3} sx={{ pb: 1.5 }}>
-            <Key color="text.disabled" name="Planned" value={planned} />
-            <Key color="chart.spent" name="Spent" value={roundCents(planned - left)} />
-          </Row>
-          <SpendingGraph month={month} dailySpend={dailySpend} planned={planned} />
-        </Section>
+        (planned > 0 || left < 0) && (
+          <Section title="Spending">
+            <Row gap={3} sx={{ pb: 1.5 }}>
+              <Key color="text.disabled" name="Planned" value={planned} />
+              <Key color="chart.spent" name="Spent" value={roundCents(planned - left)} />
+            </Row>
+            <SpendingGraph month={month} dailySpend={dailySpend} planned={planned} />
+          </Section>
+        )
       )}
       <Section
         title="Income"
@@ -235,7 +237,7 @@ export function MonthPanel({
         <Fact label="Spending">{fmtDollars(planned)}</Fact>
         <Fact label="Savings">{fmtDollars(totals.savings)}</Fact>
         {totals.income > 0 && (
-          <Fact label={totals.surplus < 0 ? 'More than income' : 'Unbudgeted'}>
+          <Fact label={totals.surplus < 0 ? 'Planned over income' : 'Unbudgeted income'}>
             <Box component="span" sx={{ color: totals.surplus < 0 ? 'error.main' : 'text.primary' }}>
               {fmtDollars(totals.surplus)}
             </Box>

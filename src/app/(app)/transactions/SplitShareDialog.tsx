@@ -8,6 +8,7 @@ import Typography from '@mui/material/Typography'
 import { AppDialog, Row, Stack } from '@/components/ui'
 import { MemberAvatar } from '@/components/MemberAvatar'
 import type { Member } from '@/components/MemberAvatar'
+import { roundCents, shareCents, toCents } from '@/lib/budget'
 import { fmtMoney } from '@/lib/format'
 import { memberLabel } from '@/lib/members'
 import { tabularNums } from '@/lib/sx'
@@ -24,9 +25,8 @@ interface SplitShareDialogProps {
   counterparty: Member
   initialCounterpartyAmount: number | null
   onSubmit: (counterpartyAmount: number) => Promise<string | null>
-  onUnsplit: () => Promise<string | null>
   submitLabel?: string
-  unsplitLabel?: string
+  unsplitLabel: string
 }
 
 export function SplitShareDialog({
@@ -39,26 +39,24 @@ export function SplitShareDialog({
   counterparty,
   initialCounterpartyAmount,
   onSubmit,
-  onUnsplit,
   submitLabel = 'Save',
-  unsplitLabel = 'Unsplit',
+  unsplitLabel,
 }: SplitShareDialogProps) {
-  const totalCents = Math.round(amount * 100)
-  const initialPct =
-    initialCounterpartyAmount == null ? 50 : Math.round((initialCounterpartyAmount * 100 * 100) / totalCents)
-  const [pct, setPct] = useState(initialPct)
+  const [pct, setPct] = useState(
+    initialCounterpartyAmount == null ? 50 : (toCents(initialCounterpartyAmount) / toCents(amount)) * 100
+  )
   const { saving, error, submit } = useSubmit(onClose)
 
-  const counterpartyCents = Math.round((totalCents * pct) / 100)
-  const counterpartyShare = counterpartyCents / 100
-  const payerShare = (totalCents - counterpartyCents) / 100
+  const counterpartyShare = shareCents(amount, pct) / 100
+  const payerShare = roundCents(amount - counterpartyShare)
 
   return (
-    <AppDialog open={open} onClose={onClose} onExited={onExited} title={`Split "${merchant}"`} subtitle={fmtMoney(amount)} width={420}>
+    <AppDialog open={open} onClose={onClose} onExited={onExited} title={`Split ${merchant}`} subtitle={fmtMoney(amount)} width={420}>
       <Stack gap={2.5} sx={{ px: space.dialogInset, pb: space.dialogInset }}>
         <Box sx={{ px: 0.75 }}>
           <Slider
-            value={pct}
+            aria-label={`${memberLabel(counterparty)}’s share`}
+            value={Math.round(pct)}
             onChange={(_e, v) => setPct(v as number)}
             step={1}
             min={0}
@@ -101,7 +99,7 @@ export function SplitShareDialog({
         )}
 
         <Row justify="between">
-          <Button variant="subtle" size="small" disabled={saving} onClick={() => submit(onUnsplit)}>
+          <Button variant="subtle" size="small" disabled={saving} onClick={() => submit(() => onSubmit(0))}>
             {unsplitLabel}
           </Button>
           <Row gap={1}>

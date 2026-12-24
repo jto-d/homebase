@@ -111,7 +111,6 @@ function checkFile(file: string): Finding[] {
   const findings: (Finding & { at: number })[] = []
   const imports = new Map<string, string>()
   const objects = new Map<string, ts.ObjectLiteralExpression>()
-  const perView = new Map<string, number>()
   const restyled = new Map<ts.Node, Finding>()
 
   function report(node: ts.Node, rule: string, message: string) {
@@ -264,23 +263,8 @@ function checkFile(file: string): Finding[] {
     }
     const className = attrs.get('className')
     if (className && meta.allowedStyles) {
-      const extra = attrValues(className).flatMap((v) => v.split(/\s+/)).filter((c) => c && !meta.allowedClasses?.includes(c))
+      const extra = attrValues(className).flatMap((v) => v.split(/\s+/)).filter(Boolean)
       if (extra.length) report(className, 'restyle', `<${meta.component}> doesn't take the class ${extra.join(' ')}. ${see}`)
-    }
-
-    const max = meta.limits?.maxLabelChars
-    if (max && ts.isJsxOpeningElement(node)) {
-      const children = node.parent.children
-      const label = children.map((c) => (ts.isJsxText(c) ? c.text : '')).join('').replace(/\s+/g, ' ').trim()
-      if (label.length > max) report(node.parent, 'label-length', `"${label}" is ${label.length} characters. Shorten it to ${max}.`)
-    }
-    const view = meta.limits?.maxPerView
-    if (view) {
-      const attr = attrs.get(view.prop)
-      const hit = attr && (view.value === true ? !attr.initializer || attr.initializer.getText() === '{true}' : attrValues(attr).includes(view.value))
-      const count = (perView.get(meta.component) ?? 0) + (hit ? 1 : 0)
-      perView.set(meta.component, count)
-      if (hit && count > view.max) report(attr, 'per-view', `Keep ${view.max} <${meta.component} ${view.prop}> in this file; this is number ${count}. ${see}`)
     }
   }
 

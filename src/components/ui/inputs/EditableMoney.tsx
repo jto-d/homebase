@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useState } from 'react'
+import { useState } from 'react'
 import Box from '@mui/material/Box'
 import TextField from '@mui/material/TextField'
 import { motion, radius, shadow } from '@/lib/tokens'
@@ -12,24 +12,23 @@ interface EditableMoneyProps {
   value: number
   onChange: (v: number) => void
   label?: string
-  muted?: boolean
   precise?: boolean
   color?: string
   size?: number
   weight?: number
 }
 
-export function EditableMoney({ value, onChange, label, muted, precise, color, size = 14, weight = 500 }: EditableMoneyProps) {
+export function EditableMoney({ value, onChange, label, precise, color = 'text.primary', size = 14, weight = 500 }: EditableMoneyProps) {
   const [editing, setEditing] = useState(false)
   const [draft, setDraft] = useState('')
   const [byKeyboard, setByKeyboard] = useState(false)
 
-  const commit = useCallback(() => {
+  function commit() {
     const cleaned = draft.replace(/[^0-9.]/g, '')
-    const n = cleaned === '' ? 0 : Math.max(0, roundCents(parseFloat(cleaned)))
+    const n = cleaned === '' ? 0 : roundCents(parseFloat(cleaned))
     setEditing(false)
     if (!Number.isNaN(n) && n !== value) onChange(n)
-  }, [draft, value, onChange])
+  }
 
   if (editing) {
     return (
@@ -83,7 +82,7 @@ export function EditableMoney({ value, onChange, label, muted, precise, color, s
     )
   }
 
-  const shown = value === 0 && muted ? '—' : precise ? fmtMoney(value) : fmtDollars(value)
+  const shown = precise ? fmtMoney(value) : fmtDollars(value)
 
   return (
     <Box
@@ -112,7 +111,7 @@ export function EditableMoney({ value, onChange, label, muted, precise, color, s
         fontVariantNumeric: 'tabular-nums',
         fontSize: size,
         fontWeight: weight,
-        color: color || (muted && value === 0 ? 'text.disabled' : 'text.primary'),
+        color,
         [HOVER]: { '&:hover': { bgcolor: 'hover.row', borderColor: 'divider' } },
         ...focusOutline,
         transition: `background-color ${motion.fast}`,

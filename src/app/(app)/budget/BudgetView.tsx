@@ -11,10 +11,10 @@ import { budgetTotals, buildBudgetTree, roundCents, sumMoney, type BudgetNodeDat
 import { NEW_CATEGORY, NEW_GROUP, NEW_INCOME, NEW_LINE_ITEM } from '@/lib/budgetDefaults'
 import { closeMonth, type Waiting } from '@/lib/closing'
 import { addMonths, currentMonth, monthOrdinal, type MonthSel } from '@/lib/date'
-import { fmtDollars, monthLabel, monthName } from '@/lib/format'
-import { memberLabel } from '@/lib/members'
+import { fmtDollars, monthName } from '@/lib/format'
+import { firstName } from '@/lib/members'
 import { clearError, showDone, showError } from '@/lib/notify'
-import { radius, space } from '@/lib/tokens'
+import { radius, shadow, space } from '@/lib/tokens'
 import { useHeld } from '@/lib/useHeld'
 import type { ActionResult } from '@/server/action'
 import type { BudgetMonth } from '@/server/budget'
@@ -190,11 +190,12 @@ export function BudgetView({
 
   const viewed = members.find((m) => m.id === ownerId)
   const other = members.find((m) => m.id !== ownerId)
+  const partnerSource = other && other.id !== me.id ? `${firstName(other)}’s` : 'your'
   const canCopy = budgetStart == null || monthOrdinal(month) > monthOrdinal(budgetStart)
   const briefingHref = `/briefing?ownerId=${ownerId}`
 
   return (
-    <Stack gap={2}>
+    <Stack gap={3}>
       <PageHeader
         heading={<MonthStepper title="Budget" value={shown} onChange={go} min={budgetStart} />}
         people={other && <PersonSwitch value={shown.ownerId} onChange={(id) => go({ ownerId: id })} />}
@@ -205,7 +206,7 @@ export function BudgetView({
             onClick: empty ? copyLastMonth : () => setConfirmCopy('lastMonth'),
           },
           ...(other
-            ? [{ label: `Copy from ${memberLabel(other)}`, disabled: loading, onClick: () => setConfirmCopy('partner') }]
+            ? [{ label: `Copy ${partnerSource} amounts`, disabled: loading, onClick: () => setConfirmCopy('partner') }]
             : []),
           { label: 'Add group', disabled: loading, onClick: () => add(null) },
           { label: 'Add income', disabled: loading, onClick: addIncome },
@@ -218,7 +219,8 @@ export function BudgetView({
             bgcolor: 'background.paper',
             border: '1px solid',
             borderColor: 'divider',
-            borderRadius: radius.field,
+            borderRadius: radius.card,
+            boxShadow: shadow.raised,
             display: 'grid',
             gridTemplateColumns: { xs: 'minmax(0, 1fr)', md: 'minmax(0, 1fr) 336px' },
           }}
@@ -295,14 +297,13 @@ export function BudgetView({
       <AppDialog
         open={confirmCopy === 'lastMonth'}
         onClose={() => setConfirmCopy(null)}
-        title="Copy from last month"
-        subtitle={monthLabel(month.year, month.month)}
+        title={`Copy ${monthName(last)}’s amounts`}
         width={400}
       >
         <Box sx={{ px: space.dialogInset, pb: 0.5 }}>
           <Typography variant="paragraph" sx={{ color: 'text.secondary' }}>
-            Last month&apos;s amounts replace this month&apos;s. Categories stay as they are. This
-            cannot be undone.
+            {monthName(last)}’s amounts replace {monthName(month)}’s. Categories stay as they are. This can’t be
+            undone.
           </Typography>
         </Box>
         <Row justify="end" gap={1.25} sx={{ px: space.dialogInset, pt: 2, pb: 2.5 }}>
@@ -326,14 +327,13 @@ export function BudgetView({
         <AppDialog
           open={confirmCopy === 'partner'}
           onClose={() => setConfirmCopy(null)}
-          title={`Copy ${memberLabel(other)}'s budget`}
-          subtitle={monthLabel(month.year, month.month)}
-          width={400}
+          title={`Copy ${partnerSource} amounts`}
+            width={400}
         >
           <Box sx={{ px: space.dialogInset, pb: 0.5 }}>
             <Typography variant="paragraph" sx={{ color: 'text.secondary' }}>
-              Their amounts for this month replace{' '}
-              {ownerId === me.id ? 'yours' : `${memberLabel(viewed ?? me)}'s`}. This cannot be undone.
+              {ownerId === me.id ? `${firstName(other)}’s` : 'Your'} amounts for {monthName(month)} replace{' '}
+              {ownerId === me.id ? 'yours' : `${firstName(viewed ?? me)}’s`}. This can’t be undone.
             </Typography>
           </Box>
           <Row justify="end" gap={1.25} sx={{ px: space.dialogInset, pt: 2, pb: 2.5 }}>

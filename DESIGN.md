@@ -128,7 +128,6 @@ motion:
   enter: { duration: 200ms, timingFunction: "cubic-bezier(0.23, 1, 0.32, 1)" }
   exit: { duration: 120ms, timingFunction: "cubic-bezier(0.23, 1, 0.32, 1)" }
   sheet: { duration: 300ms, timingFunction: "cubic-bezier(0.32, 0.72, 0, 1)" }
-  slow: { duration: 300ms, timingFunction: "cubic-bezier(0.23, 1, 0.32, 1)" }
 
 # Not in the DESIGN.md spec's schema; read by scripts/ds-theme.ts.
 shadows:
@@ -173,12 +172,12 @@ imported: `import { radius, shadow, motion, icon, space } from '@/lib/tokens'`.
 - **text.secondary**: Sub-lines, sentences, and icon buttons at rest.
 - **text.tertiary**: Inactive nav links and people, eyebrows, counts, zero amounts.
   - Avoid: On `background.control` or any `.light` tint. It drops below 4.5:1 there, use `text.secondary`.
-- **text.disabled**: Disabled controls, faint row icons, zero dashes.
+- **text.disabled**: Disabled controls, faint row icons, unused rings and planned lines on graphs.
   - Avoid: Text people need to read. It's 2.56:1 on white, use `text.tertiary`.
 - **background.default**: The page and the top nav.
 - **background.paper**: Cards, the phone tab bar, chips, inline editors.
 - **background.sunken**: Group bands and footers inside a card.
-- **background.control**: Group rows on Budget, segmented and month tracks, progress track, count pills, neutral icon tile.
+- **background.control**: Group rows on Budget, segmented and month tracks, count pills, neutral icon tile.
 - **hover.row**: Hover on white rows and inline editors.
 - **hover.control**: Hover on icon buttons, subtle buttons and sunken bands.
 - **divider**: Card borders and row lines.
@@ -190,10 +189,10 @@ imported: `import { radius, shadow, motion, icon, space } from '@/lib/tokens'`.
 - **error.main**: Amounts when the whole month is over budget, delete, error messages.
 - **error.dark**: Hover on a filled delete button.
 - **error.light**: Tint behind `error.main`.
-- **warning.main**: Amber icon tile, warning alerts.
+- **warning.main**: Warning alerts.
 - **warning.light**: Tint behind `warning.main`.
 - **success.main**, **success.light**: Success alerts.
-- **chart.spent**: Progress rings and bars, the spending graph.
+- **chart.spent**: Budget rings, the bars under "Over and under", the spending graph.
   - Avoid: Icons and controls. It marks data, not actions, use `primary.main`.
 - **chart.warning**: The dot on a notice that needs attention.
 - **chart.over**: Rings and bars over budget, when the whole month is over.
@@ -257,7 +256,7 @@ footers in a card share the same 20px side inset, so their edges line up.
 - **radius.field**: Text fields, alerts, menus. This is MUI's default shape.
 - **radius.card**: Cards.
 - **radius.dialog**: Dialogs.
-- **radius.pill**: Avatars, chips, dots, progress bars.
+- **radius.pill**: Avatars, chips, dots.
 
 ## Motion
 
@@ -268,7 +267,6 @@ Motion shows what an action did. This is a tool for every day, so it's short, an
 - **motion.enter**: Dialogs opening, expanders, and items leaving or returning to a list.
 - **motion.exit**: Menus, dialogs and expanders closing. Closing is always quicker than opening.
 - **motion.sheet**: The bottom sheet on phones.
-- **motion.slow**: Progress bar width.
 
 The theme applies these to every menu, dialog, sheet, collapse and button. Don't set a duration on one.
 

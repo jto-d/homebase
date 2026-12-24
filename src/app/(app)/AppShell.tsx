@@ -3,6 +3,7 @@
 import { useSyncExternalStore } from 'react'
 import Box from '@mui/material/Box'
 import { PageSpinner } from '@/components/PageSpinner'
+import { budgetStartOf } from '@/lib/date'
 import type { HouseholdData } from '@/server/household'
 import type { Bank } from '@/server/plaid'
 import { HouseholdProvider } from './HouseholdContext'
@@ -36,13 +37,8 @@ export function AppShell({
   }
 
   const members = data.household.members
-  const me = members.find((m) => m.id === data.meId) ?? members[0]
+  const me = members.find((m) => m.id === data.meId)!
   const partner = members.find((m) => m.id !== me.id) ?? null
-  const { budgetStartYear, budgetStartMonth } = data.household
-  const budgetStart =
-    budgetStartYear != null && budgetStartMonth != null
-      ? { year: budgetStartYear, month: budgetStartMonth }
-      : null
 
   return (
     <HouseholdProvider
@@ -50,7 +46,7 @@ export function AppShell({
         me,
         partner,
         members,
-        budgetStart,
+        budgetStart: budgetStartOf(data.household),
         waitingCount: waiting,
         banks,
         syncing,
