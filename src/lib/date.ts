@@ -32,6 +32,10 @@ export function isoDay(stored: Date): string {
   return stored.toISOString().slice(0, 10)
 }
 
+export function isoMonth(stored: Date): string {
+  return stored.toISOString().slice(0, 7)
+}
+
 export function utcMonth(stored: Date): MonthSel {
   return { year: stored.getUTCFullYear(), month: stored.getUTCMonth() + 1 }
 }
@@ -45,6 +49,14 @@ export function monthRange({ year, month }: MonthSel): { gte: Date; lt: Date } {
     gte: new Date(Date.UTC(year, month - 1, 1)),
     lt: new Date(Date.UTC(year, month, 1)),
   }
+}
+
+export function dateRange(from: string, to: string): { gte: Date; lt: Date } {
+  const gte = parseDateOnly(from)
+  const lt = parseDateOnly(to)
+  lt.setUTCDate(lt.getUTCDate() + 1)
+  if (lt <= gte) throw new UserFacingError('The start date is after the end date')
+  return { gte, lt }
 }
 
 export function monthOrdinal({ year, month }: MonthSel): number {
