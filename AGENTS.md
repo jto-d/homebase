@@ -278,8 +278,8 @@ split rows instead of building another badge.
 - Days are UTC, because the server doesn't know the reader's time zone. An evening in the US counts as the next day.
 - `AccountBalance` rows outlive their account, so deleting one doesn't change past net worth. Net worth over time
   must leave out the same types `getAccounts` does: loans are saved but not counted.
-- `src/instrumentation.ts` syncs every household when the production server starts and every 6 hours after, so days
-  nobody opens the app are saved too. It never runs under `next dev`, where the database may be the live one.
+- A day nobody opens the app has no rows. Don't sync from a timer inside the server: Cloud Run can stop its CPU between
+  requests, which leaves a bank claimed but not synced. A scheduled sync has to arrive as a request.
 
 **Plaid**
 
@@ -288,7 +288,7 @@ split rows instead of building another badge.
 - Save a sync cursor only after its writes commit, or a failed sync loses charges.
 - No page calls Plaid. Accounts reads the balances and holdings the last sync saved, so nothing else needs caching
   or invalidating. Use `accountsGet`: `accountsBalanceGet` is billed per call and limited to 5 a minute per bank.
-- `useBankSync` also syncs in the background when a bank's `nextSyncAt` has passed: an hour after a sync, 10 minutes after a
+- `useBankSync` syncs in the background when a bank's `nextSyncAt` has passed: an hour after a sync, 10 minutes after a
   failure, 2 minutes while Plaid is still loading a new bank. The server checks it again, and moving it forward is the
   claim that stops two tabs syncing one bank together.
 - Banks sync independently. A failure is saved in `PlaidItem.syncError`, never thrown, so it can't stop the others.
