@@ -28,6 +28,10 @@ export function isoDay(stored: Date): string {
   return stored.toISOString().slice(0, 10)
 }
 
+export function daysAgo(iso: string, now: Date = new Date()): number {
+  return Math.round((parseDateOnly(today(now)).getTime() - new Date(iso).getTime()) / 86_400_000)
+}
+
 export function isoMonth(stored: Date): string {
   return stored.toISOString().slice(0, 7)
 }

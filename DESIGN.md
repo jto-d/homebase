@@ -180,13 +180,13 @@ imported: `import { radius, shadow, motion, icon, space } from '@/lib/tokens'`.
 - **divider**: Card borders and row lines.
 - **primary.main**: The main button, links, active toggles.
 - **primary.dark**: Hover on the main button.
-- **primary.light**: Filed chip, accent icon tile, edit ring.
+- **primary.light**: Accent icon tile, edit ring.
   - Avoid: Numbered shades like `primary.50`. MUI resolves them to nothing, use `primary.light`.
 - **primary.contrastText**: Text on a filled button or avatar.
 - **error.main**: Amounts when the whole month is over budget, delete, error messages.
 - **error.dark**: Hover on a filled delete button.
 - **error.light**: Tint behind `error.main`.
-- **warning.main**: Needs assignment.
+- **warning.main**: Amber icon tile, warning alerts.
 - **warning.light**: Tint behind `warning.main`.
 - **success.main**, **success.light**: Success alerts.
 - **chart.spent**: Progress rings and bars, the spending graph.

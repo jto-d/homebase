@@ -56,42 +56,75 @@ export function matchCategory(leaves: readonly BudgetLeaf[], category: string): 
   return matches
 }
 
-export async function getTransactionsMonth(sel: MonthSel) {
-  const { householdId } = await requireHousehold()
-  const [rows, leaves, linkedBanks] = await Promise.all([
+const SEARCH_LIMIT = 200
+
+function matching(query: string): Prisma.TransactionWhereInput {
+  const spellings = [...new Set([query, query.replace(/[‘’]/g, "'"), query.replace(/'/g, '’')])]
+  const contains = spellings.map((text) => ({ contains: text, mode: 'insensitive' as const }))
+  const typed = query.replace(/[$,]/g, '')
+  const [, cents = ''] = typed.split('.')
+  const amount = /^\d{1,7}(\.\d{0,2})?$/.test(typed) ? Number(typed) : null
+  return {
+    OR: [
+      ...contains.flatMap((text) => [
+        { merchant: text },
+        { note: text },
+        { splits: { some: { budget: { OR: [{ label: text }, { parent: { label: text } }] } } } },
+      ]),
+      ...(amount == null ? [] : [{ amount: { gte: amount, lt: (toCents(amount) + 10 ** (2 - cents.length)) / 100 } }]),
+    ],
+  }
+}
+
+export async function getTransactions({ year, month, ownerId, q }: MonthSel & { ownerId: string; q: string }) {
+  const { householdId, userId } = await requireHousehold()
+  const query = q.trim()
+  const where: Prisma.TransactionWhereInput = {
+    AND: [
+      { householdId },
+      query ? matching(query) : { date: monthRange({ year, month }) },
+      ownerId ? { OR: [{ ownerId }, { ownerId: null }] } : {},
+    ],
+  }
+  const [rows, all, leaves, linkedBanks, members] = await Promise.all([
     prisma.transaction.findMany({
-      where: { householdId, date: monthRange(sel) },
+      where,
       orderBy: TRANSACTION_ORDER,
+      take: query ? SEARCH_LIMIT : undefined,
       select: {
+        ...FILING_SELECT,
         id: true,
         merchant: true,
         date: true,
-        amount: true,
         originalAmount: true,
-        ownerId: true,
-        shared: true,
-        account: { select: { name: true, mask: true } },
-        splits: { select: { budgetId: true, amount: true } },
+        note: true,
+        account: { select: { name: true, nickname: true, mask: true } },
       },
     }),
+    prisma.transaction.aggregate({ where, _count: true, _sum: { amount: true } }),
     fileableLeaves(householdId),
     prisma.plaidItem.count({ where: { householdId, investmentsOnly: false } }),
+    prisma.user.count({ where: { householdId } }),
   ])
   return {
-    transactions: rows.map((row) => ({
+    charges: rows.map(({ splits, shared, account, ...row }) => ({
       ...row,
       date: row.date.toISOString(),
       amount: row.amount.toNumber(),
       originalAmount: row.originalAmount?.toNumber() ?? null,
-      splits: row.splits.map((split) => ({ ...split, amount: split.amount.toNumber() })),
+      account: account && [account.nickname || account.name, account.mask && `•${account.mask}`].filter(Boolean).join(' '),
+      filed: splits.length > 0 && (members === 1 || shared != null),
+      ...filingOf({ ...row, splits, shared }, userId, leaves),
     })),
-    leaves,
+    count: all._count,
+    total: all._sum.amount?.toNumber() ?? 0,
+    categories: [...new Set(leaves.map((l) => l.path))].sort(),
     hasLinkedBank: linkedBanks > 0,
   }
 }
 
-export type TransactionsMonth = Awaited<ReturnType<typeof getTransactionsMonth>>
-export type Transaction = TransactionsMonth['transactions'][number]
+export type Transactions = Awaited<ReturnType<typeof getTransactions>>
+export type Charge = Transactions['charges'][number]
 
 async function assertBudgets(householdId: string, budgetIds: readonly string[]): Promise<void> {
   if (budgetIds.length === 0) return
@@ -292,15 +325,6 @@ async function filedTransaction(householdId: string, id: string) {
   const leaf = (await fileableLeaves(householdId)).find((l) => l.id === txn.splits[0]!.budgetId)
   if (!leaf) throw new UserFacingError('Budget not found')
   return { amount: txn.amount.toNumber(), ownerId: txn.ownerId, path: leaf.path }
-}
-
-export async function setTransactionShared(
-  { userId, householdId }: Viewer,
-  { id, shared }: { id: string; shared?: boolean | null }
-): Promise<void> {
-  const txn = await filedTransaction(householdId, id)
-  const partnerCents = shared == null ? null : shared ? Math.floor(toCents(txn.amount) / 2) : 0
-  await refileTransaction(householdId, txn.ownerId ?? userId, id, txn.amount, txn.path, partnerCents)
 }
 
 export async function setTransactionSplitAmount(

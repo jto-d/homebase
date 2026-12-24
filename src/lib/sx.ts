@@ -18,6 +18,10 @@ export const HOVER = '@media (hover: hover)'
 export const COARSE = '@media (pointer: coarse)'
 export const TOUCH_SIZE = 44
 
+export const inputText = {
+  '& .MuiInputBase-input': { fontSize: 14, [COARSE]: { fontSize: 16 } },
+} satisfies SxProps<Theme>
+
 export const layoutKeys = [
   'm', 'mx', 'my', 'mt', 'mr', 'mb', 'ml',
   'width', 'minWidth', 'maxWidth',
