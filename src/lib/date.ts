@@ -29,6 +29,10 @@ export function isoDay(stored: Date): string {
   return stored.toISOString().slice(0, 10)
 }
 
+export function utcToday(): Date {
+  return parseDateOnly(isoDay(new Date()))
+}
+
 export function daysAgo(iso: string): number {
   return Math.round((parseDateOnly(today()).getTime() - new Date(iso).getTime()) / 86_400_000)
 }
