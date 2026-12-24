@@ -17,6 +17,7 @@ import { focusOutline, tabularNums } from '@/lib/sx'
 import type { ActionResult } from '@/server/action'
 import type { Digest } from '@/server/briefing'
 import type { WaitingNote } from '@/server/notes'
+import { BankStatus } from '../BankStatus'
 import { useHousehold } from '../HouseholdContext'
 import { PersonSwitch } from '../PersonSwitch'
 import { DeleteTransactionDialog } from '../transactions/DeleteTransactionDialog'
@@ -270,6 +271,7 @@ export function BriefingView({ data }: { data: Digest }) {
               : `Your agent hasn’t run yet.${nothing ? '' : ' You can sort these yourself, or run it to get suggestions.'}`}
           </Typography>
         </Stack>
+        <BankStatus />
 
         {ready.length > 0 && (
           <Row gap={2} wrap>

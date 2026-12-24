@@ -1,7 +1,6 @@
 'use client'
 
-import { useState, useTransition } from 'react'
-import { useRouter } from 'next/navigation'
+import { useState } from 'react'
 import Alert from '@mui/material/Alert'
 import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
@@ -19,6 +18,7 @@ import { tabularNums, truncate } from '@/lib/sx'
 import { icon as iconSize, motion } from '@/lib/tokens'
 import type { Account } from '@/server/accounts'
 import type { ActionResult } from '@/server/action'
+import { BankStatus } from '../BankStatus'
 import { useHousehold } from '../HouseholdContext'
 import { PageHeader } from '../PageHeader'
 import { PersonSwitch } from '../PersonSwitch'
@@ -26,17 +26,14 @@ import { createInvestmentLinkToken, linkInvestmentAccount, renameAccount } from 
 
 const HOUSEHOLD = 'household'
 
-export function AccountsView({ accounts: all, loadError }: { accounts: Account[]; loadError: string | null }) {
-  const router = useRouter()
-  const { me, partner, members } = useHousehold()
+export function AccountsView({ accounts: all }: { accounts: Account[] }) {
+  const { me, partner, members, banks } = useHousehold()
   const [error, setError] = useState<string | null>(null)
   const [linkOpen, setLinkOpen] = useState(false)
   const [expanded, setExpanded] = useState<Record<string, boolean>>({})
   const [closed, setClosed] = useState<Record<string, boolean>>({})
   const [view, setView] = useState(HOUSEHOLD)
   const [nicknames, setNicknames] = useState<Record<string, string>>({})
-
-  const [refreshing, startRefresh] = useTransition()
 
   async function send<T>(sent: Promise<ActionResult<T>>): Promise<ActionResult<T>> {
     const result = await attempt(sent)
@@ -60,6 +57,8 @@ export function AccountsView({ accounts: all, loadError }: { accounts: Account[]
   const investments = accounts.filter((a) => a.kind === 'investment')
   const credit = accounts.filter((a) => a.kind === 'credit')
   const total = accounts.reduce((sum, a) => sum + a.balance, 0)
+
+  const loading = all.length === 0 && banks.length > 0
 
   function subLine(a: Account): string {
     const parts = [a.institutionName, a.subtype ? capitalize(a.subtype) : null, a.mask ? `••${a.mask}` : null]
@@ -116,17 +115,18 @@ export function AccountsView({ accounts: all, loadError }: { accounts: Account[]
   return (
     <Stack gap={3}>
       <PageHeader
-        heading={<Stat size="xl" label="Net worth" value={loadError ? '—' : fmtNet(total)} />}
+        heading={<Stat size="xl" label="Net worth" value={loading ? '—' : fmtNet(total)} />}
         people={partner && <PersonSwitch everyone={HOUSEHOLD} value={view} onChange={setView} />}
-        menu={[{ label: 'Refresh', disabled: refreshing, onClick: () => startRefresh(() => router.refresh()) }]}
-        busy={refreshing && 'Refreshing'}
         add={{ label: 'Link account', onClick: () => setLinkOpen(true) }}
       />
 
       {error && <Alert severity="error" onClose={() => setError(null)}>{error}</Alert>}
+      <BankStatus />
 
-      {loadError ? (
-        <Alert severity="error">{loadError}</Alert>
+      {loading ? (
+        <Typography variant="paragraph" sx={{ py: 8, textAlign: 'center', color: 'text.secondary' }}>
+          Balances show here once your bank sends them.
+        </Typography>
       ) : all.length === 0 ? (
         <Stack align="center" gap={1.5} sx={{ py: 8, textAlign: 'center' }}>
           <Typography variant="paragraph" sx={{ color: 'text.secondary' }}>No accounts linked yet.</Typography>
@@ -158,7 +158,7 @@ export function AccountsView({ accounts: all, loadError }: { accounts: Account[]
         members={members}
         meId={me.id}
         title="Link an account"
-        subtitle="Savings and investment balances refresh live — nothing is imported."
+        subtitle="Only balances and holdings are loaded, not transactions."
         createLinkToken={async () => (await send(createInvestmentLinkToken({}))).data ?? null}
         onLinked={async (input) => (await send(linkInvestmentAccount(input))).error == null}
       />

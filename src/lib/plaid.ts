@@ -21,11 +21,14 @@ export async function plaid<T>(call: () => Promise<T>): Promise<T> {
   try {
     return await call()
   } catch (e) {
-    const data = (e as { response?: { data?: { error_code?: string; error_message?: string } } })
-      .response?.data
-    if (!data?.error_message) throw e
-    console.error('Plaid error', data)
-    throw new UserFacingError(`Plaid: ${data.error_message}`)
+    const { response, code } = e as {
+      response?: { status?: number; data?: { error_code?: string; error_message?: string; request_id?: string } }
+      code?: string
+    }
+    const { error_code, error_message, request_id } = response?.data ?? {}
+    console.error('Plaid error', { status: response?.status, code, error_code, error_message, request_id })
+    if (error_code === 'ITEM_LOGIN_REQUIRED') throw new UserFacingError('The bank needs you to sign in again.')
+    throw new UserFacingError(error_message ? `Plaid: ${error_message}` : "Couldn't reach Plaid.")
   }
 }
 
