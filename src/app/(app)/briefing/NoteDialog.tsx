@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import Button from '@mui/material/Button'
 import TextField from '@mui/material/TextField'
-import { AppDialog, Stack } from '@/components/ui'
+import { AppDialog, Row, Stack } from '@/components/ui'
 import { plural } from '@/lib/format'
 import { space } from '@/lib/tokens'
 import { useSubmit } from '@/lib/useSubmit'
@@ -67,9 +67,14 @@ export function NoteDialog({
           helperText={error ?? 'Your agent reads this on its next run and suggests again.'}
           slotProps={{ htmlInput: { maxLength: 500 } }}
         />
-        <Button type="submit" variant="contained" loading={saving} disabled={unchanged} sx={{ alignSelf: 'flex-start' }}>
-          Save note
-        </Button>
+        <Row justify="end" gap={1}>
+          <Button variant="subtle" size="small" onClick={onClose}>
+            Cancel
+          </Button>
+          <Button type="submit" variant="contained" size="small" loading={saving} disabled={unchanged}>
+            Save note
+          </Button>
+        </Row>
       </Stack>
     </AppDialog>
   )

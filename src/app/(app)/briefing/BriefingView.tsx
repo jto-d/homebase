@@ -1,11 +1,9 @@
 'use client'
 
 import { useEffect, useOptimistic, useRef, useState, useTransition } from 'react'
-import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
 import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
-import MuiLink from '@mui/material/Link'
 import Typography from '@mui/material/Typography'
 import type { Member } from '@/components/MemberAvatar'
 import { ExitList, ListRow, Row, Stack, SurfaceCard } from '@/components/ui'
@@ -257,23 +255,14 @@ export function BriefingView({ data }: { data: Digest }) {
   return (
     <Stack sx={{ maxWidth: 720 }}>
       <Stack gap={2}>
-        <Row justify="between" gap={2} wrap>
-          {partner ? (
-            <PersonSwitch
-              value={person}
-              onChange={(id) => window.history.pushState(null, '', `?ownerId=${id}`)}
-              count={(id) => theirs(id).length}
-              sx={{ ml: -1.25 }}
-            />
-          ) : (
-            <span />
-          )}
-          <Typography variant="body">
-            <MuiLink component={Link} href="/transactions">
-              See all transactions
-            </MuiLink>
-          </Typography>
-        </Row>
+        {partner && (
+          <PersonSwitch
+            value={person}
+            onChange={(id) => window.history.pushState(null, '', `?ownerId=${id}`)}
+            count={(id) => theirs(id).length}
+            sx={{ ml: -1.25 }}
+          />
+        )}
 
         <Stack gap={0.5}>
           <Typography variant="pageTitle" ref={headline} tabIndex={-1} sx={{ textWrap: 'pretty', ...focusOutline }}>
