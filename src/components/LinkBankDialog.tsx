@@ -31,7 +31,7 @@ export function LinkBankDialog({
   members,
   meId,
   title = 'Link a bank',
-  subtitle = 'Transactions from this account will import under the owner you pick here.',
+  subtitle = 'Its charges will show as paid by whoever you pick here.',
   createLinkToken,
   onLinked,
 }: LinkBankDialogProps) {
@@ -41,7 +41,7 @@ export function LinkBankDialog({
   const [error, setError] = useState<string | null>(null)
 
   const { open: openLink, ready } = usePlaidLink({
-    token: linkToken ?? '',
+    token: linkToken,
     onSuccess: async (publicToken, metadata) => {
       if (!publicToken) return
       const ok = await onLinked({
@@ -65,7 +65,7 @@ export function LinkBankDialog({
     const token = await createLinkToken()
     setLoading(false)
     if (!token) {
-      setError('Could not start Plaid Link. Try again.')
+      setError('Couldn’t open Plaid. Try again.')
       return
     }
     setLinkToken(token)

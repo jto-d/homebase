@@ -79,8 +79,6 @@ const ICON_MAP: Record<string, React.ElementType> = {
 const TONE_STYLES = {
   neutral: { bgcolor: 'background.control', color: 'text.secondary' },
   accent: { bgcolor: 'primary.light', color: 'primary.main' },
-  amber: { bgcolor: 'warning.light', color: 'warning.main' },
-  red: { bgcolor: 'error.light', color: 'error.main' },
 } as const
 
 type Tone = keyof typeof TONE_STYLES

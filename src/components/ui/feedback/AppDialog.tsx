@@ -50,7 +50,7 @@ export function AppDialog({
             {title}
           </Typography>
           {subtitle && (
-            <Typography variant="body" sx={{ mt: 0.5, color: 'text.tertiary' }}>
+            <Typography variant="body" sx={{ mt: 0.5, color: 'text.secondary' }}>
               {subtitle}
             </Typography>
           )}
@@ -59,11 +59,11 @@ export function AppDialog({
           onClick={onClose}
           aria-label="Close"
           sx={{
-            color: 'text.disabled',
+            color: 'text.secondary',
             mt: -0.25,
             mr: -0.75,
             '&:hover': { bgcolor: 'transparent' },
-            [HOVER]: { '&:hover': { bgcolor: 'hover.control', color: 'text.secondary' } },
+            [HOVER]: { '&:hover': { bgcolor: 'hover.control' } },
           }}
         >
           <CloseIcon sx={{ fontSize: icon.lg }} />

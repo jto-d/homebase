@@ -1,7 +1,7 @@
 # AGENTS.md
 
 Guidance for coding agents (Claude Code, Conductor, Cursor) working in this repository.
-`CLAUDE.md` is a pointer to this file — put all project rules here, not there.
+`CLAUDE.md` is a pointer to this file. Put all project rules here, not there.
 
 <!-- BEGIN:nextjs-agent-rules -->
 # This is NOT the Next.js you know
@@ -14,7 +14,7 @@ This version has breaking changes — APIs, conventions, and file structure may 
 **Do NOT use git worktrees.** Work directly in this checkout. No `git worktree add`, no
 `EnterWorktree`. Work straight on `main`.
 
-**Do NOT create feature branches or PRs.** Commit directly on `main` and push there — the
+**Do NOT create feature branches or PRs.** Commit directly on `main` and push there. The
 user has confirmed this explicitly. No `git checkout -b`, no `gh pr create`.
 
 **Small changes go straight to `main`. Database changes and visible redesigns wait for the user's yes**,
@@ -34,19 +34,19 @@ single-user app, still at `../anchor` on the user's Mac for reference) around a 
 flat per-user scope.
 
 The repo contains the **foundation** (auth, households, the invite/pairing flow, the ownership
-convention below) plus the features landed on top of it so far: Briefing, Budgeting, Transactions,
+convention below) plus these features so far: Briefing, Budget, Transactions,
 Accounts, Split and the MCP server for agents. Subscriptions still gets its own design brief.
 
 ## Ask before acting
 
 **Before starting any non-trivial task, ask to clarify intent** (`AskUserQuestion` in Claude Code;
 a plain question elsewhere). Do not assume.
-The cost of a quick question is far lower than the cost of a wrong implementation. Use it when a
+A quick question costs less than a wrong implementation. Use it when a
 request could be read more than one way, when two approaches have real tradeoffs, when adding UI
 (placement, which view), when touching the DB schema (is a migration expected?), and when a task
 spans both frontend and backend. Present 2–4 concrete options.
 
-## The ownership convention — the headline invariant
+## The ownership convention
 
 **Every domain model is scoped to a household, never to a user.**
 
@@ -57,7 +57,7 @@ ownerId     String?   // FK → User, nullable. null = shared/joint; set = attri
                       // to that person. Editable after creation.
 ```
 
-Both relations use `onDelete: Cascade`. `ownerId` is *attribution*, not permission — either member
+Both relations use `onDelete: Cascade`. `ownerId` is *attribution*, not permission: either member
 can read and edit everything in the household. There are no per-member permissions in v1.
 
 Two rules that follow from this, and are easy to get wrong:
@@ -79,7 +79,7 @@ There is no API layer in between.
 
 ```
 pnpm dev               # Next dev server (Turbopack is default in Next 16, no flag needed)
-pnpm build             # Production build — also runs full tsc type-check
+pnpm build             # Production build, with a full tsc type-check
 pnpm lint              # Oxlint, config in .oxlintrc.json
 pnpm db:migrate        # prisma migrate dev (uses DIRECT_URL)
 pnpm db:studio         # prisma studio
@@ -87,7 +87,7 @@ pnpm ds:theme          # regenerate src/lib/tokens.ts from DESIGN.md
 pnpm ds:validate       # check UI code against DESIGN.md and the component metadata
 ```
 
-**There are no tests and no test runner in this project — this is deliberate.** Do not add vitest,
+**There are no tests and no test runner in this project. This is deliberate.** Do not add vitest,
 jest, testing-library, or test files, and do not propose "let me add a test for that" as a next
 step. `pnpm build` (full `tsc` type-check) is the verification signal for code changes; exercise
 behavior by running the app. `postinstall` runs `prisma generate`.
@@ -104,7 +104,7 @@ shown in code, add it to "Rules the code can't show" below.
 ## File naming
 
 React component files are PascalCase, named after the component they export:
-`IncomeBanner.tsx`, not `income-banner.tsx`. Non-component modules (`src/lib/*`, `src/server/*`,
+`BudgetList.tsx`, not `budget-list.tsx`. Non-component modules (`src/lib/*`, `src/server/*`,
 `auth.ts`, `actions.ts`) and Next.js special files (`page.tsx`, `layout.tsx`, `route.ts`) keep their
 current names.
 
@@ -135,7 +135,8 @@ On the client:
   The layout doesn't re-run on navigation, so Briefing refreshes when it loads a different number.
 - Wrap action calls in `attempt()` (`src/lib/attempt.ts`), so a dropped connection becomes an
   `{ error }` instead of a crash.
-- Month and person live in the URL through `useUrlState`. Briefing already has both people's charges, so it
+- Month and person live in the URL through `useUrlState`, except on Accounts, which has every account loaded
+  and keeps the person in local state. Briefing already has both people's charges, so it
   sets `ownerId` with `history.pushState` and skips the reload. Wrap what they select in `LoadingArea`,
   which blocks edits to the old month while the next one loads.
 - Edits that must not flicker back (amounts) use `useOptimistic`.
@@ -162,9 +163,9 @@ Auth.js v5 (`next-auth@5.0.0-beta.31`), Google OAuth only, JWT session strategy.
 exports `{ handlers, auth, signIn, signOut }`.
 
 - **First sign-in** upserts a `User` by email via `upsertUserForSignIn()` in `src/lib/household.ts`.
-  A user with no invite gets their own solo `Household` — `User.householdId` is non-null, so
+  A user with no invite gets their own solo `Household`. `User.householdId` is non-null, so
   everyone is in a household from the first request and nothing is gated on pairing.
-- **Page-level gate** — `src/app/(app)/layout.tsx` (server component) calls `getHousehold()`,
+- **Page-level gate**: `src/app/(app)/layout.tsx` (server component) calls `getHousehold()`,
   which redirects to `/login` when signed out. There is no `middleware.ts`: everything requiring a session lives inside the `(app)`
   route group, everything public (`/login`, `/join/[code]`) lives outside it.
 - **`householdId` is read from the DB, not the token** (`src/server/session.ts`). Accepting an invite
@@ -173,23 +174,23 @@ exports `{ handlers, auth, signIn, signOut }`.
 - **The one ungated read** is `invitePreview()` in `src/server/household.ts`, because `/join/[code]`
   renders before the partner has signed in; it exposes just the inviter's display name and whether the
   household is full.
-- **Env vars** — `DATABASE_URL`, `DIRECT_URL`, `AUTH_SECRET`, `AUTH_GOOGLE_ID`,
+- **Env vars**: `DATABASE_URL`, `DIRECT_URL`, `AUTH_SECRET`, `AUTH_GOOGLE_ID`,
   `AUTH_GOOGLE_SECRET`, `NEXT_PUBLIC_APP_URL`, `PLAID_CLIENT_ID`, `PLAID_SECRET`, `PLAID_ENV`,
   `PLAID_REDIRECT_URI`, `MCP_TOKENS`. See `.env.example`.
 
 ## Pairing flow
 
-1. Settings → `createInviteLink` → single-use `code` + shareable `url`
+1. Settings → `createInviteLink` → a shareable `url` with a single-use code
    (`{NEXT_PUBLIC_APP_URL}/join/{code}`). Codes never expire. Refused once the household has 2 members.
 2. The partner opens `/join/{code}`, which renders from `invitePreview()` (`src/server/household.ts`)
    while signed out.
 3. On acceptance:
-   - **New account** — `/join/[code]` stashes the code in a short-lived httpOnly cookie
+   - **New account**: `/join/[code]` stashes the code in a short-lived httpOnly cookie
      (`homebase.invite`, `sameSite: 'lax'` so it survives the OAuth redirect back), and the `jwt`
      callback creates the user directly into the inviter's household. They never hold a solo household.
-   - **Existing solo account** — `acceptInvite()` migrates their records, moves their
+   - **Existing solo account**: `acceptInvite()` migrates their records, moves their
      `User.householdId`, and deletes the empty solo household.
-   - **Already paired** — rejected. The cap is 2 and pairing is permanent in v1 (no leave/unpair).
+   - **Already paired**: rejected. The cap is 2 and pairing is permanent in v1 (no leave/unpair).
 4. Filling a household deletes every other outstanding `PENDING` invite for it.
 
 **Single-use is enforced by a conditional write**, not a read-then-write:
@@ -201,9 +202,8 @@ zero means someone else redeemed it first. Don't "simplify" this into a find-the
 `src/lib/members.ts` holds a two-hue fixed palette. The DB stores a slug (`"teal"` / `"amber"`) on
 `User.color`; hex comes from `DESIGN.md`. The household creator always gets the first hue, the
 partner the second, so every household looks the same. `MemberAvatar`
-(`src/components/MemberAvatar.tsx`) is the shared "whose is whose" primitive — budget
-attribution and split rows should all render identity through it rather than reinventing a
-badge.
+(`src/components/MemberAvatar.tsx`) shows whose something is. Use it for budget attribution and
+split rows instead of building another badge.
 
 ## Rules the code can't show
 
@@ -227,13 +227,14 @@ badge.
   (`moveToFirstChild`), because nobody can edit them on a parent. Deleting a category's last line gives them back
   (`returnToParent`). Charges stay filed on the parent, and a parent with its own charges counts as one line.
 - A budget never stores what was spent. Spend is always summed from `TransactionSplit`.
-- A transaction's splits sum to its full amount, or it has none (unfiled). `replaceSplits` replaces them
+- A transaction's splits sum to its full amount, or it has none (no category yet). With two people, a charge
+  is filed only once it has splits and `shared` is decided. `replaceSplits` replaces them
   all at once and must run inside the caller's `$transaction`.
 - `shared: null` means the split is undecided, `false` means all on the payer. Undecided is not zero.
 - `buildBudgetTree` is the only roll-up. A parent's budget is the sum of its children, but its spent is its
   own splits plus theirs, so charges filed before it had children still count.
 - File only into leaves outside a savings subtree. A savings row holds a typed transfer for that month.
-- `budgetMonth` and `getDigest` seed a default tree for someone who has none, since a new person lands on Briefing. A read that must not write checks first.
+- `getBudgetMonth` and `getDigest` seed a default tree for someone who has none, since a new person lands on Briefing. A read that must not write checks first.
 - Lines cover each other. Over is red only when the whole month is over, and nothing carries into the next month.
 - A month's over is covered by unbudgeted income, then savings not moved yet from the bottom of the list, then
   existing money. What is left over goes to Emergency Fund, else the last savings line without a yearly limit.
@@ -285,6 +286,8 @@ badge.
 **Auth**
 
 - The `homebase.invite` cookie must stay `sameSite: 'lax'`; `'strict'` drops it on the way back from Google.
+- `AuthSessionProvider` looks unused but renews the login. Pages can't set cookies, so without it everyone is signed
+  out 30 days after signing in, however often they use the app.
 - Move a user off their household before deleting it. The delete cascades to its members.
 - In `action()`, `requireHousehold()` stays outside the `try`: `redirect()` works by throwing.
 
@@ -295,7 +298,7 @@ badge.
 - A joint charge files to whoever clicked.
 - A synced charge that later goes pending or drops to zero is left as it was, not removed.
 
-## Cards and Points — removed, data kept
+## Cards and Points (removed, data kept)
 
 Both features were deleted; their code is in git history before the commit "Remove Cards and Points".
 The tables (`CreditCard`, `Perk`, `PerkCredit`, `PointsProgram`, `PointsRedemption`) still hold real
@@ -322,7 +325,7 @@ a model makes the next `prisma migrate dev` drop its table: only do that when as
 - Tool inputs are `z.strictObject`: a misspelled `partnerPercent` must fail, not be ignored.
 - Never return `PlaidItem` fields; the row holds the bank access token.
 
-## Styling — MUI
+## Styling
 
 Material UI v9 on Emotion. No Tailwind. **Read `DESIGN.md` before writing UI**: it holds every color,
 type style, radius, spacing step, shadow and duration, and says when to use each. To add or change

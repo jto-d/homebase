@@ -22,7 +22,7 @@ export function NoteDialog({
   onClose: () => void
   onSubmit: (note: string) => Promise<string | null>
 }) {
-  const saved = charges[0]!.note ?? ''
+  const saved = charges[0].note ?? ''
   const [note, setNote] = useState(saved)
   const { saving, error, submit } = useSubmit(onClose)
   const unchanged = note.trim() === saved
@@ -37,7 +37,7 @@ export function NoteDialog({
       onExited={onExited}
       onClose={() => !saving && onClose()}
       title="Tell your agent"
-      subtitle={charges.length === 1 ? charges[0]!.merchant : plural(charges.length, `${charges[0]!.merchant} charge`)}
+      subtitle={charges.length === 1 ? charges[0].merchant : plural(charges.length, `${charges[0].merchant} charge`)}
       width={420}
     >
       <Stack

@@ -69,7 +69,7 @@ export async function matchNote(householdId: string, { id, chargeIds }: { id: st
     throw new UserFacingError('A person already said this note is not for one of those charges')
   }
   if (candidateIds.length === 1) {
-    await attachNote(householdId, { id, chargeId: candidateIds[0]! })
+    await attachNote(householdId, { id, chargeId: candidateIds[0] })
     return { matched: true }
   }
 

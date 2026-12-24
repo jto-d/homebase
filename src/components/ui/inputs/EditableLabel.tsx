@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useState } from 'react'
+import { useState } from 'react'
 import Box from '@mui/material/Box'
 import TextField from '@mui/material/TextField'
 import { focusOutline, HOVER, truncate } from '@/lib/sx'
@@ -18,11 +18,11 @@ export function EditableLabel({ value, onChange, size = 14, weight = 500 }: Edit
   const [draft, setDraft] = useState('')
   const [byKeyboard, setByKeyboard] = useState(false)
 
-  const commit = useCallback(() => {
+  function commit() {
     const trimmed = draft.trim()
     setEditing(false)
     if (trimmed && trimmed !== value) onChange(trimmed)
-  }, [draft, value, onChange])
+  }
 
   if (editing) {
     return (

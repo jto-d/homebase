@@ -1,17 +1,18 @@
 'use client'
 
-import { useEffect, useOptimistic, useRef, useState, useSyncExternalStore, useTransition } from 'react'
+import { useEffect, useOptimistic, useRef, useState, useTransition } from 'react'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
 import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
 import MuiLink from '@mui/material/Link'
 import Typography from '@mui/material/Typography'
+import type { Member } from '@/components/MemberAvatar'
 import { ExitList, ListRow, Row, Stack, SurfaceCard } from '@/components/ui'
 import { attempt } from '@/lib/attempt'
 import { roundCents, sumMoney } from '@/lib/budget'
 import { fmtDay, fmtMoney, plural, whenRan } from '@/lib/format'
-import { memberLabel } from '@/lib/members'
+import { firstName } from '@/lib/members'
 import { clearError, showDone, showError } from '@/lib/notify'
 import { focusOutline, tabularNums } from '@/lib/sx'
 import { useHeld } from '@/lib/useHeld'
@@ -72,11 +73,6 @@ export function BriefingView({ data }: { data: Digest }) {
     ...edit,
   }))
   const headline = useRef<HTMLHeadingElement>(null)
-  const ranAt = useSyncExternalStore(
-    () => () => {},
-    () => data.agentRanAt && whenRan(data.agentRanAt),
-    () => '…'
-  )
 
   const waiting = data.charges
     .filter((c) => !gone.includes(c.id))
@@ -97,7 +93,7 @@ export function BriefingView({ data }: { data: Digest }) {
   const waitingNotes = asks.filter((a) => a.charges.length === 0 && a.note.ownerId === person).map((a) => a.note)
   const questionCount = questions.length + noteQuestions.length
 
-  const nameOf = (id: string) => (id === me.id ? 'you' : memberLabel(members.find((m) => m.id === id) ?? me).split(' ')[0]!)
+  const nameOf = (member: Member) => (member.id === me.id ? 'you' : firstName(member))
   const payerOf = (c: Charge) => members.find((m) => m.id === c.ownerId) ?? me
   const otherOf = (c: Charge) => (payerOf(c).id === me.id ? partner : me) ?? me
 
@@ -121,12 +117,12 @@ export function BriefingView({ data }: { data: Digest }) {
 
   const desk: Desk = {
     solo: partner == null,
-    other: (c) => nameOf(otherOf(c).id),
+    other: (c) => nameOf(otherOf(c)),
     paths: (c) => data.leaves.filter((l) => l.ownerId === payerOf(c).id).map((l) => l.path),
     noSplit: (c, category) => {
-      const { id } = otherOf(c)
-      if (!category || data.leaves.some((l) => l.ownerId === id && l.path === category)) return null
-      return `${id === me.id ? 'You have' : `${nameOf(id)} has`} no ${leafName(category)} category, so this can’t be split.`
+      const other = otherOf(c)
+      if (!category || data.leaves.some((l) => l.ownerId === other.id && l.path === category)) return null
+      return `${other.id === me.id ? 'You have' : `${firstName(other)} has`} no ${leafName(category)} category, so this can’t be split.`
     },
     approve: (charges) => {
       const items = charges.map((c) => ({
@@ -198,12 +194,12 @@ export function BriefingView({ data }: { data: Digest }) {
     startTransition(async () => {
       const result = await send(actions.undo({ items }))
       if (result?.skipped.length) {
-        showError(`${plural(result.skipped.length, 'charge')} changed after you approved, so nothing was undone there.`)
+        showError(`${plural(result.skipped.length, 'charge')} changed after you approved, so undo skipped ${result.skipped.length === 1 ? 'it' : 'them'}.`)
       }
     })
   }
 
-  const adds = (id: string) => 
+  const adds = (id: string) =>
     sumMoney(ready, (c) => (payerOf(c).id === id ? roundCents(c.amount - partnerShare(c)) : partnerShare(c)))
   const owedToMe = sumMoney(
     ready.filter((c) => c.ownerId),
@@ -213,18 +209,18 @@ export function BriefingView({ data }: { data: Digest }) {
     ? [
         `Adds ${[
           adds(me.id) > 0 ? `${fmtMoney(adds(me.id))} to your budget` : null,
-          adds(partner.id) > 0 ? `${fmtMoney(adds(partner.id))} to ${nameOf(partner.id)}’s` : null,
+          adds(partner.id) > 0 ? `${fmtMoney(adds(partner.id))} to ${nameOf(partner)}’s${adds(me.id) > 0 ? '' : ' budget'}` : null,
         ]
           .filter(Boolean)
           .join(' and ')}.`,
-        owedToMe > 0 ? `${nameOf(partner.id)} owes you ${fmtMoney(owedToMe)} for these.` : null,
-        owedToMe < 0 ? `You owe ${nameOf(partner.id)} ${fmtMoney(-owedToMe)} for these.` : null,
+        owedToMe > 0 ? `${nameOf(partner)} owes you ${fmtMoney(owedToMe)} for these.` : null,
+        owedToMe < 0 ? `You owe ${nameOf(partner)} ${fmtMoney(-owedToMe)} for these.` : null,
       ].filter(Boolean)
     : []
 
   const nothing = ready.length + questionCount + withAgent.length === 0
   const lead = nothing
-    ? 'Everything is filed.'
+    ? 'Everything is approved.'
     : ready.length > 0
       ? `${plural(ready.length, 'charge')} sorted and ready.`
       : questionCount > 0
@@ -261,20 +257,22 @@ export function BriefingView({ data }: { data: Digest }) {
               </Box>
             )}
           </Typography>
-          <Typography variant="body" sx={{ color: 'text.secondary' }}>
-            {data.agentRanAt
-              ? `Your agent last ran ${ranAt}.`
-              : `Your agent hasn’t run yet.${nothing ? '' : ' You can sort these yourself, or run it to get suggestions.'}`}
-          </Typography>
+          {partner && (
+            <Typography variant="body" sx={{ color: 'text.secondary' }}>
+              {data.agentRanAt
+                ? `Your agent last ran ${whenRan(data.agentRanAt)}.`
+                : `Your agent hasn’t run yet.${nothing ? '' : ' You can sort these yourself, or run it to get suggestions.'}`}
+            </Typography>
+          )}
+          <BankStatus />
         </Stack>
-        <BankStatus />
       </Stack>
 
       <ExitList key={person} grow>
         {ready.length > 0 && (
           <Row key="approve" gap={2} wrap sx={{ pt: 2 }}>
             <Button variant="contained" onClick={(e) => e.detail < 2 && desk.approve(ready)}>
-              Approve all {ready.length}
+              {ready.length === 1 ? 'Approve' : `Approve all ${ready.length}`}
             </Button>
             <Typography variant="body" sx={{ flex: '1 1 240px', color: 'text.secondary', ...tabularNums }}>
               {[...effects, 'Nothing counts until you approve it.'].join(' ')}
@@ -365,6 +363,7 @@ export function BriefingView({ data }: { data: Digest }) {
                       size="small"
                       aria-label={`Delete the note “${note.text}”`}
                       onClick={(e) => e.detail < 2 && deleteNote(note)}
+                      sx={{ mr: -1.25 }}
                     >
                       Delete
                     </Button>
@@ -404,21 +403,17 @@ export function BriefingView({ data }: { data: Digest }) {
           open={splitFor != null}
           onExited={doneSplitting}
           onClose={() => setSplitFor(null)}
-          merchant={toSplit.charges.length === 1 ? toSplit.charges[0]!.merchant : plural(toSplit.charges.length, 'charge')}
+          merchant={toSplit.charges.length === 1 ? toSplit.charges[0].merchant : plural(toSplit.charges.length, 'charge')}
           amount={total(toSplit.charges)}
-          payer={payerOf(toSplit.charges[0]!)}
-          counterparty={otherOf(toSplit.charges[0]!)}
+          payer={payerOf(toSplit.charges[0])}
+          counterparty={otherOf(toSplit.charges[0])}
           initialCounterpartyAmount={
-            toSplit.charges[0]!.partnerPercent == null ? null : sumMoney(toSplit.charges, partnerShare)
+            toSplit.charges[0].partnerPercent == null ? null : sumMoney(toSplit.charges, partnerShare)
           }
-          submitLabel={toSplit.files ? 'File with this split' : 'Save'}
-          unsplitLabel={toSplit.files ? 'File, not split' : 'Not split'}
+          submitLabel={toSplit.files ? 'Approve' : 'Save'}
+          unsplitLabel={toSplit.files ? 'Approve, not split' : 'Not split'}
           onSubmit={async (dollars) => {
             toSplit.onPick((dollars / total(toSplit.charges)) * 100)
-            return null
-          }}
-          onUnsplit={async () => {
-            toSplit.onPick(0)
             return null
           }}
         />

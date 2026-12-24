@@ -21,7 +21,7 @@ export default function LoginPage() {
             Homebase
           </Typography>
           <Typography variant="paragraph" sx={{ color: 'text.secondary' }}>
-            Shared personal finance for two.
+            A shared budget for two.
           </Typography>
           <GoogleButton callbackUrl="/briefing" />
         </Stack>

@@ -4,14 +4,12 @@ import { HOVER, type LayoutSx } from '@/lib/sx'
 
 interface ListRowProps extends Omit<FlexProps, 'sx' | 'direction'> {
   last?: boolean
-  divider?: boolean
   hover?: boolean
   sx?: LayoutSx
 }
 
 export function ListRow({
   last = false,
-  divider = true,
   hover = false,
   align = 'center',
   sx,
@@ -23,7 +21,7 @@ export function ListRow({
       sx={{
         px: 2.5,
         py: 1.5,
-        borderBottom: divider && !last ? '1px solid' : 'none',
+        borderBottom: last ? 'none' : '1px solid',
         borderColor: 'divider',
         ...(hover
           ? {

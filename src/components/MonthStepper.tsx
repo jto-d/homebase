@@ -15,17 +15,15 @@ export function MonthStepper({
   value,
   onChange,
   min,
-  max,
 }: {
   title?: string
   value: MonthSel
   onChange: (next: MonthSel) => void
   min?: MonthSel | null
-  max?: MonthSel | null
 }) {
   const here = monthOrdinal(value)
   const atStart = min != null && here <= monthOrdinal(min)
-  const atEnd = here >= monthOrdinal(max ?? addMonths(currentMonth(), 12))
+  const atEnd = here >= monthOrdinal(addMonths(currentMonth(), 12))
 
   const arrowSx = (disabled: boolean) => ({
     width: title ? { xs: 32, sm: 36 } : 32,

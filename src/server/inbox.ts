@@ -10,10 +10,10 @@ import {
   toCents,
   type BudgetTreeNode,
 } from '@/lib/budget'
-import { dateRange, isoDay, isoMonth, monthRange, parseDateOnly } from '@/lib/date'
+import { dateRange, isoDay, isoMonth, parseDateOnly, parseMonth } from '@/lib/date'
 import { UserFacingError } from '@/lib/errors'
 import { memberLabel } from '@/lib/members'
-import { budgetMonth, fileableLeaves, filedWhere, uncountedCharges } from './budget'
+import { fileableLeaves, filedWhere, readMonth, uncountedCharges } from './budget'
 import { waitingNotes } from './notes'
 import { syncBanks } from './plaid'
 import type { Viewer } from './session'
@@ -38,7 +38,7 @@ async function findPerson(householdId: string, person: string) {
     const options = members.map((m) => `${memberLabel(m)} (${m.email})`).join(', ')
     throw new UserFacingError(`${matches.length ? 'More than one' : 'No'} person matches "${person}". Options: ${options}`)
   }
-  return matches[0]!
+  return matches[0]
 }
 
 export async function personOrMe({ householdId, userId }: Viewer, person?: string) {
@@ -236,25 +236,19 @@ function budgetLine({ label, budget, spent, isSavings, ytd, annualLimit, childre
 
 export async function personBudget(viewer: Viewer, { month: input, person }: { month: string; person?: string }) {
   const { householdId } = viewer
-  const [year, month] = input.split('-').map(Number) as [number, number]
+  const month = parseMonth(input)
   const owner = await personOrMe(viewer, person)
-
-  const [nodeCount, uncounted] = await Promise.all([
-    prisma.budgetNode.count({ where: { householdId, ownerId: owner.id } }),
-    uncountedCharges(householdId, owner.id, monthRange({ year, month })),
-  ])
-
-  const header = { person: memberLabel(owner), month: input, ...uncounted }
-  if (nodeCount === 0) return { ...header, categories: 'no budget yet' }
-
-  const { nodes, income } = await budgetMonth(householdId, { year, month, ownerId: owner.id })
+  const { nodes, income, uncategorized, splitUndecided } = await readMonth(householdId, { ...month, ownerId: owner.id })
   return {
-    ...header,
+    person: memberLabel(owner),
+    month: input,
+    uncategorized,
+    splitUndecided,
     income: {
       total: sumMoney(income, (i) => i.amount),
       sources: income.map(({ label, amount }) => ({ name: label, amount })),
     },
-    categories: buildBudgetTree(nodes).map(budgetLine),
+    categories: nodes.length > 0 ? buildBudgetTree(nodes).map(budgetLine) : 'no budget yet',
   }
 }
 
@@ -278,7 +272,7 @@ export async function spending(
     uncountedCharges(householdId, owner.id, date),
     prisma.budgetNode.findMany({
       where: { householdId, ownerId: owner.id },
-      select: { id: true, label: true, parentId: true, ownerId: true, isSavings: true },
+      select: { id: true, label: true, parentId: true, isSavings: true },
     }),
   ])
 
@@ -286,7 +280,7 @@ export async function spending(
   const savings = savingsNodeIds(nodes)
   let lines = nodes.filter((n) => !savings.has(n.id)).map((n) => ({ ...n, path: paths.get(n.id)! }))
   if (category) {
-    const { path } = matchCategory(lines, category)[0]!
+    const { path } = matchCategory(lines, category)[0]
     lines = lines.filter((l) => l.path === path || l.path.startsWith(path + PATH_SEPARATOR))
   }
 
@@ -330,9 +324,8 @@ export async function spending(
 }
 
 export async function splitSummary({ householdId }: Viewer, { month: input }: { month: string }) {
-  const [year, month] = input.split('-').map(Number) as [number, number]
   const [split, members, undecided] = await Promise.all([
-    splitMonth(householdId, { year, month }),
+    splitMonth(householdId, parseMonth(input)),
     membersOf(householdId),
     filedWhere(householdId).then((filed) => prisma.transaction.count({ where: { householdId, NOT: filed } })),
   ])
@@ -359,7 +352,7 @@ export async function splitSummary({ householdId }: Viewer, { month: input }: { 
       payer: nameOf(i.payerUserId),
       partnerAmount: i.owed,
     })),
-    paybacks: split.settlements.map((s) => ({
+    payments: split.settlements.map((s) => ({
       date: s.date.slice(0, 10),
       from: nameOf(s.fromUserId),
       to: nameOf(s.toUserId),

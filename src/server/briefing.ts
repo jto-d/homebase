@@ -86,13 +86,13 @@ async function propose(
       splits: { select: { budgetId: true }, take: 1 },
     },
   })
-  if (!txn) throw new UserFacingError('Transaction not found')
+  if (!txn) throw new UserFacingError('Charge not found')
 
   const amount = txn.amount.toNumber()
   const payerId = txn.ownerId ?? userId
   const payable = leaves.filter((l) => l.ownerId === payerId)
   const check = (answer: Answer) => {
-    const { path } = matchCategory(payable, answer.category)[0]!
+    const { path } = matchCategory(payable, answer.category)[0]
     splitsFor(leaves, payerId, amount, path, shareCents(amount, answer.partnerPercent))
     return { category: path, partnerPercent: answer.partnerPercent }
   }
@@ -102,7 +102,7 @@ async function propose(
       ? leaves.find((l) => l.id === txn.splits[0]?.budgetId)?.path
       : category === null
         ? null
-        : matchCategory(payable, category)[0]!.path
+        : matchCategory(payable, category)[0].path
   if (partnerPercent != null) {
     if (!path) throw new UserFacingError('Give a category with partnerPercent')
     check({ category: path, partnerPercent })
@@ -131,7 +131,7 @@ async function propose(
 
 export async function proposeTransactions(viewer: Viewer, items: readonly ProposalInput[]) {
   if ((await prisma.user.count({ where: { householdId: viewer.householdId } })) < 2) {
-    throw new UserFacingError('Suggestions need two people in the household. Use file_transactions instead.')
+    throw new UserFacingError('Suggestions need two people in the household. Ask the person about each charge, then use file_transactions for what they approve.')
   }
 
   const leaves = await fileableLeaves(viewer.householdId)
