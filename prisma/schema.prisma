@@ -71,6 +71,7 @@ model User {
   creditCards         CreditCard[]
   pointsPrograms      PointsProgram[]
   pointsRedemptions   PointsRedemption[]
+  perkCredits         PerkCredit[]
 
   @@index([householdId])
 }
@@ -141,6 +142,7 @@ model PlaidAccount {
   item   PlaidItem @relation(fields: [itemId], references: [id], onDelete: Cascade)
 
   transactions Transaction[]
+  creditCard   CreditCard?
 
   @@index([itemId])
 }
@@ -455,9 +457,10 @@ model Settlement {
 }
 
 // ---------------------------------------------------------------------------
-// Cards and Points: the features were removed, but these tables still hold data.
-// Deleting a model here drops its table on the next migration. Code named in
-// the comments below is in git history.
+// Cards and Points: the first version was removed and these tables, with their
+// old rows, are being put back into use. When a row has a `catalogKey`, its terms
+// (amounts, periods, rules) come from the catalog in code, src/lib/cardCatalog.ts,
+// never from the row. Rows without one are old or typed by hand.
 // ---------------------------------------------------------------------------
 
 enum PerkPeriod {
@@ -473,15 +476,15 @@ enum ResetType {
   ANNIVERSARY
 }
 
-/// A credit card in someone's wallet. `design` is the join key into the static
-/// catalogs (src/lib/cardCatalog.ts, src/lib/perkCatalog.ts) that hold branding,
-/// network, annual fee and reward multipliers — none of that is stored here.
+/// A credit card in someone's wallet. `design` is the join key into the catalog in
+/// code (src/lib/cardCatalog.ts), which holds the card's terms. None of that is
+/// stored here.
 model CreditCard {
   id         String    @id @default(cuid())
   name       String
   issuer     String
-  /// Catalog slug, e.g. "amex-gold". Null = a card typed in by hand, which
-  /// falls back to FALLBACK_CARD art and carries no auto-added perks.
+  /// Catalog slug. Null = a card typed in by hand. An old row can hold a slug the
+  /// catalog doesn't have.
   design     String?
   lastFour   String?
   /// Drives ANNIVERSARY perk cycles below. Null = calendar cycles only.
@@ -491,10 +494,15 @@ model CreditCard {
   householdId String
   household   Household @relation(fields: [householdId], references: [id], onDelete: Cascade)
   /// Required, unlike the household's usual nullable ownerId convention: a
-  /// credit card is issued to one person, and the whole Cards page groups and
-  /// totals by owner. There is no joint card.
+  /// credit card is issued to one person. There is no joint card.
   ownerId String
   owner   User   @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+
+  /// The linked bank account this card is: PlaidAccount.id, not Plaid's own
+  /// account_id. Null = not linked to a bank account. SetNull, so unlinking a bank
+  /// keeps the card and its history.
+  plaidAccountId String?       @unique
+  plaidAccount   PlaidAccount? @relation(fields: [plaidAccountId], references: [id], onDelete: SetNull)
 
   perks Perk[]
 
@@ -502,28 +510,36 @@ model CreditCard {
 }
 
 /// A recurring benefit on a card — a statement credit, a lounge membership.
-/// Snapshotted from PERK_CATALOG onto the card at add time, so a later catalog
-/// edit doesn't retroactively change perks someone already has.
+/// With a `catalogKey`, the row only records what is personal, and the terms are
+/// read from the catalog. Without one, the terms are the columns below.
 model Perk {
   id                 String     @id @default(cuid())
   creditCardId       String
+  /// Key of the perk within its card's catalog entry. Null = an old row or one
+  /// typed by hand.
+  catalogKey         String?
   name               String
   /// Per-period cap. 0 = open-ended (e.g. lounge access): value is logged for
-  /// visibility, not measured against a budget. See perkCoverage in src/lib/perk.ts.
+  /// visibility, not measured against a budget.
   totalAmount        Decimal    @db.Decimal(10, 2)
   period             PerkPeriod
   resetType          ResetType  @default(CALENDAR)
   enrollmentRequired Boolean    @default(false)
+  /// When the person said they opted in, or set up what the perk needs. Null = they
+  /// haven't said so.
+  enrolledAt         DateTime?
   notes              String?
   createdAt          DateTime   @default(now())
 
   creditCard  CreditCard   @relation(fields: [creditCardId], references: [id], onDelete: Cascade)
   perkCredits PerkCredit[]
+
+  @@unique([creditCardId, catalogKey])
 }
 
 /// One logged use of a perk — "redeemed $10 of the Uber Cash credit on Aug 3."
-/// Append-only ledger, never a used/unused flag: perkCoverage sums these against
-/// the perk's current cycle (or the calendar year) to get what's left.
+/// A ledger, never a used/unused flag: what's left on a perk is its cap less the
+/// uses in the current period.
 model PerkCredit {
   id          String   @id @default(cuid())
   perkId      String
@@ -531,8 +547,13 @@ model PerkCredit {
   date        DateTime @db.Date
   description String?
   createdAt   DateTime @default(now())
+  /// Logged by someone's agent rather than by hand.
+  viaAgent    Boolean  @default(false)
 
   perk Perk @relation(fields: [perkId], references: [id], onDelete: Cascade)
+  /// Who logged it, or whose agent did. Null = an old row, or that user is gone.
+  createdByUserId String?
+  createdBy       User?   @relation(fields: [createdByUserId], references: [id], onDelete: SetNull)
 
   @@index([perkId])
 }
@@ -550,17 +571,19 @@ model PointsProgram {
   id        String            @id @default(cuid())
   name      String
   kind      PointsProgramKind
-  /// Hand-maintained current balance. logPointsRedemption decrements it,
-  /// deletePointsRedemption puts it back, and tapping the number on the Points
-  /// page overwrites it directly.
+  /// Rewards program slug in the catalog. Null = an old row or one typed by hand.
+  catalogKey String?
+  /// Current balance, kept by hand.
   balance   Int
+  /// When the balance was last typed. Null = not since this column was added.
+  balanceAt DateTime?
   createdAt DateTime          @default(now())
 
   householdId String
   household   Household @relation(fields: [householdId], references: [id], onDelete: Cascade)
   /// Required, like CreditCard.ownerId and unlike the household's usual nullable
-  /// convention: a points account is opened by one person and the Points page
-  /// groups and filters by owner. There is no joint program.
+  /// convention: a points account is opened by one person. There is no joint
+  /// program.
   ownerId String
   owner   User   @relation(fields: [ownerId], references: [id], onDelete: Cascade)
 
@@ -569,13 +592,15 @@ model PointsProgram {
   @@index([householdId])
 }
 
-/// One logged redemption against a program's balance — append-only, the same
-/// pattern as PerkCredit. `ownerId` is who booked it, which need not be the
-/// program's owner (e.g. spending a joint trip out of one person's Amex MR).
+/// One logged redemption against a program's balance, a ledger like PerkCredit.
+/// `ownerId` is who booked it, which need not be the program's owner (e.g.
+/// spending a joint trip out of one person's Amex MR).
 model PointsRedemption {
   id          String   @id @default(cuid())
   programId   String
   points      Int
+  /// What the same thing would have cost in cash. Null = not known.
+  cashPrice   Decimal? @db.Decimal(10, 2)
   date        DateTime @db.Date
   description String
   createdAt   DateTime @default(now())
