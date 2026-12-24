@@ -35,6 +35,7 @@ model Household {
   plaidItems    PlaidItem[]
   manualAccounts ManualAccount[]
   accountBalances AccountBalance[]
+  subscriptions Subscription[]
   settlements   Settlement[]
   purchaseNotes PurchaseNote[]
   creditCards   CreditCard[]
@@ -66,6 +67,7 @@ model User {
   plaidItems       PlaidItem[]
   manualAccounts   ManualAccount[]
   accountBalances  AccountBalance[]
+  subscriptions    Subscription[]
   settlementsPaid     Settlement[] @relation("SettlementsPaid")
   settlementsReceived Settlement[] @relation("SettlementsReceived")
   creditCards         CreditCard[]
@@ -190,6 +192,44 @@ model AccountBalance {
 
   @@id([accountId, date])
   @@index([householdId, date])
+}
+
+/// Something the household pays for every month or year and could cancel.
+///
+/// Only what a person said is saved. Whether it was charged, its latest price and
+/// its next date are worked out from the charges by `trackSubscriptions` in
+/// src/lib/subscriptions.ts, starting at `price` and `nextDate`.
+model Subscription {
+  id             String    @id @default(cuid())
+  name           String
+  /// A name from SUBSCRIPTION_TYPES in src/lib/subscriptions.ts.
+  type           String
+  /// The full price of one charge. Null = not known yet.
+  price          Decimal?  @db.Decimal(10, 2)
+  /// Charged once a year. Otherwise once a month.
+  yearly         Boolean
+  nextDate       DateTime  @db.Date
+  /// The day of the month it charges on, so a bill on the 31st goes back to the
+  /// 31st after February.
+  billDay        Int
+  /// Share for whoever does not pay, 0-100. On a joint one, the household's first
+  /// member counts as the payer.
+  partnerPercent Int       @default(0)
+  /// Merchant names its charges arrive under. Empty = not followed.
+  names          String[]  @default([])
+  /// A person said it is still paid although no linked account shows it, so its
+  /// date moves on without a charge.
+  unseen         Boolean   @default(false)
+  cancelledOn    DateTime? @db.Date
+  createdAt      DateTime  @default(now())
+
+  householdId String
+  household   Household @relation(fields: [householdId], references: [id], onDelete: Cascade)
+  /// Who pays. null = joint account.
+  ownerId     String?
+  owner       User?     @relation(fields: [ownerId], references: [id], onDelete: SetNull)
+
+  @@index([householdId])
 }
 
 enum InviteStatus {
