@@ -10,6 +10,7 @@ import { prisma } from '@/lib/prisma'
 import { publicMessage } from '@/lib/errors'
 import { plaidClient, plaid, upsertPlaidAccounts } from '@/lib/plaid'
 import { budgetStartOf, monthRange, parseDateOnly } from '@/lib/date'
+import { saveBalances } from './balances'
 import { assertMember } from './household'
 import { requireHousehold } from './session'
 
@@ -56,6 +57,7 @@ export async function syncBanks(householdId: string): Promise<void> {
   const cutoff = start && monthRange(start).gte
 
   await Promise.all(items.map((item) => syncBank(item, cutoff)))
+  await prisma.$transaction((tx) => saveBalances(tx, householdId))
 }
 
 async function claim(id: string): Promise<PlaidItem | null> {
@@ -104,7 +106,7 @@ async function syncBalances(item: PlaidItem): Promise<void> {
       await tx.plaidAccount.update({
         where: { plaidAccountId: account_id },
         data: {
-          balance: type === 'credit' ? 0 - (balances.current ?? 0) : (balances.current ?? balances.available ?? 0),
+          balance: type === 'credit' || type === 'loan' ? 0 - (balances.current ?? 0) : (balances.current ?? balances.available ?? 0),
           ...(holdings ? { holdings: holdings.get(account_id) ?? [] } : {}),
         },
       })

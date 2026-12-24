@@ -1,6 +1,7 @@
 import { prisma } from '@/lib/prisma'
 import { accountKind, signedBalance, type AccountKind, type AccountType } from '@/lib/accountTypes'
 import { UserFacingError } from '@/lib/errors'
+import { saveBalances } from './balances'
 import { assertMember } from './household'
 import type { Holding } from './plaid'
 import { requireHousehold } from './session'
@@ -73,8 +74,11 @@ export async function addManualAccount(
   if (!typed) throw new UserFacingError('Give it a name')
   if (ownerId) await assertMember(householdId, ownerId)
 
-  await prisma.manualAccount.create({
-    data: { householdId, ownerId, name: typed, type, balance: signedBalance(type, amount) },
+  await prisma.$transaction(async (tx) => {
+    await tx.manualAccount.create({
+      data: { householdId, ownerId, name: typed, type, balance: signedBalance(type, amount) },
+    })
+    await saveBalances(tx, householdId)
   })
 }
 
@@ -82,13 +86,19 @@ export async function setManualBalance(householdId: string, { id, amount }: { id
   const account = await prisma.manualAccount.findFirst({ where: { id, householdId }, select: { type: true } })
   if (!account) throw new UserFacingError('Account not found')
 
-  await prisma.manualAccount.update({
-    where: { id },
-    data: { balance: signedBalance(account.type, amount), balanceAt: new Date() },
+  await prisma.$transaction(async (tx) => {
+    await tx.manualAccount.update({
+      where: { id },
+      data: { balance: signedBalance(account.type, amount), balanceAt: new Date() },
+    })
+    await saveBalances(tx, householdId)
   })
 }
 
 export async function deleteManualAccount(householdId: string, id: string): Promise<void> {
-  const { count } = await prisma.manualAccount.deleteMany({ where: { id, householdId } })
-  if (count === 0) throw new UserFacingError('Account not found')
+  await prisma.$transaction(async (tx) => {
+    const { count } = await tx.manualAccount.deleteMany({ where: { id, householdId } })
+    if (count === 0) throw new UserFacingError('Account not found')
+    await saveBalances(tx, householdId)
+  })
 }

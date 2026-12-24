@@ -271,6 +271,16 @@ split rows instead of building another badge.
 - Balances are typed as positive amounts. `signedBalance` makes a credit card negative, as Plaid balances are.
 - "Balance hasn't changed" saves the same balance again, to move the date it was last checked.
 
+**Balance history**
+
+- `saveBalances` (`src/server/balances.ts`) saves the whole household's balances for the day, replacing any saved
+  earlier that day. It runs after a sync and after any edit to an account entered by hand, so the last one of the day wins.
+- Days are UTC, because the server doesn't know the reader's time zone. An evening in the US counts as the next day.
+- `AccountBalance` rows outlive their account, so deleting one doesn't change past net worth. Net worth over time
+  must leave out the same types `getAccounts` does: loans are saved but not counted.
+- `src/instrumentation.ts` syncs every household when the production server starts and every 6 hours after, so days
+  nobody opens the app are saved too. It never runs under `next dev`, where the database may be the live one.
+
 **Plaid**
 
 - A positive amount is money out. Zero or less is a refund or deposit, and is skipped.
@@ -278,7 +288,7 @@ split rows instead of building another badge.
 - Save a sync cursor only after its writes commit, or a failed sync loses charges.
 - No page calls Plaid. Accounts reads the balances and holdings the last sync saved, so nothing else needs caching
   or invalidating. Use `accountsGet`: `accountsBalanceGet` is billed per call and limited to 5 a minute per bank.
-- `useBankSync` syncs in the background when a bank's `nextSyncAt` has passed: an hour after a sync, 10 minutes after a
+- `useBankSync` also syncs in the background when a bank's `nextSyncAt` has passed: an hour after a sync, 10 minutes after a
   failure, 2 minutes while Plaid is still loading a new bank. The server checks it again, and moving it forward is the
   claim that stops two tabs syncing one bank together.
 - Banks sync independently. A failure is saved in `PlaidItem.syncError`, never thrown, so it can't stop the others.
