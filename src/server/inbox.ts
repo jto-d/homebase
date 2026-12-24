@@ -1,4 +1,5 @@
 import type { Prisma } from '@prisma/client'
+import { z } from 'zod'
 import { prisma } from '@/lib/prisma'
 import {
   buildBudgetTree,
@@ -20,10 +21,10 @@ import type { Viewer } from './session'
 import { splitMonth } from './split'
 import { FILING_SELECT, filingOf, matchCategory, TRANSACTION_ORDER } from './transactions'
 
-const membersOf = (householdId: string) =>
+export const membersOf = (householdId: string) =>
   prisma.user.findMany({
     where: { householdId },
-    orderBy: { createdAt: 'asc' },
+    orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
     select: { id: true, name: true, email: true },
   })
 
@@ -49,6 +50,17 @@ function tally<T>(values: readonly T[]): [T, number][] {
   const counts = new Map<T, number>()
   for (const v of values) counts.set(v, (counts.get(v) ?? 0) + 1)
   return [...counts].sort((a, b) => b[1] - a[1])
+}
+
+export interface Answer {
+  category: string
+  partnerPercent: number
+}
+
+const answers = z.array(z.object({ category: z.string(), partnerPercent: z.number() }))
+
+export function convertPercent(percent: number, ownerId: string | null, members: readonly { id: string }[], viewerId: string): number {
+  return ownerId == null && members[0].id !== viewerId ? 100 - percent : percent
 }
 
 const historyKey = (ownerId: string | null, merchant: string) => `${ownerId}:${merchant.toLowerCase()}`
@@ -111,6 +123,7 @@ export async function chargesWithHistory(viewer: Viewer, where: Prisma.Transacti
     totalAmount: all._sum.amount?.toNumber() ?? 0,
     charges: rows.map((row) => {
       const payer = members.find((m) => m.id === row.ownerId)
+      const forViewer = (percent: number) => convertPercent(percent, row.ownerId, members, userId)
       return {
         id: row.id,
         date: isoDay(row.date),
@@ -123,7 +136,17 @@ export async function chargesWithHistory(viewer: Viewer, where: Prisma.Transacti
         note: row.note,
         filed: filedIds.has(row.id),
         ...filingOf(row, userId, leaves),
-        proposal: filedIds.has(row.id) ? null : row.proposal,
+        proposal:
+          filedIds.has(row.id) || !row.proposal
+            ? null
+            : {
+                partnerPercent: row.proposal.partnerPercent == null ? null : forViewer(row.proposal.partnerPercent),
+                reason: row.proposal.reason,
+                options: (answers.safeParse(row.proposal.options).data ?? []).map((o) => ({
+                  ...o,
+                  partnerPercent: forViewer(o.partnerPercent),
+                })),
+              },
         history: historyOf(row.ownerId, row.merchant),
       }
     }),

@@ -14,6 +14,7 @@ import { budgetStartOf, monthRange, parseDateOnly } from '@/lib/date'
 import { saveBalances } from './balances'
 import { assertMember } from './household'
 import { requireHousehold } from './session'
+import { lockCharges } from './transactions'
 
 const MINUTE = 60_000
 const FRESH_FOR = 60 * MINUTE
@@ -182,6 +183,12 @@ async function syncTransactions(item: PlaidItem, cutoff: Date | null): Promise<b
         skipDuplicates: true,
       })
     }
+
+    const updated = await tx.transaction.findMany({
+      where: { householdId, plaidTransactionId: { in: toUpdate.map((txn) => txn.transaction_id) } },
+      select: { id: true },
+    })
+    await lockCharges(tx, householdId, updated.map((t) => t.id))
 
     for (const txn of toUpdate) {
       const existing = await tx.transaction.findUnique({

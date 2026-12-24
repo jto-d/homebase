@@ -10,16 +10,19 @@ import * as notes from '@/server/notes'
 import * as transactions from '@/server/transactions'
 
 const id = z.string()
+const filing = { amount: z.number(), category: z.string(), partnerAmount: z.number() }
 
 export const approve = action(
   z.object({
-    items: z.array(z.object({ id, amount: z.number(), category: z.string(), partnerAmount: z.number() })).min(1),
+    items: z.array(z.object({ id, ...filing, note: z.string().nullable() })).min(1),
   }),
   briefing.approveCharges
 )
 
 export const undo = action(
-  z.object({ items: z.array(z.object({ id, category: z.string().nullable() })).min(1) }),
+  z.object({
+    items: z.array(z.object({ id, category: z.string().nullable(), approved: z.object(filing) })).min(1),
+  }),
   briefing.undoApproval
 )
 
