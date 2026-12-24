@@ -1,7 +1,16 @@
 import type { Prisma } from '@prisma/client'
 import { prisma } from '@/lib/prisma'
-import { buildBudgetTree, roundCents, type BudgetTreeNode } from '@/lib/budget'
-import { isoDay, monthRange, parseDateOnly } from '@/lib/date'
+import {
+  buildBudgetTree,
+  nodePaths,
+  PATH_SEPARATOR,
+  roundCents,
+  savingsNodeIds,
+  sumMoney,
+  toCents,
+  type BudgetTreeNode,
+} from '@/lib/budget'
+import { dateRange, isoDay, isoMonth, monthRange, parseDateOnly } from '@/lib/date'
 import { publicMessage, UserFacingError } from '@/lib/errors'
 import { memberLabel } from '@/lib/members'
 import { budgetMonth, fileableLeaves, filedWhere, uncountedCharges } from './budget'
@@ -29,6 +38,10 @@ async function findPerson(householdId: string, person: string) {
     throw new UserFacingError(`${matches.length ? 'More than one' : 'No'} person matches "${person}". Options: ${options}`)
   }
   return matches[0]!
+}
+
+export async function personOrMe({ householdId, userId }: Viewer, person?: string) {
+  return person ? findPerson(householdId, person) : (await membersOf(householdId)).find((m) => m.id === userId)!
 }
 
 function tally<T>(values: readonly T[]): [T, number][] {
@@ -160,8 +173,11 @@ export async function inbox(
 
 export async function searchTransactions(
   viewer: Viewer,
-  { merchant, from, to, person, category, filed, limit }: {
+  { merchant, note, minAmount, maxAmount, from, to, person, category, filed, limit }: {
     merchant?: string
+    note?: string
+    minAmount?: number
+    maxAmount?: number
     from?: string
     to?: string
     person?: string
@@ -173,6 +189,8 @@ export async function searchTransactions(
   const { householdId } = viewer
   const where: Prisma.TransactionWhereInput[] = []
   if (merchant) where.push({ merchant: { contains: merchant, mode: 'insensitive' } })
+  if (note) where.push({ note: { contains: note, mode: 'insensitive' } })
+  if (minAmount != null || maxAmount != null) where.push({ amount: { gte: minAmount, lte: maxAmount } })
   if (from) where.push({ date: { gte: parseDateOnly(from) } })
   if (to) where.push({ date: { lte: parseDateOnly(to) } })
   if (person) where.push({ ownerId: (await findPerson(householdId, person)).id })
@@ -194,40 +212,118 @@ interface BudgetLine {
   spent: number
   remaining: number
   savings?: true
+  contributedThisYear?: number
+  annualLimit?: number
+  rollsOver?: true
   children?: BudgetLine[]
 }
 
-function budgetLine({ label, budget, carried, spent, isSavings, children }: BudgetTreeNode): BudgetLine {
+function budgetLine({ label, budget, carried, spent, isSavings, ytd, annualLimit, rollsOver, children }: BudgetTreeNode): BudgetLine {
   return {
     name: label,
     budget,
     carried,
     spent,
     remaining: roundCents(budget + carried - spent),
-    ...(isSavings ? { savings: true } : {}),
+    ...(isSavings ? { savings: true, contributedThisYear: ytd } : {}),
+    ...(annualLimit != null ? { annualLimit } : {}),
+    ...(rollsOver ? { rollsOver } : {}),
     ...(children.length > 0 ? { children: children.map(budgetLine) } : {}),
   }
 }
 
 export async function personBudget(viewer: Viewer, { month: input, person }: { month: string; person?: string }) {
-  const { householdId, userId } = viewer
+  const { householdId } = viewer
   const [year, month] = input.split('-').map(Number) as [number, number]
-  const members = await membersOf(householdId)
-  const owner = person ? await findPerson(householdId, person) : members.find((m) => m.id === userId)!
+  const owner = await personOrMe(viewer, person)
 
   const [nodeCount, uncounted] = await Promise.all([
     prisma.budgetNode.count({ where: { householdId, ownerId: owner.id } }),
     uncountedCharges(householdId, owner.id, monthRange({ year, month })),
   ])
 
+  const header = { person: memberLabel(owner), month: input, ...uncounted }
+  if (nodeCount === 0) return { ...header, categories: 'no budget yet' }
+
+  const { nodes, income } = await budgetMonth(householdId, { year, month, ownerId: owner.id })
+  return {
+    ...header,
+    income: {
+      total: sumMoney(income, (i) => i.amount),
+      sources: income.map(({ label, amount }) => ({ name: label, amount })),
+    },
+    categories: buildBudgetTree(nodes).map(budgetLine),
+  }
+}
+
+export async function spending(
+  viewer: Viewer,
+  { from, to, groupBy, person, merchant, category, limit }: {
+    from: string
+    to: string
+    groupBy: 'month' | 'category' | 'merchant'
+    person?: string
+    merchant?: string
+    category?: string
+    limit: number
+  }
+) {
+  const { householdId } = viewer
+  const date = dateRange(from, to)
+  const owner = await personOrMe(viewer, person)
+  const [filed, uncounted, nodes] = await Promise.all([
+    filedWhere(householdId),
+    uncountedCharges(householdId, owner.id, date),
+    prisma.budgetNode.findMany({
+      where: { householdId, ownerId: owner.id },
+      select: { id: true, label: true, parentId: true, ownerId: true, isSavings: true },
+    }),
+  ])
+
+  const paths = nodePaths(nodes)
+  const savings = savingsNodeIds(nodes)
+  let lines = nodes.filter((n) => !savings.has(n.id)).map((n) => ({ ...n, path: paths.get(n.id)! }))
+  if (category) {
+    const { path } = matchCategory(lines, category)[0]!
+    lines = lines.filter((l) => l.path === path || l.path.startsWith(path + PATH_SEPARATOR))
+  }
+
+  const shares = await prisma.transactionSplit.findMany({
+    where: {
+      budgetId: { in: lines.map((l) => l.id) },
+      transaction: {
+        ...filed,
+        householdId,
+        date,
+        ...(merchant ? { merchant: { contains: merchant, mode: 'insensitive' } } : {}),
+      },
+    },
+    select: { budgetId: true, amount: true, transaction: { select: { merchant: true, date: true } } },
+  })
+
+  const totals = new Map<string, { cents: number; charges: number }>()
+  for (const { budgetId, amount, transaction } of shares) {
+    const key = {
+      month: () => isoMonth(transaction.date),
+      category: () => paths.get(budgetId)!,
+      merchant: () => transaction.merchant,
+    }[groupBy]()
+    const group = totals.get(key) ?? { cents: 0, charges: 0 }
+    totals.set(key, { cents: group.cents + toCents(amount.toNumber()), charges: group.charges + 1 })
+  }
+
   return {
     person: memberLabel(owner),
-    month: input,
+    from,
+    to,
     ...uncounted,
-    categories:
-      nodeCount === 0
-        ? 'no budget yet'
-        : buildBudgetTree((await budgetMonth(householdId, { year, month, ownerId: owner.id })).nodes).map(budgetLine),
+    total: sumMoney(shares, (s) => s.amount.toNumber()),
+    charges: shares.length,
+    groupCount: totals.size,
+    groups: [...totals]
+      .sort(([a, x], [b, y]) => (groupBy === 'month' ? a.localeCompare(b) : y.cents - x.cents))
+      .slice(0, limit)
+      .map(([name, { cents, charges }]) => ({ [groupBy]: name, amount: cents / 100, charges })),
   }
 }
 
