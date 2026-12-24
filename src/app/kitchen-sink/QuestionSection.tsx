@@ -4,7 +4,7 @@ import type { Charge } from '@/app/(app)/briefing/digest'
 import { NoteQuestion } from '@/app/(app)/briefing/NoteQuestion'
 import { Cell, Section } from './Cell'
 import { DemoDesk } from './DemoDesk'
-import { askedNote, cannotSplit, noteCandidates, undecidedSplit, unknown, withNote } from './sample'
+import { askedNote, noteCandidates, undecidedSplit, unknown, withNote } from './sample'
 
 function Question({ charges, solo }: { charges: Charge[]; solo?: boolean }) {
   return (
@@ -22,9 +22,6 @@ export function QuestionSection() {
       </Cell>
       <Cell name="BriefingQuestion, how to split" use="The category is known and the split isn’t.">
         <Question charges={undecidedSplit} />
-      </Cell>
-      <Cell name="BriefingQuestion, can’t split" use="The other person has no matching category.">
-        <Question charges={cannotSplit} />
       </Cell>
       <Cell name="BriefingQuestion, with a note" use="You left a note and the agent hasn’t read it yet.">
         <Question charges={withNote} />

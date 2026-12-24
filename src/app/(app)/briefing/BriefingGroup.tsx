@@ -39,7 +39,6 @@ export function BriefingGroup({ group, desk }: { group: ChargeGroup; desk: Desk 
       <SplitWord
         value={value}
         other={desk.other(list[0])}
-        noSplit={list.map((c) => desk.noSplit(c, c.category)).find(Boolean)}
         onChange={set}
         onCustom={() => desk.customSplit({ charges: list, files: false, onPick: set })}
       />

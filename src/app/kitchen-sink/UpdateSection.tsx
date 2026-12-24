@@ -1,0 +1,44 @@
+import { toast } from 'sonner'
+import { LastMonth } from '@/app/(app)/briefing/updates/LastMonth'
+import { LastWeek } from '@/app/(app)/briefing/updates/LastWeek'
+import { MonthPace } from '@/app/(app)/briefing/updates/MonthPace'
+import { OldBalance } from '@/app/(app)/briefing/updates/OldBalance'
+import { PriceRise } from '@/app/(app)/briefing/updates/PriceRise'
+import { RunningHigh } from '@/app/(app)/briefing/updates/RunningHigh'
+import { Cell, Section } from './Cell'
+import { alex, lastMonth, lastWeek, oldBalance, pace, paceNew, paceOver, priceRise, runningHigh } from './sample'
+
+const none = { count: 0, total: 0 }
+const some = { count: 5, total: 172.4 }
+const sample = () => toast('Nothing was saved, this is a sample.')
+
+export function UpdateSection() {
+  return (
+    <Section id="updates" title="Updates" intro="A sentence, a reason, and at most one button. Each shows only when it has something to say.">
+      <Cell name="MonthPace" use="Always there once the month has a budget.">
+        <MonthPace update={pace} waiting={some} />
+      </Cell>
+      <Cell name="MonthPace, no history" use="Fewer than two full months to compare with.">
+        <MonthPace update={paceNew} waiting={none} />
+      </Cell>
+      <Cell name="MonthPace, over" use="The whole month is over budget.">
+        <MonthPace update={paceOver} waiting={none} />
+      </Cell>
+      <Cell name="LastMonth" use="Days 1 to 14, until the money is moved.">
+        <LastMonth update={lastMonth} onMoved={sample} />
+      </Cell>
+      <Cell name="PriceRise" use="A monthly charge that was the same for three months or more went up. Stays two weeks.">
+        <PriceRise update={priceRise} ownerId={alex.id} />
+      </Cell>
+      <Cell name="RunningHigh" use="A category is well above its usual level but not over budget yet. From day 8.">
+        <RunningHigh update={runningHigh} ownerId={alex.id} />
+      </Cell>
+      <Cell name="LastWeek" use="Monday to Wednesday.">
+        <LastWeek update={lastWeek} waiting={none} />
+      </Cell>
+      <Cell name="OldBalance" use="A hand-typed balance nobody has checked in 30 days.">
+        <OldBalance update={oldBalance} onBalance={sample} />
+      </Cell>
+    </Section>
+  )
+}

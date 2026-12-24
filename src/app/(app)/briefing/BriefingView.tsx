@@ -11,10 +11,12 @@ import type { Member } from '@/components/MemberAvatar'
 import { ExitList, ListRow, Row, Stack, SurfaceCard } from '@/components/ui'
 import { attempt } from '@/lib/attempt'
 import { roundCents, sumMoney } from '@/lib/budget'
-import { fmtDay, fmtMoney, plural, whenRan } from '@/lib/format'
+import { today } from '@/lib/date'
+import { fmtDay, fmtDollars, fmtMoney, plural, whenRan } from '@/lib/format'
 import { firstName } from '@/lib/members'
 import { clearError, showDone, showError } from '@/lib/notify'
 import { focusOutline, tabularNums } from '@/lib/sx'
+import type { UpdateOf } from '@/lib/updates'
 import { useHeld } from '@/lib/useHeld'
 import type { ActionResult } from '@/server/action'
 import type { Digest } from '@/server/briefing'
@@ -27,9 +29,10 @@ import { SplitShareDialog } from '../transactions/SplitShareDialog'
 import * as actions from './actions'
 import { BriefingGroup } from './BriefingGroup'
 import { BriefingQuestion } from './BriefingQuestion'
-import { leafName, partnerShare, sortDigest, total, type Charge, type Edit } from './digest'
+import { partnerShare, sortDigest, total, type Charge, type Edit } from './digest'
 import { NoteDialog } from './NoteDialog'
 import { NoteQuestion } from './NoteQuestion'
+import { UpdateList } from './updates/UpdateList'
 
 interface CustomSplit {
   charges: Charge[]
@@ -41,7 +44,6 @@ export interface Desk {
   solo: boolean
   other: (charge: Charge) => string
   paths: (charge: Charge) => string[]
-  noSplit: (charge: Charge, category: string | null) => string | null
   approve: (charges: Charge[]) => void
   edit: (charges: Charge[], edit: Edit) => void
   customSplit: (split: CustomSplit) => void
@@ -91,6 +93,7 @@ export function BriefingView({ data }: { data: Digest }) {
       charges.length > 0 && (note.ownerId === person || charges.some((c) => c.ownerId === person || c.ownerId === null))
   )
   const waitingNotes = asks.filter((a) => a.charges.length === 0 && a.note.ownerId === person).map((a) => a.note)
+  const updates = (data.updates[today()]?.[person] ?? []).filter((u) => !gone.includes(u.id))
   const questionCount = questions.length + noteQuestions.length
 
   const nameOf = (member: Member) => (member.id === me.id ? 'you' : firstName(member))
@@ -119,11 +122,6 @@ export function BriefingView({ data }: { data: Digest }) {
     solo: partner == null,
     other: (c) => nameOf(otherOf(c)),
     paths: (c) => data.leaves.filter((l) => l.ownerId === payerOf(c).id).map((l) => l.path),
-    noSplit: (c, category) => {
-      const other = otherOf(c)
-      if (!category || data.leaves.some((l) => l.ownerId === other.id && l.path === category)) return null
-      return `${other.id === me.id ? 'You have' : `${firstName(other)} has`} no ${leafName(category)} category, so this can’t be split.`
-    },
     approve: (charges) => {
       const items = charges.map((c) => ({
         id: c.id,
@@ -187,6 +185,35 @@ export function BriefingView({ data }: { data: Digest }) {
           await send(actions.restoreNote({ text, date, ownerId }))
         })
       )
+    })
+  }
+
+  function saveMoves({ id, month, moves }: UpdateOf<'close'>, field: 'before' | 'after', done?: () => void) {
+    startTransition(async () => {
+      if (field === 'after') hide([id])
+      const items = moves.map((m) => ({ id: m.id, amount: m[field] }))
+      const result = await attempt(actions.setContributed({ ...month, items }))
+      if (result.error) return showError(result.error)
+      clearError()
+      done?.()
+    })
+  }
+
+  function markMoved(update: UpdateOf<'close'>) {
+    keepFocus()
+    saveMoves(update, 'after', () =>
+      showDone(`Marked ${fmtDollars(update.toMove)} as moved.`, () => saveMoves(update, 'before'))
+    )
+  }
+
+  function saveBalance({ id, accountId, name }: UpdateOf<'balance'>, amount: number) {
+    keepFocus()
+    startTransition(async () => {
+      hide([id])
+      const result = await attempt(actions.setBalance({ id: accountId, amount }))
+      if (result.error) return showError(result.error)
+      clearError()
+      showDone(`Checked the ${name} balance.`)
     })
   }
 
@@ -269,6 +296,18 @@ export function BriefingView({ data }: { data: Digest }) {
       </Stack>
 
       <ExitList key={person} grow>
+        {updates.length > 0 && (
+          <Box key="updates" sx={{ pt: 3 }}>
+            <UpdateList updates={updates} ownerId={person} waiting={theirs(person)} onMoved={markMoved} onBalance={saveBalance} />
+          </Box>
+        )}
+
+        {ready.length > 0 && updates.length > 0 && (
+          <Typography key="ready" variant="title" component="h2" sx={{ pt: 5 }}>
+            Ready to approve
+          </Typography>
+        )}
+
         {ready.length > 0 && (
           <Row key="approve" gap={2} wrap sx={{ pt: 2 }}>
             <Button variant="contained" onClick={(e) => e.detail < 2 && desk.approve(ready)}>

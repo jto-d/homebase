@@ -1,14 +1,14 @@
 import { useState } from 'react'
 import { toast } from 'sonner'
 import type { Desk } from '@/app/(app)/briefing/BriefingView'
-import { leafName, partnerShare, total, type Charge } from '@/app/(app)/briefing/digest'
+import { partnerShare, total, type Charge } from '@/app/(app)/briefing/digest'
 import { NoteDialog } from '@/app/(app)/briefing/NoteDialog'
 import { DeleteTransactionDialog } from '@/app/(app)/transactions/DeleteTransactionDialog'
 import { SplitShareDialog } from '@/app/(app)/transactions/SplitShareDialog'
 import { sumMoney } from '@/lib/budget'
 import { plural } from '@/lib/format'
 import { useHeld } from '@/lib/useHeld'
-import { alex, PATHS, sam, SAM_HAS_NO } from './sample'
+import { alex, PATHS, sam } from './sample'
 
 export function DemoDesk({
   charges: initial,
@@ -35,8 +35,6 @@ export function DemoDesk({
     solo,
     other: () => sam.name,
     paths: () => PATHS,
-    noSplit: (_, category) =>
-      category === SAM_HAS_NO ? `${sam.name} has no ${leafName(category)} category, so this can’t be split.` : null,
     approve: (approved) => toast(`Approved ${plural(approved.length, 'charge')}. Nothing was saved, this is a sample.`),
     edit: change,
     customSplit: setSplitFor,
@@ -64,10 +62,6 @@ export function DemoDesk({
           unsplitLabel={toSplit.files ? 'File, not split' : 'Not split'}
           onSubmit={async (dollars) => {
             toSplit.onPick((dollars / total(toSplit.charges)) * 100)
-            return null
-          }}
-          onUnsplit={async () => {
-            toSplit.onPick(0)
             return null
           }}
         />

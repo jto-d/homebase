@@ -17,8 +17,6 @@ function Answers({ charges, desk }: { charges: Charge[]; desk: Desk }) {
   const [picked, setPicked] = useState<string | null>(null)
   const category = picked ?? first.category
   const other = desk.other(first)
-  const noSplit = desk.solo ? null : desk.noSplit(first, category)
-  const canSplit = category != null && !noSplit
   const file = (category: string, partnerPercent: number) =>
     desk.approve(charges.map((c) => ({ ...c, category, partnerPercent })))
   const options = first.options.filter((o) => o.category !== category || ![0, 50].includes(o.partnerPercent))
@@ -47,13 +45,13 @@ function Answers({ charges, desk }: { charges: Charge[]; desk: Desk }) {
         </Button>
         {!desk.solo && (
           <>
-            <Button variant="outlined" size="small" disabled={!canSplit} onClick={(e) => e.detail < 2 && file(category!, 50)}>
+            <Button variant="outlined" size="small" disabled={!category} onClick={(e) => e.detail < 2 && file(category!, 50)}>
               {capitalize(splitWords(50, other))}
             </Button>
             <Button
               variant="subtle"
               size="small"
-              disabled={!canSplit}
+              disabled={!category}
               onClick={() => desk.customSplit({ charges, files: true, onPick: (percent) => file(category!, percent) })}
             >
               Custom split…
@@ -61,11 +59,6 @@ function Answers({ charges, desk }: { charges: Charge[]; desk: Desk }) {
           </>
         )}
       </Row>
-      {noSplit && (
-        <Typography variant="body" sx={{ color: 'text.secondary' }}>
-          {noSplit}
-        </Typography>
-      )}
     </Stack>
   )
 }

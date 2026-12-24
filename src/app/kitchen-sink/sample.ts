@@ -1,4 +1,6 @@
 import type { Charge } from '@/app/(app)/briefing/digest'
+import { possibleToday } from '@/lib/date'
+import type { Update, UpdateOf } from '@/lib/updates'
 import type { Digest } from '@/server/briefing'
 import type { WaitingNote } from '@/server/notes'
 import type { Bank } from '@/server/plaid'
@@ -16,7 +18,6 @@ export const PATHS = [
   'Health › Medicine / supplements',
   'Personal › Personal spending',
 ]
-export const SAM_HAS_NO = 'Personal › Personal spending'
 
 const card = { name: 'Rewards card', lastFour: '2222' }
 
@@ -99,8 +100,6 @@ export const undecidedSplit = [
   charge('e2', 'Bistro', 31, { ...bistro, date: '2026-12-23' }),
 ]
 
-export const cannotSplit = [charge('f1', 'Toy Shop', 27.5, { category: SAM_HAS_NO, date: '2026-12-23' })]
-
 export const withNote = [
   charge('g1', 'Garden Center', 64.2, { note: 'Plants for the balcony, ask Sam', category: 'Housing › Utilities', seen: false }),
 ]
@@ -126,11 +125,84 @@ export const noteCandidates = [
 ]
 export const askedNote = note('n1', 'Present for my cousin', ['i1', 'i2'])
 
+const december = { year: 2026, month: 12 }
+
+export const pace: UpdateOf<'pace'> = {
+  kind: 'pace',
+  id: 'pace',
+  month: december,
+  planned: 2600,
+  spent: 1846,
+  left: 754,
+  monthGone: 24 / 31,
+  daysLeft: 8,
+  ending: 204,
+  basedOn: 3,
+  over: [{ label: 'Restaurants', by: 38 }],
+}
+export const paceNew: UpdateOf<'pace'> = { ...pace, ending: null, basedOn: 0, over: [] }
+export const paceOver: UpdateOf<'pace'> = { ...pace, spent: 2718, left: -118, ending: -240, over: [...pace.over, { label: 'Groceries', by: 92 }] }
+
+export const lastWeek: UpdateOf<'week'> = {
+  kind: 'week',
+  id: 'week',
+  from: '2026-12-14',
+  to: '2026-12-20',
+  total: 412,
+  before: 477,
+  days: [24, 58, 12, 0, 188, 96, 34].map((amount, i) => ({ day: `2026-12-${14 + i}`, amount })),
+  count: 9,
+  biggest: { day: '2026-12-18', merchant: 'Sushi House', amount: 188, budgetId: 'r' },
+}
+
+export const runningHigh: UpdateOf<'high'> = {
+  kind: 'high',
+  id: 'high',
+  month: december,
+  label: 'Groceries',
+  spent: 446,
+  usual: 340,
+  count: 8,
+  usualCount: 5,
+  left: 54,
+}
+
+export const priceRise: UpdateOf<'price'> = {
+  kind: 'price',
+  id: 'price:fiber co',
+  merchant: 'Fiber Co',
+  day: '2026-12-15',
+  now: 72,
+  was: 65,
+  same: 6,
+}
+
+export const lastMonth: UpdateOf<'close'> = {
+  kind: 'close',
+  id: 'close',
+  month: { year: 2026, month: 11 },
+  result: 212,
+  toMove: 332,
+  story: 'Move $120 to Roth IRA, as planned. Move $212 to Emergency Fund.',
+  moves: [{ id: 'roth', before: 0, after: 120 }, { id: 'emergency', before: 0, after: 212 }],
+}
+
+export const oldBalance: UpdateOf<'balance'> = {
+  kind: 'balance',
+  id: 'balance:hsa',
+  accountId: 'hsa',
+  name: 'HSA',
+  balance: 3420,
+  checked: '2026-11-20',
+  days: 34,
+}
+
+const updates: Update[] = [pace, lastMonth, priceRise, runningHigh, lastWeek, oldBalance]
+
 export const sampleDigest: Digest = {
+  updates: Object.fromEntries(possibleToday().map((day) => [day, { [alex.id]: updates, [sam.id]: [paceNew] }])),
   agentRanAt: '2026-12-24T14:10:00.000Z',
-  leaves: [alex, sam].flatMap(({ id }) =>
-    PATHS.filter((path) => id === alex.id || path !== SAM_HAS_NO).map((path) => ({ ownerId: id, path }))
-  ),
+  leaves: [alex, sam].flatMap(({ id }) => PATHS.map((path) => ({ ownerId: id, path }))),
   notes: [askedNote, note('n2', 'Cash for the dog walker, split it', [])],
   charges: [
     ...sameMerchant,
