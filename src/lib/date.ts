@@ -129,3 +129,19 @@ export function possibleToday(): string[] {
   const hour = 3_600_000
   return [...new Set([now - 12 * hour, now, now + 14 * hour].map((time) => isoDay(new Date(time))))]
 }
+
+export function shiftMonths(day: string, delta: number): string {
+  const target = addMonths(monthOf(day), delta)
+  const dayOfMonth = Math.min(utcDayOfMonth(parseDateOnly(day)), daysInMonth(target))
+  return isoDay(new Date(Date.UTC(target.year, target.month - 1, dayOfMonth)))
+}
+
+export function cycleAround(day: string, anchor: string, months: number): { start: string; end: string } {
+  const apart = monthOrdinal(monthOf(day)) - monthOrdinal(monthOf(anchor))
+  const guess = Math.floor(apart / months)
+  const index = shiftMonths(anchor, guess * months) > day ? guess - 1 : guess
+  return {
+    start: shiftMonths(anchor, index * months),
+    end: addDays(shiftMonths(anchor, (index + 1) * months), -1),
+  }
+}
