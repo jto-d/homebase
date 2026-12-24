@@ -34,6 +34,7 @@ export function Segmented({ value, onChange, options }: SegmentedProps) {
           <Box
             key={o.value}
             component="button"
+            type="button"
             aria-pressed={active}
             onClick={() => onChange(o.value)}
             sx={{

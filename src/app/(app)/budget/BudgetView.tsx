@@ -14,6 +14,7 @@ import { addMonths, currentMonth, monthOrdinal, type MonthSel } from '@/lib/date
 import { fmtDollars, monthName } from '@/lib/format'
 import { firstName } from '@/lib/members'
 import { clearError, showDone, showError } from '@/lib/notify'
+import type { SubscriptionData } from '@/lib/subscriptions'
 import { radius, shadow, space } from '@/lib/tokens'
 import { useHeld } from '@/lib/useHeld'
 import type { ActionResult } from '@/server/action'
@@ -47,10 +48,12 @@ export function BudgetView({
   month,
   ownerId,
   data,
+  subscriptions,
 }: {
   month: MonthSel
   ownerId: string
   data: BudgetMonth
+  subscriptions: SubscriptionData
 }) {
   const { me, members, budgetStart } = useHousehold()
   const { shown, go, loading } = useUrlState({ ...month, ownerId })
@@ -262,6 +265,7 @@ export function BudgetView({
             close={close}
             waitingCount={waiting.count}
             dailySpend={data.dailySpend}
+            subscriptions={subscriptions}
             ownerId={ownerId}
             income={income}
             adding={adding}
