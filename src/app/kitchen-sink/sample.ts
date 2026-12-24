@@ -224,7 +224,8 @@ const bank = (id: string, institutionName: string, syncError: string | null): Ba
   syncError,
   lastSyncedAt: '2026-12-24T18:40:00.000Z',
   nextSyncAt: null,
+  needsSignIn: syncError != null,
 })
 
 export const healthyBanks = [bank('p1', 'First Bank', null)]
-export const brokenBanks = [bank('p1', 'First Bank', null), bank('p2', 'Second Bank', 'Sign in to it again on Accounts.')]
+export const brokenBanks = [bank('p1', 'First Bank', null), bank('p2', 'Second Bank', 'The bank needs you to sign in again.')]

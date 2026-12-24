@@ -2,6 +2,7 @@ import Alert from '@mui/material/Alert'
 import Typography from '@mui/material/Typography'
 import { Stack } from '@/components/ui'
 import { whenRan } from '@/lib/format'
+import { BankSignIn } from './BankSignIn'
 import { useHousehold } from './HouseholdContext'
 
 export function BankStatus() {
@@ -19,7 +20,7 @@ export function BankStatus() {
         </Typography>
       )}
       {failing.map((b) => (
-        <Alert key={b.id} severity="warning">
+        <Alert key={b.id} severity="warning" action={b.needsSignIn && <BankSignIn bank={b} />}>
           {b.institutionName} isn’t updating.
           {b.lastSyncedAt && ` Last updated ${whenRan(b.lastSyncedAt)}.`} {b.syncError}
         </Alert>
