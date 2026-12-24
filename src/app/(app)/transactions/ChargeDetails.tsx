@@ -16,9 +16,9 @@ import { fmtLongDay, fmtMoney } from '@/lib/format'
 import { memberLabel } from '@/lib/members'
 import { inputText, tabularNums } from '@/lib/sx'
 import { icon } from '@/lib/tokens'
+import { useHeld } from '@/lib/useHeld'
 import type { Charge } from '@/server/transactions'
 import { useHousehold } from '../HouseholdContext'
-import { DeleteTransactionDialog } from './DeleteTransactionDialog'
 import { PayerAvatar } from './PayerAvatar'
 import { SplitShareDialog } from './SplitShareDialog'
 
@@ -39,6 +39,7 @@ export function ChargeDetails({
   onAmount,
   onCategory,
   onSplit,
+  onCustomSplit,
   onNote,
   onDelete,
   onClose,
@@ -47,7 +48,8 @@ export function ChargeDetails({
   categories: string[]
   onAmount: (amount: number) => void
   onCategory: (path: string) => void
-  onSplit: (partnerAmount: number) => Promise<boolean>
+  onSplit: (partnerAmount: number) => void
+  onCustomSplit: (partnerAmount: number) => Promise<string | null>
   onNote: (note: string) => void
   onDelete: () => void
   onClose: () => void
@@ -55,7 +57,8 @@ export function ChargeDetails({
   const { me, partner } = useHousehold()
   const { merchant, amount, originalAmount, partnerAmount, category } = charge
   const [note, setNote] = useState(charge.note ?? '')
-  const [dialog, setDialog] = useState<'split' | 'delete' | null>(null)
+  const [splitOpen, setSplitOpen] = useState(false)
+  const [splitting, doneSplitting] = useHeld(splitOpen || null)
 
   const paidByPartner = partner != null && charge.ownerId === partner.id
   const payer = paidByPartner ? partner : me
@@ -124,22 +127,20 @@ export function ChargeDetails({
             ))}
           </TextField>
           {other && (
-            <Row justify="between" gap={1} wrap>
+            <Stack align="start" gap={0.5}>
               <Segmented
                 value={split}
-                onChange={(next) => (next === 'custom' ? setDialog('split') : onSplit(next === 'half' ? half : 0))}
+                onChange={(next) => (next === 'custom' ? setSplitOpen(true) : onSplit(next === 'half' ? half : 0))}
                 options={[
                   { value: 'none', label: 'Not split' },
                   { value: 'half', label: '50/50' },
                   { value: 'custom', label: 'Custom' },
                 ]}
               />
-              {!!partnerAmount && (
-                <Typography variant="label" sx={{ color: 'text.secondary', ...tabularNums }}>
-                  {other.id === me.id ? 'You' : memberLabel(other).split(' ')[0]} {fmtMoney(partnerAmount)}
-                </Typography>
-              )}
-            </Row>
+              <Typography variant="label" sx={{ color: 'text.secondary', ...tabularNums }}>
+                {other.id === me.id ? 'Your' : `${memberLabel(other).split(' ')[0]}’s`} share: {fmtMoney(partnerAmount ?? 0)}
+              </Typography>
+            </Stack>
           )}
         </>
       ) : (
@@ -163,25 +164,24 @@ export function ChargeDetails({
         slotProps={{ htmlInput: { maxLength: 500 } }}
         sx={inputText}
       />
-      <Button color="error" size="small" onClick={() => setDialog('delete')} sx={{ alignSelf: 'flex-start', ml: -0.75 }}>
+      <Button color="error" size="small" onClick={onDelete} sx={{ alignSelf: 'flex-start', ml: -0.75 }}>
         Delete charge
       </Button>
 
-      {dialog === 'split' && other && (
+      {splitting && other && (
         <SplitShareDialog
+          open={splitOpen}
+          onExited={doneSplitting}
           merchant={merchant}
           amount={amount}
           payer={payer}
           counterparty={other}
           initialCounterpartyAmount={partnerAmount || null}
           unsplitLabel="Not split"
-          onClose={() => setDialog(null)}
-          onSubmit={onSplit}
-          onUnsplit={() => onSplit(0)}
+          onClose={() => setSplitOpen(false)}
+          onSubmit={onCustomSplit}
+          onUnsplit={() => onCustomSplit(0)}
         />
-      )}
-      {dialog === 'delete' && (
-        <DeleteTransactionDialog merchant={merchant} amount={amount} onClose={() => setDialog(null)} onConfirm={onDelete} />
       )}
     </Stack>
   )

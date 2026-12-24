@@ -56,12 +56,18 @@ export function ChargeRow({
       {children && <Box sx={{ typography: 'body' }}>{children}</Box>}
       <Row gap={0.5}>
         <EditableMoney value={charge.amount} onChange={(amount) => desk.setAmount(charge, amount)} precise weight={600} />
-        <IconButton size="small" aria-label={`More actions for ${charge.merchant}`} onClick={(e) => setAnchor(e.currentTarget)}>
+        <IconButton size="small" aria-label={`More actions for ${charge.merchant}`} aria-haspopup="menu" aria-expanded={anchor != null} onClick={(e) => setAnchor(e.currentTarget)}>
           <MoreHorizIcon fontSize="small" />
         </IconButton>
       </Row>
       {below && <Box sx={{ width: '100%' }}>{below}</Box>}
-      <Menu anchorEl={anchor} open={anchor != null} onClose={() => setAnchor(null)}>
+      <Menu
+        anchorEl={anchor}
+        open={anchor != null}
+        onClose={() => setAnchor(null)}
+        anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
+        transformOrigin={{ vertical: 'top', horizontal: 'right' }}
+      >
         <MenuItem onClick={choose(() => desk.tell([charge]))}>Tell your agent</MenuItem>
         {originalAmount != null && (
           <MenuItem onClick={choose(() => desk.setAmount(charge, originalAmount))}>Revert to original amount</MenuItem>

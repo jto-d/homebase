@@ -46,6 +46,7 @@ export function TabBar() {
               typography: 'note',
               textDecoration: 'none',
               color: active ? 'text.primary' : 'text.tertiary',
+              '&:active': { color: 'text.primary' },
               ...focusRing,
             }}
           >

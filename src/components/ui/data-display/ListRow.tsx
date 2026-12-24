@@ -1,7 +1,6 @@
 import { Flex } from '../layout/Flex'
 import type { FlexProps } from '../layout/Flex'
-import type { LayoutSx } from '@/lib/sx'
-import { motion } from '@/lib/tokens'
+import { HOVER, type LayoutSx } from '@/lib/sx'
 
 interface ListRowProps extends Omit<FlexProps, 'sx' | 'direction'> {
   last?: boolean
@@ -29,8 +28,8 @@ export function ListRow({
         ...(hover
           ? {
               cursor: 'pointer',
-              '&:hover': { bgcolor: 'hover.row' },
-              transition: `background-color ${motion.fast}`,
+              [HOVER]: { '&:hover': { bgcolor: 'hover.row' } },
+              '&:active': { bgcolor: 'hover.control' },
             }
           : null),
         ...sx,

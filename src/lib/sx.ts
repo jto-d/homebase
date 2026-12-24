@@ -16,7 +16,12 @@ export const focusOutline = {
 
 export const HOVER = '@media (hover: hover)'
 export const COARSE = '@media (pointer: coarse)'
+export const MOVES = '@media (prefers-reduced-motion: no-preference)'
 export const TOUCH_SIZE = 44
+
+export const press = {
+  [MOVES]: { '&:active': { transform: 'scale(0.97)' } },
+} satisfies SxProps<Theme>
 
 export const inputText = {
   '& .MuiInputBase-input': { fontSize: 14, [COARSE]: { fontSize: 16 } },

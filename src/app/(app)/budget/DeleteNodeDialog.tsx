@@ -16,15 +16,17 @@ export function DeleteNodeDialog({
   node,
   shared,
   onConfirm,
+  open,
   onClose,
+  onExited,
 }: {
-  node: PendingDelete | null
+  node: PendingDelete
   shared: boolean
   onConfirm: () => void
+  open: boolean
   onClose: () => void
+  onExited: () => void
 }) {
-  if (!node) return null
-
   const bold = (text: string) => (
     <Box component="span" sx={{ fontWeight: 600, color: 'text.primary' }}>
       {text}
@@ -32,7 +34,7 @@ export function DeleteNodeDialog({
   )
 
   return (
-    <AppDialog open onClose={onClose} title="Delete this?" width={400}>
+    <AppDialog open={open} onClose={onClose} onExited={onExited} title="Delete this?" width={400}>
       <Box sx={{ px: space.dialogInset, pb: 0.5 }}>
         <Typography variant="paragraph" sx={{ color: 'text.secondary' }}>
           {bold(node.label)}

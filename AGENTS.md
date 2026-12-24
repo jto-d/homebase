@@ -139,6 +139,10 @@ On the client:
   sets `ownerId` with `history.pushState` and skips the reload. Wrap what they select in `LoadingArea`,
   which blocks edits to the old month while the next one loads.
 - Edits that must not flicker back (amounts) use `useOptimistic`.
+- Errors go to `showError` and undo to `showDone` (`src/lib/notify.ts`). A dialog shows its own error and submits
+  through `useSubmit`, which also blocks a second click.
+- Keep a dialog mounted until it has closed: hold what it shows with `useHeld` and clear that in `onExited`.
+- Judge motion in a production build. Under `next dev`, rendering is slow enough to swallow a 200ms animation.
 - Next runs a client's actions one at a time. Anything slow has to be a route instead, or every edit
   waits for it; bank sync (`src/app/api/plaid/sync/route.ts`) is the one case.
 
@@ -244,7 +248,7 @@ badge.
 
 - While Briefing asks which charge a note is for, those charges are held out of "Approve all". Otherwise one
   could be filed without the split its note asked for.
-- Buttons that file a charge skip clicks with `e.detail` of 2 or more. The filed group leaves at once, so the
+- Buttons that file a charge skip clicks with `e.detail` of 2 or more. The filed group collapses, so the
   second half of a double-click would land on the next group's button.
 
 **Transactions**

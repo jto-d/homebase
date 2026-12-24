@@ -6,7 +6,7 @@ import TextField from '@mui/material/TextField'
 import { motion, radius, shadow } from '@/lib/tokens'
 import { fmtDollars, fmtMoney } from '@/lib/format'
 import { roundCents } from '@/lib/budget'
-import { COARSE, TOUCH_SIZE } from '@/lib/sx'
+import { COARSE, focusOutline, HOVER, TOUCH_SIZE } from '@/lib/sx'
 
 interface EditableMoneyProps {
   value: number
@@ -52,6 +52,7 @@ export function EditableMoney({ value, onChange, label, muted, precise, color, s
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
           onBlur={commit}
+          onFocus={(e) => e.target.select()}
           onKeyDown={(e) => {
             if (e.key !== 'Enter' && e.key !== 'Escape') return
             e.preventDefault()
@@ -70,7 +71,8 @@ export function EditableMoney({ value, onChange, label, muted, precise, color, s
                 fontWeight: weight,
                 fontVariantNumeric: 'tabular-nums',
                 p: 0,
-                width: 74,
+                width: `${Math.max(draft.length, 3) + 1}ch`,
+                [COARSE]: { fontSize: 'max(1em, 16px)' },
                 textAlign: 'right',
               },
             },
@@ -111,7 +113,8 @@ export function EditableMoney({ value, onChange, label, muted, precise, color, s
         fontSize: size,
         fontWeight: weight,
         color: color || (muted && value === 0 ? 'text.disabled' : 'text.primary'),
-        '&:hover': { bgcolor: 'hover.row', borderColor: 'divider' },
+        [HOVER]: { '&:hover': { bgcolor: 'hover.row', borderColor: 'divider' } },
+        ...focusOutline,
         transition: `background-color ${motion.fast}`,
       }}
     >

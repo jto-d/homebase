@@ -2,7 +2,6 @@
 
 import { useState, useTransition } from 'react'
 import { signOut } from 'next-auth/react'
-import Alert from '@mui/material/Alert'
 import Button from '@mui/material/Button'
 import Stack from '@mui/material/Stack'
 import TextField from '@mui/material/TextField'
@@ -13,6 +12,7 @@ import { SurfaceCard } from '@/components/ui'
 import { attempt } from '@/lib/attempt'
 import { currentMonth, type MonthSel } from '@/lib/date'
 import { memberLabel } from '@/lib/members'
+import { clearError, showDone, showError } from '@/lib/notify'
 import { useHousehold } from '../HouseholdContext'
 import { PageHeader } from '../PageHeader'
 import { createInviteLink, setBudgetStart } from './actions'
@@ -21,26 +21,29 @@ export function SettingsView() {
   const { me, partner, budgetStart } = useHousehold()
   const [inviting, startInvite] = useTransition()
   const [inviteUrl, setInviteUrl] = useState<string | null>(null)
-  const [error, setError] = useState<string | null>(null)
   const [copied, setCopied] = useState(false)
 
   const [sel, setSel] = useState<MonthSel>(budgetStart ?? currentMonth())
   const [savingStart, startSaving] = useTransition()
-  const [startError, setStartError] = useState<string | null>(null)
   const startDirty = budgetStart == null || sel.year !== budgetStart.year || sel.month !== budgetStart.month
 
   function handleSaveStart() {
     startSaving(async () => {
       const { error } = await attempt(setBudgetStart(sel))
-      setStartError(error ?? null)
+      if (error) showError(error)
+      else {
+        clearError()
+        showDone('Saved.')
+      }
     })
   }
 
   function handleCreateInvite() {
     startInvite(async () => {
       const { data, error } = await attempt(createInviteLink({}))
-      setError(error ?? null)
+      if (error) showError(error)
       if (!data) return
+      clearError()
       setInviteUrl(data.url)
       setCopied(false)
     })
@@ -50,6 +53,7 @@ export function SettingsView() {
     if (!inviteUrl) return
     await navigator.clipboard.writeText(inviteUrl)
     setCopied(true)
+    setTimeout(() => setCopied(false), 2000)
   }
 
   return (
@@ -83,8 +87,6 @@ export function SettingsView() {
                 Send your partner a link to join. It works once and never expires.
               </Typography>
 
-              {error && <Alert severity="error">{error}</Alert>}
-
               {inviteUrl ? (
                 <Stack spacing={1}>
                   <TextField
@@ -94,10 +96,10 @@ export function SettingsView() {
                     slotProps={{ htmlInput: { readOnly: true } }}
                   />
                   <Stack direction="row" spacing={1}>
-                    <Button variant="contained" onClick={handleCopy}>
+                    <Button variant="contained" onClick={handleCopy} sx={{ minWidth: 104 }}>
                       {copied ? 'Copied' : 'Copy link'}
                     </Button>
-                    <Button onClick={handleCreateInvite} disabled={inviting}>
+                    <Button onClick={handleCreateInvite} loading={inviting}>
                       New link
                     </Button>
                   </Stack>
@@ -106,7 +108,7 @@ export function SettingsView() {
                 <Button
                   variant="contained"
                   onClick={handleCreateInvite}
-                  disabled={inviting}
+                  loading={inviting}
                   sx={{ alignSelf: 'flex-start' }}
                 >
                   Create invite link
@@ -128,11 +130,9 @@ export function SettingsView() {
             you.
           </Typography>
 
-          {startError && <Alert severity="error">{startError}</Alert>}
-
           <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
             <MonthStepper value={sel} onChange={setSel} />
-            <Button variant="contained" onClick={handleSaveStart} disabled={!startDirty || savingStart}>
+            <Button variant="contained" onClick={handleSaveStart} disabled={!startDirty} loading={savingStart}>
               Save
             </Button>
           </Stack>

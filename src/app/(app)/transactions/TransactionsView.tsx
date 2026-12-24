@@ -10,7 +10,6 @@ import Typography from '@mui/material/Typography'
 import useMediaQuery from '@mui/material/useMediaQuery'
 import type { Theme } from '@mui/material/styles'
 import AccountBalanceIcon from '@mui/icons-material/AccountBalanceOutlined'
-import { toast } from 'sonner'
 import { LinkBankDialog } from '@/components/LinkBankDialog'
 import { MonthStepper } from '@/components/MonthStepper'
 import { Row, Stack, SurfaceCard } from '@/components/ui'
@@ -18,8 +17,10 @@ import { attempt } from '@/lib/attempt'
 import { roundCents, sumMoney } from '@/lib/budget'
 import type { MonthSel } from '@/lib/date'
 import { dayHeading, fmtMoney, monthLabel, plural } from '@/lib/format'
+import { clearError, showError } from '@/lib/notify'
 import { tabularNums } from '@/lib/sx'
-import { radius, shadow } from '@/lib/tokens'
+import { motion, radius, shadow } from '@/lib/tokens'
+import { useHeld } from '@/lib/useHeld'
 import type { ActionResult } from '@/server/action'
 import type { Charge, Transactions } from '@/server/transactions'
 import { BankStatus } from '../BankStatus'
@@ -32,6 +33,7 @@ import * as actions from './actions'
 import { AddTransactionDialog } from './AddTransactionDialog'
 import { ChargeDetails } from './ChargeDetails'
 import { ChargeRow, rowId } from './ChargeRow'
+import { DeleteTransactionDialog } from './DeleteTransactionDialog'
 import { SearchField } from './SearchField'
 
 type Edit = Partial<Charge> & { gone?: boolean }
@@ -47,6 +49,32 @@ function byDay(charges: Charge[]) {
   return [...days]
 }
 
+function DetailsSheet({ onClose, children }: { onClose: () => void; children: React.ReactElement | null }) {
+  const [details, forget] = useHeld(children)
+  return (
+    <Drawer
+      anchor="bottom"
+      open={children != null}
+      onClose={onClose}
+      slotProps={{
+        transition: { onExited: forget },
+        paper: {
+          'aria-label': 'Charge details',
+          sx: {
+            maxHeight: '88dvh',
+            p: 2.5,
+            borderTopLeftRadius: radius.dialog,
+            borderTopRightRadius: radius.dialog,
+          },
+        },
+      }}
+    >
+      {details}
+      <Box sx={{ flex: 'none', height: 'env(safe-area-inset-bottom)' }} />
+    </Drawer>
+  )
+}
+
 export function TransactionsView({ list, data }: { list: MonthSel & { ownerId: string; q: string }; data: Transactions }) {
   const { me, partner, members, budgetStart } = useHousehold()
   const { shown, go, loading } = useUrlState(list)
@@ -54,6 +82,8 @@ export function TransactionsView({ list, data }: { list: MonthSel & { ownerId: s
   const [addOpen, setAddOpen] = useState(false)
   const [linkOpen, setLinkOpen] = useState(false)
   const [openId, setOpenId] = useState<string | null>(null)
+  const [deleting, setDeleting] = useState<Charge | null>(null)
+  const [toDelete, doneDeleting] = useHeld(deleting)
   const [, startTransition] = useTransition()
   const [edits, showEdit] = useOptimistic(NONE, (prev, [id, edit]: [string, Edit]) => ({
     ...prev,
@@ -70,18 +100,27 @@ export function TransactionsView({ list, data }: { list: MonthSel & { ownerId: s
 
   async function send<T>(sent: Promise<ActionResult<T>>): Promise<ActionResult<T>> {
     const result = await attempt(sent)
-    if (result.error) toast.error(result.error)
+    if (result.error) showError(result.error)
+    else clearError()
     return result
   }
 
-  function save(id: string, edit: Edit, sent: () => Promise<ActionResult<unknown>>): Promise<boolean> {
+  function save(
+    id: string,
+    edit: Edit,
+    sent: () => Promise<ActionResult<unknown>>,
+    sendWith: typeof attempt = send
+  ): Promise<string | null> {
     return new Promise((resolve) =>
       startTransition(async () => {
         showEdit([id, edit])
-        resolve(!(await send(sent())).error)
+        resolve((await sendWith(sent())).error ?? null)
       })
     )
   }
+
+  const saveSplit = ({ id }: Charge, partnerAmount: number, sendWith?: typeof attempt) =>
+    save(id, { partnerAmount }, () => actions.setSplitAmount({ id, partnerAmount }), sendWith)
 
   function close() {
     focusRow(openId ?? undefined)
@@ -121,21 +160,20 @@ export function TransactionsView({ list, data }: { list: MonthSel & { ownerId: s
     if (open) setOpenId(next.id)
   }
 
-  const details = open && (
+  const details = open ? (
     <ChargeDetails
       key={open.id}
       charge={open}
       categories={data.categories}
       onAmount={(amount) => setAmount(open, amount)}
       onCategory={(path) => save(open.id, { category: path }, () => actions.setCategory({ id: open.id, path }))}
-      onSplit={(partnerAmount) =>
-        save(open.id, { partnerAmount }, () => actions.setSplitAmount({ id: open.id, partnerAmount }))
-      }
+      onSplit={(partnerAmount) => saveSplit(open, partnerAmount)}
+      onCustomSplit={(partnerAmount) => saveSplit(open, partnerAmount, attempt)}
       onNote={(note) => save(open.id, { note: note || null }, () => actions.setNote({ id: open.id, note }))}
-      onDelete={() => remove(open)}
+      onDelete={() => setDeleting(open)}
       onClose={close}
     />
-  )
+  ) : null
 
   return (
     <Stack gap={3}>
@@ -255,6 +293,8 @@ export function TransactionsView({ list, data }: { list: MonthSel & { ownerId: s
                   borderColor: 'divider',
                   borderRadius: radius.card,
                   boxShadow: shadow.raised,
+                  transition: `opacity ${motion.fast}`,
+                  '@starting-style': { opacity: 0 },
                 }}
               >
                 {details}
@@ -264,32 +304,25 @@ export function TransactionsView({ list, data }: { list: MonthSel & { ownerId: s
         )}
       </LoadingArea>
 
-      <Drawer
-        anchor="bottom"
-        open={open != null && isPhone}
-        onClose={close}
-        slotProps={{
-          paper: {
-            'aria-label': 'Charge details',
-            sx: {
-              maxHeight: '88dvh',
-              p: 2.5,
-              borderTopLeftRadius: radius.dialog,
-              borderTopRightRadius: radius.dialog,
-            },
-          },
-        }}
-      >
-        {isPhone && details}
-        <Box sx={{ flex: 'none', height: 'env(safe-area-inset-bottom)' }} />
-      </Drawer>
+      <DetailsSheet onClose={close}>{isPhone ? details : null}</DetailsSheet>
+
+      {toDelete && (
+        <DeleteTransactionDialog
+          open={deleting != null}
+          merchant={toDelete.merchant}
+          amount={toDelete.amount}
+          onClose={() => setDeleting(null)}
+          onExited={doneDeleting}
+          onConfirm={() => remove(toDelete)}
+        />
+      )}
 
       <AddTransactionDialog
         open={addOpen}
         onClose={() => setAddOpen(false)}
         members={members}
         meId={me.id}
-        onSubmit={async (input) => !(await send(actions.createTransaction(input))).error}
+        onSubmit={async (input) => (await attempt(actions.createTransaction(input))).error ?? null}
       />
 
       <LinkBankDialog

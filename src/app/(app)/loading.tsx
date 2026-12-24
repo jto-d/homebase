@@ -1,10 +1,5 @@
-import Box from '@mui/material/Box'
-import CircularProgress from '@mui/material/CircularProgress'
+import { PageSpinner } from '@/components/PageSpinner'
 
 export default function Loading() {
-  return (
-    <Box sx={{ display: 'grid', placeItems: 'center', py: 8 }}>
-      <CircularProgress />
-    </Box>
-  )
+  return <PageSpinner />
 }

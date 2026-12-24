@@ -2,8 +2,9 @@
 
 import type { CSSProperties } from 'react'
 import { createTheme } from '@mui/material/styles'
-import { COARSE, TOUCH_SIZE } from './sx'
-import { palette, radius, shadow, typography, typographyAliases } from './tokens'
+import { PopTransition } from './PopTransition'
+import { COARSE, HOVER, MOVES, press, TOUCH_SIZE } from './sx'
+import { motion, palette, radius, shadow, typography, typographyAliases } from './tokens'
 
 declare module '@mui/material/Button' {
   interface ButtonPropsVariantOverrides {
@@ -23,6 +24,33 @@ declare module '@mui/material/Typography' {
 }
 
 export { brand } from './tokens'
+
+const timing = (token: string) => ({
+  duration: parseInt(token),
+  easing: token.slice(token.indexOf(' ') + 1),
+})
+const opens = (enter: string, exit: string) => ({
+  duration: { enter: timing(enter).duration, exit: timing(exit).duration },
+  easing: { enter: timing(enter).easing, exit: timing(exit).easing },
+})
+const menu = opens(motion.menu, motion.exit)
+const dialog = opens(motion.enter, motion.exit)
+const sheet = opens(motion.sheet, motion.enter)
+
+const popFrom = (scale: number, enter: string) => ({
+  [MOVES]: {
+    '@starting-style': { scale },
+    '&[data-open="true"], [data-open="true"] > &': { transition: `opacity ${enter}, scale ${enter} !important` },
+    '&[data-open="false"], [data-open="false"] > &': { scale, transition: `opacity ${motion.exit}, scale ${motion.exit} !important` },
+  },
+})
+const letClicksThrough = { '&:has([data-open="false"])': { pointerEvents: 'none' } } as const
+
+const pressable = {
+  transition: ['background-color', 'border-color', 'color', 'transform'].map((p) => `${p} ${motion.fast}`).join(', '),
+  ...press,
+  '&.Mui-focusVisible': { outline: `2px solid ${palette.primary.main}`, outlineOffset: 2 },
+}
 
 export const theme = createTheme({
   palette,
@@ -46,15 +74,19 @@ export const theme = createTheme({
         },
       },
     },
+    MuiButtonBase: { defaultProps: { disableRipple: true } },
+    MuiCollapse: { defaultProps: { timeout: dialog.duration, easing: dialog.easing } },
     MuiButton: {
       defaultProps: { disableElevation: true },
-      styleOverrides: { root: { borderRadius: radius.control, [COARSE]: { minHeight: TOUCH_SIZE } } },
+      styleOverrides: { root: { ...pressable, borderRadius: radius.control, [COARSE]: { minHeight: TOUCH_SIZE } } },
       variants: [
         {
           props: { variant: 'subtle' },
           style: {
             color: palette.text.secondary,
-            '&:hover': { backgroundColor: palette.hover.control },
+            '&:hover': { backgroundColor: 'transparent' },
+            [HOVER]: { '&:hover': { backgroundColor: palette.hover.control } },
+            '&:active': { backgroundColor: palette.hover.control },
           },
         },
         {
@@ -64,7 +96,7 @@ export const theme = createTheme({
       ],
     },
     MuiIconButton: {
-      styleOverrides: { root: { [COARSE]: { minWidth: TOUCH_SIZE, minHeight: TOUCH_SIZE } } },
+      styleOverrides: { root: { ...pressable, [COARSE]: { minWidth: TOUCH_SIZE, minHeight: TOUCH_SIZE } } },
     },
     MuiMenuItem: {
       styleOverrides: { root: typography.paragraph },
@@ -73,12 +105,25 @@ export const theme = createTheme({
       defaultProps: { elevation: 0 },
       styleOverrides: { root: { backgroundImage: 'none' } },
     },
+    MuiPopover: {
+      defaultProps: { slots: { transition: PopTransition }, transitionDuration: menu.duration },
+      styleOverrides: { root: letClicksThrough, paper: popFrom(0.97, motion.menu) },
+    },
+    MuiMenu: {
+      defaultProps: { slots: { transition: PopTransition }, transitionDuration: menu.duration },
+    },
+    MuiDrawer: {
+      defaultProps: { transitionDuration: sheet.duration, slotProps: { transition: { easing: sheet.easing } } },
+    },
     MuiDialog: {
       defaultProps: {
+        slots: { transition: PopTransition },
+        transitionDuration: dialog.duration,
         slotProps: { backdrop: { sx: { backgroundColor: palette.scrim } } },
       },
       styleOverrides: {
-        paper: { borderRadius: radius.dialog, maxWidth: '100%', boxShadow: shadow.overlay },
+        root: letClicksThrough,
+        paper: { ...popFrom(0.98, motion.enter), borderRadius: radius.dialog, maxWidth: '100%', boxShadow: shadow.overlay },
       },
     },
     MuiChip: {

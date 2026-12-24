@@ -123,8 +123,12 @@ spacing:
   trackInset: 3px
 
 motion:
-  fast: { duration: 180ms, timingFunction: ease }
-  slow: { duration: 300ms, timingFunction: ease }
+  fast: { duration: 150ms, timingFunction: ease }
+  menu: { duration: 150ms, timingFunction: "cubic-bezier(0.23, 1, 0.32, 1)" }
+  enter: { duration: 200ms, timingFunction: "cubic-bezier(0.23, 1, 0.32, 1)" }
+  exit: { duration: 120ms, timingFunction: "cubic-bezier(0.23, 1, 0.32, 1)" }
+  sheet: { duration: 300ms, timingFunction: "cubic-bezier(0.32, 0.72, 0, 1)" }
+  slow: { duration: 300ms, timingFunction: "cubic-bezier(0.23, 1, 0.32, 1)" }
 
 # Not in the DESIGN.md spec's schema; read by scripts/ds-theme.ts.
 shadows:
@@ -257,8 +261,33 @@ footers in a card share the same 20px side inset, so their edges line up.
 
 ## Motion
 
-- **motion.fast**: Hover, fades, chevrons, segment changes.
+Motion shows what an action did. This is a tool for every day, so it's short, and most things stay still.
+
+- **motion.fast**: Hover and press, color, fades, segment changes.
+- **motion.menu**: Menus and selects opening, from the corner they hang on.
+- **motion.enter**: Dialogs opening, expanders, and items leaving or returning to a list.
+- **motion.exit**: Menus, dialogs and expanders closing. Closing is always quicker than opening.
+- **motion.sheet**: The bottom sheet on phones.
 - **motion.slow**: Progress bar width.
+
+The theme applies these to every menu, dialog, sheet, collapse and button. Don't set a duration on one.
+
+- Buttons shrink to 97% while pressed. Full-width rows change background instead, and nav links change color.
+- Expanders use `Collapse` with `Chevron`, which points right when closed and down when open.
+- An item that leaves a list goes through `ExitList` on click, not when the server answers. The ledger on
+  Transactions is the exception: its rows leave at once.
+- What is closing keeps its content until it's gone. Hold it with `useHeld` and clear it in `onExited`.
+- Put hover styles under `HOVER`, or they stick after a tap.
+- With reduced motion, fades stay and movement goes.
+
+These stay still: changing page, month or person, numbers and charts, arrow keys, search results, row selection,
+and opening an inline editor.
+
+Feedback follows the same rules everywhere:
+
+- A button that waits for the server uses `loading`. An edit that shows at once doesn't.
+- A dialog shows its own error. Everything else uses `showError`, never an alert that pushes the page down.
+- What can be undone happens at once, with `showDone`. What can't asks first.
 
 ## Components
 

@@ -5,12 +5,14 @@ import Dialog from '@mui/material/Dialog'
 import IconButton from '@mui/material/IconButton'
 import Typography from '@mui/material/Typography'
 import CloseIcon from '@mui/icons-material/Close'
+import { HOVER } from '@/lib/sx'
 import { icon, space } from '@/lib/tokens'
 import { Row } from '../layout/Flex'
 
 export function AppDialog({
   open,
   onClose,
+  onExited,
   title,
   subtitle,
   width = 440,
@@ -18,6 +20,7 @@ export function AppDialog({
 }: {
   open: boolean
   onClose: () => void
+  onExited?: () => void
   title: string
   subtitle?: string
   width?: number
@@ -29,6 +32,7 @@ export function AppDialog({
       onClose={onClose}
       maxWidth={false}
       slotProps={{
+        transition: { onExited },
         paper: {
           sx: {
             width,
@@ -58,7 +62,8 @@ export function AppDialog({
             color: 'text.disabled',
             mt: -0.25,
             mr: -0.75,
-            '&:hover': { bgcolor: 'hover.control', color: 'text.secondary' },
+            '&:hover': { bgcolor: 'transparent' },
+            [HOVER]: { '&:hover': { bgcolor: 'hover.control', color: 'text.secondary' } },
           }}
         >
           <CloseIcon sx={{ fontSize: icon.lg }} />

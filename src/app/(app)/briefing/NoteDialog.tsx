@@ -3,39 +3,38 @@
 import { useState } from 'react'
 import Button from '@mui/material/Button'
 import TextField from '@mui/material/TextField'
-import Typography from '@mui/material/Typography'
 import { AppDialog, Stack } from '@/components/ui'
 import { plural } from '@/lib/format'
 import { space } from '@/lib/tokens'
+import { useSubmit } from '@/lib/useSubmit'
 import type { Charge } from './digest'
 
 export function NoteDialog({
   charges,
+  open,
   onClose,
+  onExited,
   onSubmit,
 }: {
   charges: Charge[]
+  open: boolean
+  onExited: () => void
   onClose: () => void
   onSubmit: (note: string) => Promise<string | null>
 }) {
   const saved = charges[0]!.note ?? ''
   const [note, setNote] = useState(saved)
-  const [saving, setSaving] = useState(false)
-  const [error, setError] = useState<string | null>(null)
+  const { saving, error, submit } = useSubmit(onClose)
   const unchanged = note.trim() === saved
 
-  async function save() {
-    if (saving || unchanged) return
-    setSaving(true)
-    const failed = await onSubmit(note)
-    setSaving(false)
-    setError(failed)
-    if (!failed) onClose()
+  function save() {
+    if (!unchanged) submit(() => onSubmit(note))
   }
 
   return (
     <AppDialog
-      open
+      open={open}
+      onExited={onExited}
       onClose={() => !saving && onClose()}
       title="Tell your agent"
       subtitle={charges.length === 1 ? charges[0]!.merchant : plural(charges.length, `${charges[0]!.merchant} charge`)}
@@ -64,14 +63,10 @@ export function NoteDialog({
             e.preventDefault()
             save()
           }}
-          helperText="Your agent reads this on its next run and suggests again."
+          error={error != null}
+          helperText={error ?? 'Your agent reads this on its next run and suggests again.'}
           slotProps={{ htmlInput: { maxLength: 500 } }}
         />
-        {error && (
-          <Typography variant="body" role="alert" sx={{ color: 'error.main' }}>
-            {error}
-          </Typography>
-        )}
         <Button type="submit" variant="contained" loading={saving} disabled={unchanged} sx={{ alignSelf: 'flex-start' }}>
           Save note
         </Button>
