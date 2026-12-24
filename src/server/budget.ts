@@ -1,8 +1,17 @@
 import type { Prisma } from '@prisma/client'
 import { prisma } from '@/lib/prisma'
-import { budgetLeaves, rentNodeIds, roundCents, savingsNodeIds } from '@/lib/budget'
+import {
+  budgetLeaves,
+  inheritedIds,
+  matchBudgetLines,
+  nodePaths,
+  PATH_SEPARATOR,
+  rentNodeIds,
+  roundCents,
+  savingsNodeIds,
+} from '@/lib/budget'
 import { DEFAULT_GROUPS, DEFAULT_INCOME } from '@/lib/budgetDefaults'
-import { addMonths, daysInMonth, monthOrdinal, monthRange, utcDayOfMonth, utcMonth } from '@/lib/date'
+import { addMonths, daysInMonth, monthOrdinal, monthRange, utcDayOfMonth, utcMonth, type MonthSel } from '@/lib/date'
 import { UserFacingError } from '@/lib/errors'
 import { plural } from '@/lib/format'
 import { assertMember } from './household'
@@ -11,6 +20,15 @@ import { requireHousehold } from './session'
 async function seedIfEmpty(householdId: string, ownerId: string): Promise<void> {
   const existing = await prisma.budgetNode.count({ where: { householdId, ownerId } })
   if (existing > 0) return
+
+  const income = DEFAULT_INCOME.map((source, position) => ({ householdId, ownerId, position, ...source }))
+  if ((await prisma.budgetNode.count({ where: { householdId } })) > 0) {
+    await prisma.$transaction(async (tx) => {
+      await matchBudgetLines(tx, householdId, ownerId)
+      await tx.incomeSource.createMany({ data: income })
+    })
+    return
+  }
 
   await prisma.$transaction([
     ...DEFAULT_GROUPS.map((group, position) =>
@@ -35,11 +53,7 @@ async function seedIfEmpty(householdId: string, ownerId: string): Promise<void> 
         },
       })
     ),
-    ...DEFAULT_INCOME.map((income, position) =>
-      prisma.incomeSource.create({
-        data: { householdId, ownerId, label: income.label, sub: income.sub, position },
-      })
-    ),
+    prisma.incomeSource.createMany({ data: income }),
   ])
 }
 
@@ -153,7 +167,7 @@ export async function budgetMonth(
   const [nodes, income, household, monthSpend, ytdContributed, trendSplits, uncounted] = await Promise.all([
     prisma.budgetNode.findMany({
       where: { householdId, ownerId },
-      orderBy: { position: 'asc' },
+      orderBy: [{ position: 'asc' }, { createdAt: 'asc' }, { id: 'asc' }],
       include: { months: { where: { year, month } } },
     }),
     prisma.incomeSource.findMany({
@@ -251,87 +265,66 @@ export async function getBudgetMonth(args: { year: number; month: number; ownerI
   return budgetMonth(householdId, args)
 }
 
-async function subtreeIds(householdId: string, id: string): Promise<string[]> {
-  const children = await prisma.budgetNode.findMany({
-    where: { householdId, parentId: id },
-    select: { id: true },
+async function budgetLines(householdId: string) {
+  const nodes = await prisma.budgetNode.findMany({
+    where: { householdId },
+    select: { id: true, label: true, parentId: true, ownerId: true },
   })
-  const grandchildren = await prisma.budgetNode.findMany({
-    where: { householdId, parentId: { in: children.map((c) => c.id) } },
-    select: { id: true },
-  })
-  return [id, ...children.map((c) => c.id), ...grandchildren.map((g) => g.id)]
-}
-
-interface CopyNode {
-  id: string
-  parentId: string | null
-  label: string
-  icon: string
-  position: number
-  budget: number
-  annualLimit: number | null
-  isSavings: boolean
-}
-
-interface CopyTarget {
-  householdId: string
-  ownerId: string
-  year: number
-  month: number
-}
-
-interface CopyData {
-  householdId: string
-  ownerId: string
-  label: string
-  icon: string
-  position: number
-  annualLimit: number | null
-  isSavings: boolean
-  months: { create: { year: number; month: number; budget: number } }
-  children: { create: CopyData[] }
-}
-
-function copyNode(node: CopyNode, byParent: Map<string | null, CopyNode[]>, into: CopyTarget): CopyData {
-  return {
-    householdId: into.householdId,
-    ownerId: into.ownerId,
-    label: node.label,
-    icon: node.icon,
-    position: node.position,
-    annualLimit: node.annualLimit,
-    isSavings: node.isSavings,
-    months: { create: { year: into.year, month: into.month, budget: node.budget } },
-    children: { create: (byParent.get(node.id) ?? []).map((child) => copyNode(child, byParent, into)) },
+  const paths = nodePaths(nodes)
+  const taken = (parentId: string | null, label: string, except: ReadonlySet<string> = new Set()) => {
+    const path = parentId != null ? `${paths.get(parentId)}${PATH_SEPARATOR}${label}` : label
+    return nodes.some((n) => !except.has(n.id) && paths.get(n.id)!.toLowerCase() === path.toLowerCase())
   }
+  const inBothBudgets = (id: string) => {
+    const node = nodes.find((n) => n.id === id)
+    if (!node) throw new UserFacingError('Budget not found')
+    const matches = nodes.filter((n) => n.id === id || (n.ownerId !== node.ownerId && paths.get(n.id) === paths.get(id)))
+    return { node, ids: new Set(matches.map((n) => n.id)) }
+  }
+  return { nodes, taken, inBothBudgets }
 }
 
 export async function addBudgetNode(
   householdId: string,
-  { ownerId, parentId, label, icon }: { ownerId: string; parentId?: string | null; label: string; icon: string }
+  { ownerId, parentId = null, label, icon }: { ownerId: string; parentId?: string | null; label: string; icon: string }
 ): Promise<void> {
   const name = label.trim()
   if (!name) throw new UserFacingError('Give it a name')
   await assertMember(householdId, ownerId)
 
-  if (parentId != null) {
-    const parent = await prisma.budgetNode.findFirst({
-      where: { id: parentId, householdId, ownerId },
-      select: { parent: { select: { parentId: true } } },
-    })
-    if (!parent) throw new UserFacingError('Budget not found')
-    if (parent.parent?.parentId != null) {
-      throw new UserFacingError("Line items can't have their own line items")
-    }
+  const parent =
+    parentId == null
+      ? null
+      : await prisma.budgetNode.findFirst({
+          where: { id: parentId, householdId, ownerId },
+          select: {
+            parent: { select: { parentId: true } },
+            months: { where: { budget: { not: null } }, select: { year: true, month: true, budget: true } },
+          },
+        })
+  if (parentId != null && !parent) throw new UserFacingError('Budget not found')
+  if (parent?.parent?.parentId != null) {
+    throw new UserFacingError("Line items can't have their own line items")
   }
 
-  const siblings = await prisma.budgetNode.count({
-    where: { householdId, ownerId, parentId: parentId ?? null },
-  })
+  const { nodes, taken } = await budgetLines(householdId)
+  const siblings = nodes.filter((n) => n.ownerId === ownerId && n.parentId === parentId).length
+  let unique = name
+  for (let n = 2; taken(parentId, unique); n++) unique = `${name} ${n}`
 
-  await prisma.budgetNode.create({
-    data: { householdId, ownerId, parentId: parentId ?? null, label: name, icon, position: siblings },
+  await prisma.$transaction(async (tx) => {
+    await tx.budgetNode.create({
+      data: {
+        householdId,
+        ownerId,
+        parentId,
+        label: unique,
+        icon,
+        position: siblings,
+        months: { create: siblings === 0 ? (parent?.months ?? []) : [] },
+      },
+    })
+    await matchBudgetLines(tx, householdId)
   })
 }
 
@@ -342,26 +335,31 @@ export async function renameBudgetNode(
   const name = label.trim()
   if (!name) throw new UserFacingError('Give it a name')
 
-  const { count } = await prisma.budgetNode.updateMany({
-    where: { id, householdId },
+  const { taken, inBothBudgets } = await budgetLines(householdId)
+  const { node, ids } = inBothBudgets(id)
+  if (taken(node.parentId, name, ids)) throw new UserFacingError(`There is already a "${name}" here`)
+
+  await prisma.budgetNode.updateMany({
+    where: { id: { in: [...ids] }, householdId },
     data: { label: name },
   })
-  if (count === 0) throw new UserFacingError('Budget not found')
 }
 
 export async function deleteBudgetNode(householdId: string, { id }: { id: string }): Promise<void> {
-  const exists = await prisma.budgetNode.count({ where: { id, householdId } })
-  if (exists === 0) throw new UserFacingError('Budget not found')
+  const { nodes, inBothBudgets } = await budgetLines(householdId)
+  const { ids } = inBothBudgets(id)
+  const subtree = [...inheritedIds(nodes, (n) => ids.has(n.id))]
 
-  const ids = await subtreeIds(householdId, id)
-  const filed = await prisma.transactionSplit.count({ where: { budgetId: { in: ids } } })
+  const filed = await prisma.transaction.count({
+    where: { householdId, splits: { some: { budgetId: { in: subtree } } } },
+  })
   if (filed > 0) {
     throw new UserFacingError(
-      `${plural(filed, 'transaction')} still filed under this — refile them first`
+      `${plural(filed, 'transaction')} across the household still filed under this — refile them first`
     )
   }
 
-  await prisma.budgetNode.deleteMany({ where: { id, householdId } })
+  await prisma.budgetNode.deleteMany({ where: { id: { in: [...ids] }, householdId } })
 }
 
 export async function setNodeBudget(
@@ -489,6 +487,37 @@ export async function removeIncomeSource(householdId: string, { id }: { id: stri
   if (count === 0) throw new UserFacingError('Income source not found')
 }
 
+interface BudgetOf extends MonthSel {
+  ownerId: string
+}
+
+async function copyAmounts(householdId: string, from: BudgetOf, to: BudgetOf): Promise<void> {
+  const nodes = await prisma.budgetNode.findMany({
+    where: { householdId },
+    include: { months: { where: { year: from.year, month: from.month } } },
+  })
+  const paths = nodePaths(nodes)
+  const amounts = new Map(
+    nodes
+      .filter((n) => n.ownerId === from.ownerId)
+      .map((n) => [paths.get(n.id), n.months[0]?.budget?.toNumber() ?? 0])
+  )
+
+  await prisma.$transaction(
+    nodes
+      .filter((n) => n.ownerId === to.ownerId)
+      .map(({ id: nodeId }) => {
+        const { year, month } = to
+        const budget = amounts.get(paths.get(nodeId)) ?? 0
+        return prisma.budgetNodeMonth.upsert({
+          where: { nodeId_year_month: { nodeId, year, month } },
+          create: { nodeId, year, month, budget },
+          update: { budget },
+        })
+      })
+  )
+}
+
 export async function copyBudgetFrom(
   householdId: string,
   { fromOwnerId, toOwnerId, year, month }: { fromOwnerId: string; toOwnerId: string; year: number; month: number }
@@ -498,51 +527,11 @@ export async function copyBudgetFrom(
   await assertMember(householdId, fromOwnerId)
   await assertMember(householdId, toOwnerId)
 
-  const source = await prisma.budgetNode.findMany({
-    where: { householdId, ownerId: fromOwnerId },
-    include: { months: { where: { year, month } } },
-    orderBy: { position: 'asc' },
-  })
-  if (source.length === 0) throw new UserFacingError('They have not set up a budget yet')
+  const source = await prisma.budgetNode.count({ where: { householdId, ownerId: fromOwnerId } })
+  if (source === 0) throw new UserFacingError('They have not set up a budget yet')
 
-  const byParent = new Map<string | null, CopyNode[]>()
-  for (const node of source) {
-    const siblings = byParent.get(node.parentId) ?? []
-    siblings.push({
-      id: node.id,
-      parentId: node.parentId,
-      label: node.label,
-      icon: node.icon,
-      position: node.position,
-      budget: node.months[0]?.budget?.toNumber() ?? 0,
-      annualLimit: node.annualLimit?.toNumber() ?? null,
-      isSavings: node.isSavings,
-    })
-    byParent.set(node.parentId, siblings)
-  }
-
-  await prisma.$transaction(async (tx) => {
-    const old = await tx.budgetNode.findMany({
-      where: { householdId, ownerId: toOwnerId },
-      select: { id: true },
-    })
-
-    const filed = await tx.transactionSplit.findMany({
-      where: { budgetId: { in: old.map((node) => node.id) } },
-      select: { transactionId: true },
-    })
-    const unfiled = [...new Set(filed.map((split) => split.transactionId))]
-    await tx.transactionSplit.deleteMany({ where: { transactionId: { in: unfiled } } })
-    await tx.transaction.updateMany({ where: { id: { in: unfiled } }, data: { shared: null } })
-
-    await tx.budgetNode.deleteMany({ where: { householdId, ownerId: toOwnerId } })
-
-    for (const root of byParent.get(null) ?? []) {
-      await tx.budgetNode.create({
-        data: copyNode(root, byParent, { householdId, ownerId: toOwnerId, year, month }),
-      })
-    }
-  })
+  await prisma.$transaction((tx) => matchBudgetLines(tx, householdId, toOwnerId))
+  await copyAmounts(householdId, { ownerId: fromOwnerId, year, month }, { ownerId: toOwnerId, year, month })
 }
 
 export async function copyBudgetFromLastMonth(
@@ -565,19 +554,5 @@ export async function copyBudgetFromLastMonth(
     throw new UserFacingError('This is the first month of the budget')
   }
 
-  const nodes = await prisma.budgetNode.findMany({
-    where: { householdId, ownerId },
-    include: { months: { where: { year: prev.year, month: prev.month } } },
-  })
-
-  await prisma.$transaction(
-    nodes.map((node) => {
-      const budget = node.months[0]?.budget?.toNumber() ?? 0
-      return prisma.budgetNodeMonth.upsert({
-        where: { nodeId_year_month: { nodeId: node.id, year, month } },
-        create: { nodeId: node.id, year, month, budget },
-        update: { budget },
-      })
-    })
-  )
+  await copyAmounts(householdId, { ownerId, ...prev }, { ownerId, year, month })
 }

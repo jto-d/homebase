@@ -127,6 +127,8 @@ export function budgetPace(totals: BudgetTotals, sel: MonthSel, now: Date = new 
   }
 }
 
+export const PATH_SEPARATOR = ' › '
+
 export interface BudgetLeaf {
   id: string
   label: string
@@ -146,7 +148,7 @@ export function rentNodeIds(nodes: readonly { id: string; parentId: string | nul
   return inheritedIds(nodes, (n) => RENT.test(n.label))
 }
 
-function inheritedIds<T extends { id: string; parentId: string | null }>(
+export function inheritedIds<T extends { id: string; parentId: string | null }>(
   nodes: readonly T[],
   test: (node: T) => boolean
 ): Set<string> {
@@ -164,25 +166,32 @@ function inheritedIds<T extends { id: string; parentId: string | null }>(
   return result
 }
 
+export function nodePaths(
+  nodes: readonly { id: string; label: string; parentId: string | null }[]
+): Map<string, string> {
+  const byId = new Map(nodes.map((n) => [n.id, n]))
+  return new Map(
+    nodes.map(({ id }) => {
+      const parts: string[] = []
+      for (let node = byId.get(id), hops = 0; node && hops < 8; hops++) {
+        parts.unshift(node.label)
+        node = node.parentId != null ? byId.get(node.parentId) : undefined
+      }
+      return [id, parts.join(PATH_SEPARATOR)]
+    })
+  )
+}
+
 export function budgetLeaves(
   nodes: readonly { id: string; label: string; parentId: string | null; ownerId: string; isSavings: boolean }[]
 ): BudgetLeaf[] {
-  const byId = new Map(nodes.map((n) => [n.id, n]))
+  const paths = nodePaths(nodes)
   const hasChildren = new Set(nodes.map((n) => n.parentId).filter((id) => id != null))
   const savings = savingsNodeIds(nodes)
 
-  const path = (id: string): string => {
-    const parts: string[] = []
-    for (let node = byId.get(id), hops = 0; node && hops < 8; hops++) {
-      parts.unshift(node.label)
-      node = node.parentId != null ? byId.get(node.parentId) : undefined
-    }
-    return parts.join(' › ')
-  }
-
   return nodes
     .filter((node) => !hasChildren.has(node.id) && !savings.has(node.id))
-    .map((node) => ({ id: node.id, label: node.label, path: path(node.id), ownerId: node.ownerId }))
+    .map((node) => ({ id: node.id, label: node.label, path: paths.get(node.id)!, ownerId: node.ownerId }))
     .sort((a, b) => a.path.localeCompare(b.path))
 }
 
@@ -254,6 +263,54 @@ export async function replaceSplits(
   await tx.transactionSplit.createMany({
     data: splits.map((s) => ({ transactionId, budgetId: s.budgetId, amount: s.amount })),
   })
+}
+
+export async function matchBudgetLines(
+  tx: Prisma.TransactionClient,
+  householdId: string,
+  newOwnerId?: string
+): Promise<void> {
+  const nodes = await tx.budgetNode.findMany({
+    where: { householdId },
+    orderBy: { position: 'asc' },
+    include: { months: { where: { budget: { not: null } }, select: { year: true, month: true, budget: true } } },
+  })
+  const paths = nodePaths(nodes)
+  const depth = (id: string) => paths.get(id)!.split(PATH_SEPARATOR).length
+  const owners = new Set([...nodes.map((n) => n.ownerId), ...(newOwnerId ? [newOwnerId] : [])])
+  const key = (ownerId: string, id: string) => `${ownerId}:${paths.get(id)}`
+  const lines = new Map(nodes.map((n) => [key(n.ownerId, n.id), { id: n.id, months: n.months }]))
+  const parents = new Set(nodes.map((n) => n.parentId))
+
+  const added: Prisma.BudgetNodeCreateManyInput[] = []
+  const amounts: Prisma.BudgetNodeMonthCreateManyInput[] = []
+  for (const node of nodes.toSorted((a, b) => depth(a.id) - depth(b.id))) {
+    for (const ownerId of owners) {
+      if (lines.has(key(ownerId, node.id))) continue
+      const parent = node.parentId != null ? lines.get(key(ownerId, node.parentId))! : null
+      const id = crypto.randomUUID()
+      added.push({
+        id,
+        householdId,
+        ownerId,
+        parentId: parent?.id ?? null,
+        label: node.label,
+        icon: node.icon,
+        position: node.position,
+        annualLimit: node.annualLimit,
+        isSavings: node.isSavings,
+      })
+      if (parent && !parents.has(parent.id)) {
+        parents.add(parent.id)
+        amounts.push(...parent.months.map((m) => ({ ...m, nodeId: id })))
+      }
+      lines.set(key(ownerId, node.id), { id, months: [] })
+    }
+  }
+
+  if (added.length === 0) return
+  await tx.budgetNode.createMany({ data: added })
+  await tx.budgetNodeMonth.createMany({ data: amounts })
 }
 
 export function monthFromParams(params: Record<string, string | string[] | undefined>): MonthSel {

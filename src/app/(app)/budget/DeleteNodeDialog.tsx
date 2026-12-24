@@ -14,10 +14,12 @@ export interface PendingDelete {
 
 export function DeleteNodeDialog({
   node,
+  shared,
   onConfirm,
   onClose,
 }: {
   node: PendingDelete | null
+  shared: boolean
   onConfirm: () => void
   onClose: () => void
 }) {
@@ -40,7 +42,8 @@ export function DeleteNodeDialog({
               {bold(node.childCount === 1 ? '1 item inside it' : `${node.childCount} items inside it`)}
             </>
           )}{' '}
-          will be permanently deleted. This cannot be undone.
+          will be permanently deleted
+          {shared && ' from both budgets, along with the amounts each of you set'}. This cannot be undone.
         </Typography>
       </Box>
       <Row justify="end" gap={1.25} sx={{ px: space.dialogInset, pt: 2, pb: 2.5 }}>

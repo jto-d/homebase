@@ -1,6 +1,7 @@
 import { randomBytes } from 'node:crypto'
 import type { Prisma, User } from '@prisma/client'
 import { prisma } from './prisma'
+import { matchBudgetLines } from './budget'
 import { UserFacingError } from './errors'
 import { nextMemberColor, MEMBER_COLORS } from './members'
 
@@ -193,6 +194,7 @@ export async function acceptInvite(input: { code: string; userId: string }): Pro
 
     const previousHouseholdId = user.householdId
     await migrateHouseholdRecords(tx, previousHouseholdId, target.householdId)
+    await matchBudgetLines(tx, target.householdId)
 
     await tx.user.update({
       where: { id: user.id },
