@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { usePlaidLink } from 'react-plaid-link'
+import { usePlaidLink, type PlaidAccount } from 'react-plaid-link'
 import Button from '@mui/material/Button'
 import MenuItem from '@mui/material/MenuItem'
 import Stack from '@mui/material/Stack'
@@ -22,7 +22,12 @@ interface LinkBankDialogProps {
   title?: string
   subtitle?: string
   createLinkToken: () => Promise<string | null>
-  onLinked: (input: { publicToken: string; institutionName: string; ownerId: string | null }) => Promise<boolean>
+  onLinked: (input: {
+    publicToken: string
+    institutionName: string
+    accounts: PlaidAccount[]
+    ownerId: string | null
+  }) => Promise<boolean>
 }
 
 export function LinkBankDialog({
@@ -47,6 +52,7 @@ export function LinkBankDialog({
       const ok = await onLinked({
         publicToken,
         institutionName: metadata.institution?.name ?? 'Bank',
+        accounts: metadata.accounts,
         ownerId: owner === JOINT ? null : owner,
       })
       setLinkToken(null)

@@ -297,6 +297,10 @@ split rows instead of building another badge.
 - A credit card's `current` is what is owed, so negate it. Its `available` is the remaining limit, not a balance.
 - `investmentsOnly` decides whether to fetch holdings, since Plaid mislabels some brokerage accounts. That
   call may fail for an account with none, which is fine.
+- "Sign in again" opens Plaid's update mode, which keeps the bank's id, token and cursor, so nothing comes in twice. Never
+  fix an expired login by linking the bank again: that makes a second copy with new charge ids.
+- Update mode leaves the redirect URI out, because no page here can finish a redirect. Banks open in a pop-up instead.
+- `linkPlaidItem` refuses an account that is already connected, by bank, type and mask, before it trades in the public token.
 - Leave the redirect URI unset locally. Plaid rejects any that isn't https and registered.
 
 **Auth**

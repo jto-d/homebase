@@ -2,6 +2,8 @@ import { Configuration, PlaidApi, PlaidEnvironments, type AccountBase } from 'pl
 import type { Prisma } from '@prisma/client'
 import { UserFacingError } from '@/lib/errors'
 
+export const SIGN_IN_AGAIN = 'The bank needs you to sign in again.'
+
 const env = (process.env.PLAID_ENV ?? 'sandbox') as keyof typeof PlaidEnvironments
 
 export const plaidClient = new PlaidApi(
@@ -27,7 +29,7 @@ export async function plaid<T>(call: () => Promise<T>): Promise<T> {
     }
     const { error_code, error_message, request_id } = response?.data ?? {}
     console.error('Plaid error', { status: response?.status, code, error_code, error_message, request_id })
-    if (error_code === 'ITEM_LOGIN_REQUIRED') throw new UserFacingError('The bank needs you to sign in again.')
+    if (error_code === 'ITEM_LOGIN_REQUIRED') throw new UserFacingError(SIGN_IN_AGAIN)
     throw new UserFacingError(error_message ? `Plaid: ${error_message}` : 'Couldn’t reach Plaid.')
   }
 }
