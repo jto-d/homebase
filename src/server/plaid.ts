@@ -5,10 +5,11 @@ import {
   type AccountBase,
   type Transaction as PlaidTransaction,
 } from 'plaid'
+import { z } from 'zod'
 import type { PlaidItem } from '@prisma/client'
 import { prisma } from '@/lib/prisma'
-import { publicMessage } from '@/lib/errors'
-import { plaidClient, plaid, upsertPlaidAccounts } from '@/lib/plaid'
+import { publicMessage, UserFacingError } from '@/lib/errors'
+import { plaidClient, plaid, SIGN_IN_AGAIN, upsertPlaidAccounts } from '@/lib/plaid'
 import { budgetStartOf, monthRange, parseDateOnly } from '@/lib/date'
 import { saveBalances } from './balances'
 import { assertMember } from './household'
@@ -39,6 +40,7 @@ export async function getBanks() {
     ...item,
     lastSyncedAt: item.lastSyncedAt?.toISOString() ?? null,
     nextSyncAt: item.nextSyncAt?.toISOString() ?? null,
+    needsSignIn: item.syncError === SIGN_IN_AGAIN,
   }))
 }
 
@@ -238,16 +240,68 @@ export async function createPlaidLinkToken(
   return res.data.link_token
 }
 
+export async function createSignInToken(householdId: string, userId: string, id: string): Promise<string> {
+  const item = await prisma.plaidItem.findFirst({ where: { id, householdId }, select: { accessToken: true } })
+  if (!item) throw new UserFacingError('Bank not found')
+  const res = await plaid(() =>
+    plaidClient.linkTokenCreate({
+      access_token: item.accessToken,
+      user: { client_user_id: userId },
+      client_name: 'Homebase',
+      country_codes: [CountryCode.Us],
+      language: 'en',
+    })
+  )
+  return res.data.link_token
+}
+
+export async function resumeSync(householdId: string, id: string): Promise<void> {
+  const { count } = await prisma.plaidItem.updateMany({
+    where: { id, householdId },
+    data: { syncError: null, nextSyncAt: null },
+  })
+  if (count === 0) throw new UserFacingError('Bank not found')
+}
+
+export const linkedAccount = z.object({
+  id: z.string(),
+  name: z.string(),
+  mask: z.string().nullish(),
+  type: z.string(),
+  subtype: z.string().nullish(),
+})
+
+type LinkedAccount = z.infer<typeof linkedAccount>
+
+const isSameAccount = (a: Omit<LinkedAccount, 'id'>, b: Omit<LinkedAccount, 'id'>) =>
+  a.type === b.type && (a.mask && b.mask ? a.mask === b.mask : a.name === b.name)
+
+async function assertNotLinked(householdId: string, institutionName: string, accounts: LinkedAccount[]) {
+  const saved = await prisma.plaidAccount.findMany({
+    where: { item: { householdId, institutionName } },
+    select: { name: true, mask: true, type: true },
+  })
+  const repeat = accounts.find((a) => saved.some((s) => isSameAccount(a, s)))
+  if (!repeat) return
+  const name = repeat.mask ? `${repeat.name} •${repeat.mask}` : repeat.name
+  throw new UserFacingError(
+    `${name} at ${institutionName} is already connected, so nothing was added. To add other accounts, leave this one out. If the bank stopped updating, choose “Sign in again” in its warning.`
+  )
+}
+
 export async function linkPlaidItem(
   householdId: string,
-  { publicToken, institutionName, ownerId, investmentsOnly }: {
+  { publicToken, institutionName, accounts, ownerId, investmentsOnly }: {
     publicToken: string
     institutionName: string
+    accounts: LinkedAccount[]
     ownerId?: string | null
     investmentsOnly?: boolean
   }
 ): Promise<void> {
   if (ownerId) await assertMember(householdId, ownerId)
+
+  await assertNotLinked(householdId, institutionName, accounts)
 
   const exchange = await plaid(() => plaidClient.itemPublicTokenExchange({ public_token: publicToken }))
 
@@ -259,6 +313,7 @@ export async function linkPlaidItem(
       institutionName,
       ownerId: ownerId ?? null,
       investmentsOnly,
+      accounts: { create: accounts.map(({ id, ...account }) => ({ plaidAccountId: id, ...account })) },
     },
   })
 }
