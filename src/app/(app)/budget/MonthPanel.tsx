@@ -10,6 +10,7 @@ import { roundCents, sumMoney, type BudgetTotals, type BudgetTreeNode } from '@/
 import { isOver, leavesOf, leftOf, story, type Closing } from '@/lib/closing'
 import { currentMonth, daysElapsed, daysInMonth, monthOrdinal, type MonthSel } from '@/lib/date'
 import { fmtDollars, fmtNet, monthName, plural } from '@/lib/format'
+import type { SubscriptionData } from '@/lib/subscriptions'
 import { tabularNums } from '@/lib/sx'
 import { icon, radius } from '@/lib/tokens'
 import { focusRing } from '../navItems'
@@ -18,6 +19,7 @@ import { Key } from './Key'
 import { Name } from './Name'
 import { OverUnderBars } from './OverUnderBars'
 import { SpendingGraph } from './SpendingGraph'
+import { SubscriptionsLine } from './SubscriptionsLine'
 
 function Fact({ label, children }: { label: string; children: React.ReactNode }) {
   return (
@@ -101,6 +103,7 @@ export function MonthPanel({
   close,
   waitingCount,
   dailySpend,
+  subscriptions,
   ownerId,
   income,
   adding,
@@ -121,6 +124,7 @@ export function MonthPanel({
   close: Closing | null
   waitingCount: number
   dailySpend: number[]
+  subscriptions: SubscriptionData
   ownerId: string
   income: { id: string; label: string; amount: number }[]
   adding: boolean
@@ -139,6 +143,8 @@ export function MonthPanel({
   const ended = monthOrdinal(month) < monthOrdinal(currentMonth())
   const overs = roots.flatMap(leavesOf).filter(isOver)
   const overBy = -sumMoney(overs, leftOf)
+  const showsSpending = !close && (planned > 0 || left < 0)
+  const subscriptionsLine = !ended && <SubscriptionsLine data={subscriptions} month={month} ownerId={ownerId} />
 
   return (
     <Box
@@ -176,13 +182,14 @@ export function MonthPanel({
           <Sums close={close} monthOver={monthOver} />
         </PanelSection>
       ) : (
-        (planned > 0 || left < 0) && (
+        showsSpending && (
           <PanelSection title="Spending">
             <Row gap={3} sx={{ pb: 1.5 }}>
               <Key color="text.disabled" name="Planned" value={planned} />
               <Key color="chart.spent" name="Spent" value={roundCents(planned - left)} />
             </Row>
             <SpendingGraph month={month} dailySpend={dailySpend} planned={planned} />
+            {subscriptionsLine}
           </PanelSection>
         )
       )}
@@ -230,6 +237,7 @@ export function MonthPanel({
             </Box>
           </Fact>
         )}
+        {!showsSpending && subscriptionsLine}
       </PanelSection>
     </Box>
   )

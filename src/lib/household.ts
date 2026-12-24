@@ -19,6 +19,7 @@ export async function migrateHouseholdRecords(
   await tx.plaidItem.updateMany(move)
   await tx.manualAccount.updateMany(move)
   await tx.accountBalance.updateMany(move)
+  await tx.subscription.updateMany(move)
   await tx.settlement.updateMany(move)
   await tx.purchaseNote.updateMany(move)
   await tx.creditCard.updateMany(move)
