@@ -221,12 +221,12 @@ function BalanceForm({
             {error}
           </Typography>
         )}
-        <Row justify="between">
-          <Button type="submit" variant="contained" loading={saving}>
-            Add account
-          </Button>
-          <Button variant="subtle" onClick={onBack} disabled={saving}>
+        <Row justify="end" gap={1}>
+          <Button variant="subtle" size="small" onClick={onBack} disabled={saving}>
             Back
+          </Button>
+          <Button type="submit" variant="contained" size="small" loading={saving}>
+            Add account
           </Button>
         </Row>
       </Stack>

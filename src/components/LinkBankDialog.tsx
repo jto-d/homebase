@@ -7,7 +7,7 @@ import MenuItem from '@mui/material/MenuItem'
 import Stack from '@mui/material/Stack'
 import TextField from '@mui/material/TextField'
 import Typography from '@mui/material/Typography'
-import { AppDialog } from '@/components/ui'
+import { AppDialog, Row } from '@/components/ui'
 import { memberLabel } from '@/lib/members'
 import { space } from '@/lib/tokens'
 import type { Member } from '@/components/MemberAvatar'
@@ -94,14 +94,18 @@ export function LinkBankDialog({
             {error}
           </Typography>
         )}
-        <Button
-          variant="contained"
-          onClick={handleConnect}
-          loading={loading || linkToken != null}
-          sx={{ alignSelf: 'flex-start' }}
-        >
-          Continue to Plaid
-        </Button>
+        <Row justify="end" gap={1}>
+          <Button variant="subtle" size="small" onClick={onClose}>
+            Cancel
+          </Button>
+          <Button
+            variant="contained" size="small"
+            onClick={handleConnect}
+            loading={loading || linkToken != null}
+          >
+            Continue to Plaid
+          </Button>
+        </Row>
       </Stack>
     </AppDialog>
   )

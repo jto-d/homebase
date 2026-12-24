@@ -113,11 +113,11 @@ export const typography = {
     "lineHeight": 1.4
   },
   "overline": {
-    "fontSize": "11px",
-    "fontWeight": 600,
+    "fontSize": "12px",
+    "fontWeight": 500,
     "lineHeight": 1.4,
-    "letterSpacing": "0.06em",
-    "textTransform": "uppercase"
+    "letterSpacing": "0em",
+    "textTransform": "none"
   },
   "statXl": {
     "fontSize": "28px",
