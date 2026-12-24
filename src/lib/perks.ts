@@ -66,10 +66,11 @@ function perkCycle(perk: CatalogPerk, history: PerkHistory, today: string): Cycl
   }
 }
 
-function isOffered(perk: CatalogPerk, enrolledAt: string | null, today: string): boolean {
+function isOffered(perk: CatalogPerk, { enrolledAt, openedOn }: PerkHistory, today: string): boolean {
   if (perk.startsOn && today < perk.startsOn) return false
   if (perk.endsOn && today > perk.endsOn) return false
-  if (!perk.setUpBetween || !enrolledAt) return true
+  if (!perk.setUpBetween) return true
+  if (!enrolledAt) return !openedOn || openedOn <= perk.setUpBetween.to
   return enrolledAt >= perk.setUpBetween.from && enrolledAt <= perk.setUpBetween.to
 }
 
@@ -96,7 +97,7 @@ export function perkStatus(perk: CatalogPerk, history: PerkHistory, today: strin
   const { enrolledAt, openedOn, uses } = history
   const amount = perk.amountByMonth?.[monthOf(today).month] ?? perk.amount
 
-  if (!isOffered(perk, enrolledAt, today)) {
+  if (!isOffered(perk, history, today)) {
     const none = amount === null ? null : 0
     return { state: 'unavailable', firstDay: null, lastDay: null, countedFrom: null, amount, left: none, usesLeft: 0, nextUse: none }
   }
