@@ -4,6 +4,7 @@ import { isoDay, parseDateOnly } from '@/lib/date'
 import { UserFacingError } from '@/lib/errors'
 import { filedWhere } from './budget'
 import { assertMember } from './household'
+import { lockCharges } from './transactions'
 
 async function openCharges(householdId: string, ids: string[]): Promise<Prisma.TransactionWhereInput> {
   return { householdId, id: { in: ids }, note: null, NOT: await filedWhere(householdId) }
@@ -54,6 +55,7 @@ export async function attachNote(householdId: string, { id, chargeId }: { id: st
   const { text } = await findNote(householdId, id)
   const open = await openCharges(householdId, [chargeId])
   await prisma.$transaction(async (tx) => {
+    await lockCharges(tx, householdId, [chargeId])
     const { count } = await tx.purchaseNote.deleteMany({ where: { id, householdId } })
     if (count === 0) throw new UserFacingError('That note is already matched or deleted')
     const charge = await tx.transaction.updateMany({ where: open, data: { note: text } })
@@ -73,12 +75,15 @@ export async function matchNote(householdId: string, { id, chargeIds }: { id: st
     return { matched: true }
   }
 
-  const open = await prisma.transaction.count({ where: await openCharges(householdId, candidateIds) })
-  if (open < candidateIds.length) {
-    throw new UserFacingError('One of those charges is already approved, has a note, or is gone')
-  }
-  const { count } = await prisma.purchaseNote.updateMany({ where: { id, householdId }, data: { candidateIds } })
-  if (count === 0) throw new UserFacingError('That note is already matched or deleted')
+  const open = await openCharges(householdId, candidateIds)
+  await prisma.$transaction(async (tx) => {
+    await lockCharges(tx, householdId, candidateIds)
+    if ((await tx.transaction.count({ where: open })) < candidateIds.length) {
+      throw new UserFacingError('One of those charges is already approved, has a note, or is gone')
+    }
+    const { count } = await tx.purchaseNote.updateMany({ where: { id, householdId }, data: { candidateIds } })
+    if (count === 0) throw new UserFacingError('That note is already matched or deleted')
+  })
   return { matched: false, asking: candidateIds.length }
 }
 

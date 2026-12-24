@@ -6,6 +6,7 @@ import {
   matchBudgetLines,
   moveToFirstChild,
   nodePaths,
+  outsideSavings,
   PATH_SEPARATOR,
   returnToParent,
   roundCents,
@@ -161,32 +162,35 @@ export async function getBudgetMonth(budget: BudgetOf) {
 
 export type BudgetMonth = Awaited<ReturnType<typeof getBudgetMonth>>
 
-export async function fileableLeaves(householdId: string) {
-  const nodes = await prisma.budgetNode.findMany({
+const linesOf = (householdId: string) =>
+  prisma.budgetNode.findMany({
     where: { householdId },
     select: { id: true, label: true, parentId: true, ownerId: true, isSavings: true },
     orderBy: { position: 'asc' },
   })
-  return budgetLeaves(nodes)
-}
 
-async function budgetLines(householdId: string) {
-  const nodes = await prisma.budgetNode.findMany({
+export const fileableLeaves = async (householdId: string) => budgetLeaves(await linesOf(householdId))
+
+export const spendingLines = async (householdId: string) => outsideSavings(await linesOf(householdId))
+
+async function lockLines(tx: Prisma.TransactionClient, householdId: string) {
+  await tx.$queryRaw`SELECT id FROM "Household" WHERE id = ${householdId} FOR NO KEY UPDATE`
+  const nodes = await tx.budgetNode.findMany({
     where: { householdId },
     select: { id: true, label: true, parentId: true, ownerId: true },
   })
   const paths = nodePaths(nodes)
-  const taken = (parentId: string | null, label: string, except: ReadonlySet<string> = new Set()) => {
+  const named = (parentId: string | null, label: string) => {
     const path = parentId != null ? `${paths.get(parentId)}${PATH_SEPARATOR}${label}` : label
-    return nodes.some((n) => !except.has(n.id) && paths.get(n.id)!.toLowerCase() === path.toLowerCase())
+    return nodes.filter((n) => paths.get(n.id)!.toLowerCase() === path.toLowerCase())
   }
   const inBothBudgets = (id: string) => {
     const node = nodes.find((n) => n.id === id)
     if (!node) throw new UserFacingError('Budget line not found')
     const matches = nodes.filter((n) => n.id === id || (n.ownerId !== node.ownerId && paths.get(n.id) === paths.get(id)))
-    return { node, ids: new Set(matches.map((n) => n.id)) }
+    return { node, matches, ids: new Set(matches.map((n) => n.id)) }
   }
-  return { nodes, taken, inBothBudgets }
+  return { nodes, named, inBothBudgets }
 }
 
 export async function addBudgetNode(
@@ -197,24 +201,18 @@ export async function addBudgetNode(
   if (!name) throw new UserFacingError('Give it a name')
   await assertMember(householdId, ownerId)
 
-  const parent =
-    parentId == null
-      ? null
-      : await prisma.budgetNode.findFirst({
-          where: { id: parentId, householdId, ownerId },
-          select: { parent: { select: { parentId: true } } },
-        })
-  if (parentId != null && !parent) throw new UserFacingError('Budget line not found')
-  if (parent?.parent?.parentId != null) {
-    throw new UserFacingError('Lines can’t have their own lines')
-  }
-
-  const { nodes, taken } = await budgetLines(householdId)
-  const siblings = nodes.filter((n) => n.ownerId === ownerId && n.parentId === parentId).length
-  let unique = name
-  for (let n = 2; taken(parentId, unique); n++) unique = `${name} ${n}`
-
   return prisma.$transaction(async (tx) => {
+    const { nodes, named } = await lockLines(tx, householdId)
+    const parent = nodes.find((n) => n.id === parentId && n.ownerId === ownerId)
+    if (parentId != null && !parent) throw new UserFacingError('Budget line not found')
+    if (nodes.find((n) => n.id === parent?.parentId)?.parentId != null) {
+      throw new UserFacingError('Lines can’t have their own lines')
+    }
+
+    const siblings = nodes.filter((n) => n.ownerId === ownerId && n.parentId === parentId).length
+    let unique = name
+    for (let n = 2; named(parentId, unique).length > 0; n++) unique = `${name} ${n}`
+
     const { id } = await tx.budgetNode.create({
       data: { householdId, ownerId, parentId, label: unique, icon, position: siblings },
     })
@@ -231,37 +229,44 @@ export async function renameBudgetNode(
   const name = label.trim()
   if (!name) throw new UserFacingError('Give it a name')
 
-  const { taken, inBothBudgets } = await budgetLines(householdId)
-  const { node, ids } = inBothBudgets(id)
-  if (taken(node.parentId, name, ids)) throw new UserFacingError(`There is already a "${name}" here`)
+  await prisma.$transaction(async (tx) => {
+    const { nodes, named, inBothBudgets } = await lockLines(tx, householdId)
+    const { node, matches, ids } = inBothBudgets(id)
+    const sameName = named(node.parentId, name).filter((n) => !ids.has(n.id))
+    if (sameName.some((n) => matches.some((m) => m.ownerId === n.ownerId))) {
+      throw new UserFacingError(`There is already a "${name}" here`)
+    }
 
-  await prisma.budgetNode.updateMany({
-    where: { id: { in: [...ids] }, householdId },
-    data: { label: name },
+    await tx.budgetNode.updateMany({
+      where: { id: { in: [...ids] }, householdId },
+      data: { label: sameName[0]?.label ?? name },
+    })
+    const paired = sameName.length > 0 ? [node, ...sameName] : []
+    if (nodes.some((n) => paired.some((p) => p.id === n.parentId))) await matchBudgetLines(tx, householdId)
   })
 }
 
 export async function deleteBudgetNode(householdId: string, { id }: { id: string }): Promise<void> {
-  const { nodes, inBothBudgets } = await budgetLines(householdId)
-  const { ids } = inBothBudgets(id)
-  const subtree = [...inheritedIds(nodes, (n) => ids.has(n.id))]
-
-  const filed = await prisma.transaction.count({
-    where: { householdId, splits: { some: { budgetId: { in: subtree } } } },
-  })
-  if (filed > 0) {
-    throw new UserFacingError(
-      `${plural(filed, 'charge')} in your household still ${filed === 1 ? 'uses' : 'use'} this. Move ${filed === 1 ? 'it' : 'them'} to another category first.`
-    )
-  }
-
-  const lastLines = nodes.filter(
-    (n) =>
-      ids.has(n.id) &&
-      nodes.some((p) => p.id === n.parentId && p.parentId != null) &&
-      nodes.filter((s) => s.parentId === n.parentId).length === 1
-  )
   await prisma.$transaction(async (tx) => {
+    const { nodes, inBothBudgets } = await lockLines(tx, householdId)
+    const { ids } = inBothBudgets(id)
+    const subtree = [...inheritedIds(nodes, (n) => ids.has(n.id))]
+
+    const filed = await tx.transaction.count({
+      where: { householdId, splits: { some: { budgetId: { in: subtree } } } },
+    })
+    if (filed > 0) {
+      throw new UserFacingError(
+        `${plural(filed, 'charge')} in your household still ${filed === 1 ? 'uses' : 'use'} this. Move ${filed === 1 ? 'it' : 'them'} to another category first.`
+      )
+    }
+
+    const lastLines = nodes.filter(
+      (n) =>
+        ids.has(n.id) &&
+        nodes.some((p) => p.id === n.parentId && p.parentId != null) &&
+        nodes.filter((s) => s.parentId === n.parentId).length === 1
+    )
     for (const line of lastLines) await returnToParent(tx, line.parentId!, line.id)
     await tx.budgetNode.deleteMany({ where: { id: { in: [...ids] }, householdId } })
   })
