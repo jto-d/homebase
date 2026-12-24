@@ -1,0 +1,76 @@
+'use client'
+
+import { Suspense, useSyncExternalStore } from 'react'
+import Box from '@mui/material/Box'
+import MuiLink from '@mui/material/Link'
+import Typography from '@mui/material/Typography'
+import { BriefingView } from '@/app/(app)/briefing/BriefingView'
+import { HouseholdProvider } from '@/app/(app)/HouseholdContext'
+import { Row } from '@/components/ui'
+import type { Digest } from '@/server/briefing'
+import { Section } from './Cell'
+import { DialogSection } from './DialogSection'
+import { IdeasSection } from './IdeasSection'
+import { PartsSection } from './PartsSection'
+import { QuestionSection } from './QuestionSection'
+import { ReadySection } from './ReadySection'
+import { alex, healthyBanks, sam, sampleDigest } from './sample'
+
+const noChanges = () => () => {}
+
+const LINKS = [
+  ['ready', 'Ready to approve'],
+  ['answers', 'Needs an answer'],
+  ['parts', 'Small parts'],
+  ['dialogs', 'Dialogs'],
+  ['page', 'Whole page'],
+  ['ideas-now', 'Ideas for now'],
+  ['ideas-later', 'Ideas for later'],
+  ['ideas-page', 'Mixed page'],
+] as const
+
+export function KitchenSink({ digest = sampleDigest }: { digest?: Digest }) {
+  const inBrowser = useSyncExternalStore(noChanges, () => true, () => false)
+  if (!inBrowser) return null
+
+  return (
+    <HouseholdProvider
+      value={{
+        me: alex,
+        partner: sam,
+        members: [alex, sam],
+        budgetStart: null,
+        waitingCount: digest.charges.filter((c) => c.ownerId !== sam.id).length,
+        banks: healthyBanks,
+        syncing: false,
+      }}
+    >
+      <Box component="main" sx={{ minHeight: '100dvh', bgcolor: 'background.default', px: { xs: 2, sm: 3 }, py: 5 }}>
+        <Box sx={{ maxWidth: 1080, mx: 'auto' }}>
+          <Typography variant="pageTitle">Briefing components</Typography>
+          <Typography variant="paragraph" sx={{ color: 'text.secondary', maxWidth: 640 }}>
+            Everything Briefing is built from today, then ideas for new updates. Nothing here is saved, and the people
+            and numbers are made up.
+          </Typography>
+          <Row component="nav" aria-label="Sections" gap={2} wrap sx={{ pt: 2, typography: 'body' }}>
+            {LINKS.map(([id, label]) => (
+              <MuiLink key={id} href={`#${id}`}>
+                {label}
+              </MuiLink>
+            ))}
+          </Row>
+          <ReadySection />
+          <QuestionSection />
+          <PartsSection />
+          <DialogSection />
+          <Section id="page" title="The whole page today" intro="The real Briefing page. Its headline, “Approve all” bar, section headings and waiting notes are written into the page, so they can’t be reused yet.">
+            <Suspense>
+              <BriefingView data={digest} />
+            </Suspense>
+          </Section>
+          <IdeasSection />
+        </Box>
+      </Box>
+    </HouseholdProvider>
+  )
+}

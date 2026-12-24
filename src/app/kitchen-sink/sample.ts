@@ -1,0 +1,158 @@
+import type { Charge } from '@/app/(app)/briefing/digest'
+import type { Digest } from '@/server/briefing'
+import type { WaitingNote } from '@/server/notes'
+import type { Bank } from '@/server/plaid'
+
+export const alex = { id: 'u1', name: 'Alex', email: 'alex@example.com', color: 'teal' }
+export const sam = { id: 'u2', name: 'Sam', email: 'sam@example.com', color: 'amber' }
+
+export const PATHS = [
+  'Housing › Utilities',
+  'Housing › Internet',
+  'Food › Groceries',
+  'Food › Restaurants',
+  'Transport › Transportation',
+  'Transport › Gas',
+  'Health › Medicine / supplements',
+  'Personal › Personal spending',
+]
+export const SAM_HAS_NO = 'Personal › Personal spending'
+
+const card = { name: 'Rewards card', lastFour: '2222' }
+
+const history = (category: string, splits: [percent: number, count: number][]): Charge['history'] => [
+  {
+    category,
+    count: splits.reduce((sum, [, count]) => sum + count, 0),
+    splits: splits.map(([partnerPercent, count]) => ({ partnerPercent, count })),
+  },
+]
+
+function charge(id: string, merchant: string, amount: number, more: Partial<Charge> = {}): Charge {
+  const category = more.category ?? null
+  const partnerPercent = more.partnerPercent ?? null
+  return {
+    id,
+    merchant,
+    amount,
+    date: '2026-12-22',
+    originalAmount: null,
+    ownerId: alex.id,
+    account: card,
+    note: null,
+    seen: true,
+    category,
+    partnerPercent,
+    reason: null,
+    options: [],
+    history: [],
+    saved: category,
+    suggestedPercent: partnerPercent,
+    ...more,
+  }
+}
+
+const groceries = {
+  category: 'Food › Groceries',
+  partnerPercent: 50,
+  reason: 'You always split groceries.',
+  history: history('Food › Groceries', [[50, 11], [0, 1]]),
+}
+
+export const sameMerchant = [
+  charge('a1', 'Corner Market', 58.22, { ...groceries, date: '2026-12-21' }),
+  charge('a2', 'Corner Market', 23.4, groceries),
+  charge('a3', 'Corner Market', 91.15, { ...groceries, date: '2026-12-23' }),
+]
+
+const commute = { category: 'Transport › Transportation', partnerPercent: 0 }
+
+export const manyMerchants = [
+  charge('b1', 'Metro Pass', 12, { ...commute, reason: 'Commute.' }),
+  charge('b2', 'City Bikes', 4.5, { ...commute, reason: 'A single ride.' }),
+  charge('b3', 'Northside Parking Garage & Valet', 38, { ...commute, reason: 'Parking on a workday.' }),
+  charge('b4', 'Airport Express', 21.75, { ...commute, reason: 'Matches your trip on Dec 20.' }),
+]
+
+export const fromNotes = [
+  charge('c1', 'Bakery', 14.75, { category: 'Food › Restaurants', partnerPercent: 50, note: 'Coffee with Sam, split it' }),
+  charge('c2', 'Hardware Store', 132.6, { category: 'Housing › Utilities', partnerPercent: 30, note: 'Lamp for the hall, Sam pays 30%' }),
+]
+
+export const unknown = [
+  charge('d1', 'SQ *XK Trading', 49.99, {
+    reason: 'I don’t recognize this one.',
+    options: [
+      { category: 'Personal › Personal spending', partnerPercent: 0 },
+      { category: 'Food › Groceries', partnerPercent: 50 },
+    ],
+  }),
+]
+
+const bistro = {
+  category: 'Food › Restaurants',
+  history: history('Food › Restaurants', [[50, 3], [0, 2]]),
+}
+
+export const undecidedSplit = [
+  charge('e1', 'Bistro', 72, bistro),
+  charge('e2', 'Bistro', 31, { ...bistro, date: '2026-12-23' }),
+]
+
+export const cannotSplit = [charge('f1', 'Toy Shop', 27.5, { category: SAM_HAS_NO, date: '2026-12-23' })]
+
+export const withNote = [
+  charge('g1', 'Garden Center', 64.2, { note: 'Plants for the balcony, ask Sam', category: 'Housing › Utilities', seen: false }),
+]
+
+export const forRows = [
+  charge('h1', 'Corner Market', 58.22, groceries),
+  charge('h2', 'Bakery', 14.75, { note: 'Coffee with Sam, split it', reason: 'Your note says to split it.', originalAmount: 29.5 }),
+  charge('h3', 'International Furniture Warehouse of Springfield', 12480, { ownerId: null, account: null }),
+]
+
+const note = (id: string, text: string, candidateIds: string[]): WaitingNote => ({
+  id,
+  text,
+  date: '2026-12-23',
+  ownerId: alex.id,
+  candidateIds,
+  ruledOutIds: [],
+})
+
+export const noteCandidates = [
+  charge('i1', 'Bookshop', 27.5, { date: '2026-12-23' }),
+  charge('i2', 'Toy Shop', 27.5, { date: '2026-12-23' }),
+]
+export const askedNote = note('n1', 'Present for my cousin', ['i1', 'i2'])
+
+export const sampleDigest: Digest = {
+  agentRanAt: '2026-12-24T14:10:00.000Z',
+  leaves: [alex, sam].flatMap(({ id }) =>
+    PATHS.filter((path) => id === alex.id || path !== SAM_HAS_NO).map((path) => ({ ownerId: id, path }))
+  ),
+  notes: [askedNote, note('n2', 'Cash for the dog walker, split it', [])],
+  charges: [
+    ...sameMerchant,
+    ...fromNotes,
+    ...unknown,
+    ...noteCandidates,
+    charge('j1', 'Pharmacy', 22.1, {
+      ownerId: sam.id,
+      category: 'Health › Medicine / supplements',
+      partnerPercent: 0,
+      reason: 'Usually Sam’s.',
+    }),
+  ],
+}
+
+const bank = (id: string, institutionName: string, syncError: string | null): Bank => ({
+  id,
+  institutionName,
+  syncError,
+  lastSyncedAt: '2026-12-24T18:40:00.000Z',
+  nextSyncAt: null,
+})
+
+export const healthyBanks = [bank('p1', 'First Bank', null)]
+export const brokenBanks = [bank('p1', 'First Bank', null), bank('p2', 'Second Bank', 'Sign in to it again on Accounts.')]
