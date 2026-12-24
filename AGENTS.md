@@ -205,6 +205,11 @@ badge.
 
 **Budgets and splits**
 
+- Both people have the same budget lines: same names, same nesting. Amounts, rollover, limits and income are
+  per person. A split finds the other person's line by its path, so adding, renaming or deleting a line has to
+  change both budgets. `matchBudgetLines` adds whatever either person is missing.
+- A line's first child starts with the line's own amounts, because a parent's budget is the sum of its children.
+  Otherwise adding a child would zero the other person's budget for that line.
 - A budget never stores what was spent. Spend is always summed from `TransactionSplit`.
 - A transaction's splits sum to its full amount, or it has none (unfiled). `replaceSplits` replaces them
   all at once and must run inside the caller's `$transaction`.

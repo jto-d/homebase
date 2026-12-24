@@ -165,9 +165,9 @@ model HouseholdInvite {
 /// single implementation.
 ///
 /// Like the Budget it replaces, `ownerId` is required rather than nullable:
-/// there are no joint nodes. Each person's budget is entirely their own, and a
-/// shared cost is handled by splitting the transaction across both people's
-/// nodes. `householdId` remains the query scope — either member can read and
+/// there are no joint nodes. Both people have the same lines (`matchBudgetLines`)
+/// with their own amounts, and a shared cost is handled by splitting the
+/// transaction across both people's nodes. `householdId` remains the query scope — either member can read and
 /// edit the other's tree.
 model BudgetNode {
   id          String   @id @default(cuid())

@@ -157,6 +157,7 @@ export function BudgetView({
 
       <DeleteNodeDialog
         node={pendingDelete}
+        shared={other != null}
         onClose={() => setPendingDelete(null)}
         onConfirm={() => {
           const id = pendingDelete?.id
@@ -205,9 +206,8 @@ export function BudgetView({
         >
           <Box sx={{ px: space.dialogInset, pb: 0.5 }}>
             <Typography variant="paragraph" sx={{ color: 'text.secondary' }}>
-              Their categories and this month&apos;s amounts replace{' '}
-              {ownerId === me.id ? 'yours' : `${memberLabel(viewed ?? me)}'s`}. Categories that only exist
-              here are deleted, and any transactions filed under them become unfiled. This cannot be undone.
+              Their amounts for this month replace{' '}
+              {ownerId === me.id ? 'yours' : `${memberLabel(viewed ?? me)}'s`}. This cannot be undone.
             </Typography>
           </Box>
           <Row justify="end" gap={1.25} sx={{ px: space.dialogInset, pt: 2, pb: 2.5 }}>
@@ -216,15 +216,13 @@ export function BudgetView({
             </Button>
             <Button
               variant="contained"
-              color="error"
               size="small"
               onClick={() => {
                 setConfirmCopy(null)
-                setCollapsed({})
                 run(() => actions.copyBudgetFrom({ fromOwnerId: other.id, toOwnerId: ownerId, ...month }))
               }}
             >
-              Copy budget
+              Copy amounts
             </Button>
           </Row>
         </AppDialog>
