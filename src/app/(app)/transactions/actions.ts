@@ -36,6 +36,6 @@ export const createLinkToken = action(z.object({}), ({ userId }) => plaid.create
 })
 
 export const linkBank = action(
-  z.object({ publicToken: z.string(), institutionName: z.string(), ownerId: z.string().nullish() }),
+  z.object({ publicToken: z.string(), institutionName: z.string(), accounts: z.array(plaid.linkedAccount), ownerId: z.string().nullish() }),
   ({ householdId }, input) => plaid.linkPlaidItem(householdId, input)
 )
