@@ -8,14 +8,15 @@ import Button from '@mui/material/Button'
 import MuiLink from '@mui/material/Link'
 import Typography from '@mui/material/Typography'
 import { toast } from 'sonner'
-import { Row, Stack } from '@/components/ui'
+import { ListRow, Row, Stack, SurfaceCard } from '@/components/ui'
 import { attempt } from '@/lib/attempt'
 import { roundCents, sumMoney } from '@/lib/budget'
-import { fmtMoney, plural, whenRan } from '@/lib/format'
+import { fmtDay, fmtMoney, plural, whenRan } from '@/lib/format'
 import { memberLabel } from '@/lib/members'
 import { focusOutline, tabularNums } from '@/lib/sx'
 import type { ActionResult } from '@/server/action'
 import type { Digest } from '@/server/briefing'
+import type { WaitingNote } from '@/server/notes'
 import { useHousehold } from '../HouseholdContext'
 import { PersonSwitch } from '../PersonSwitch'
 import { DeleteTransactionDialog } from '../transactions/DeleteTransactionDialog'
@@ -25,6 +26,7 @@ import { BriefingGroup } from './BriefingGroup'
 import { BriefingQuestion } from './BriefingQuestion'
 import { leafName, partnerShare, sortDigest, total, type Charge, type Edit } from './digest'
 import { NoteDialog } from './NoteDialog'
+import { NoteQuestion } from './NoteQuestion'
 
 interface CustomSplit {
   charges: Charge[]
@@ -78,7 +80,20 @@ export function BriefingView({ data }: { data: Digest }) {
     .filter((c) => !gone.includes(c.id))
     .map((c) => ({ ...c, amount: amounts[c.id] ?? c.amount }))
   const theirs = (id: string) => waiting.filter((c) => c.ownerId === id || c.ownerId === null)
-  const { ready, groups, questions, withAgent } = sortDigest(theirs(person), edits)
+  const asks = data.notes
+    .filter((n) => !gone.includes(n.id))
+    .map((note) => ({ note, charges: waiting.filter((c) => note.candidateIds.includes(c.id)) }))
+  const held = new Set(asks.flatMap((a) => a.charges.map((c) => c.id)))
+  const { ready, groups, questions, withAgent } = sortDigest(
+    theirs(person).filter((c) => !held.has(c.id)),
+    edits
+  )
+  const noteQuestions = asks.filter(
+    ({ note, charges }) =>
+      charges.length > 0 && (note.ownerId === person || charges.some((c) => c.ownerId === person || c.ownerId === null))
+  )
+  const waitingNotes = asks.filter((a) => a.charges.length === 0 && a.note.ownerId === person).map((a) => a.note)
+  const questionCount = questions.length + noteQuestions.length
 
   const nameOf = (id: string) => (id === me.id ? 'you' : memberLabel(members.find((m) => m.id === id) ?? me).split(' ')[0]!)
   const payerOf = (c: Charge) => members.find((m) => m.id === c.ownerId) ?? me
@@ -89,6 +104,12 @@ export function BriefingView({ data }: { data: Digest }) {
     if (result.error) showError(result.error)
     else toast.dismiss(ERROR_TOAST)
     return result.data
+  }
+
+  function keepFocus() {
+    const here = document.activeElement?.closest('article')
+    const places = [here, here?.nextElementSibling as HTMLElement | null | undefined, headline.current]
+    requestAnimationFrame(() => places.find((el) => el?.isConnected)?.focus({ preventScroll: true }))
   }
 
   const desk: Desk = {
@@ -108,9 +129,7 @@ export function BriefingView({ data }: { data: Digest }) {
         partnerAmount: partnerShare(c),
       }))
       const saved = new Map(charges.map((c) => [c.id, c.saved]))
-      const here = document.activeElement?.closest('article')
-      const places = [here, here?.nextElementSibling as HTMLElement | null | undefined, headline.current]
-      requestAnimationFrame(() => places.find((el) => el?.isConnected)?.focus({ preventScroll: true }))
+      keepFocus()
       startTransition(async () => {
         hide(items.map((i) => i.id))
         const result = await send(actions.approve({ items }))
@@ -148,6 +167,36 @@ export function BriefingView({ data }: { data: Digest }) {
     })
   }
 
+  function answerNote({ id }: WaitingNote, answer: () => Promise<ActionResult<void>>) {
+    keepFocus()
+    startTransition(async () => {
+      hide([id])
+      await send(answer())
+    })
+  }
+
+  function deleteNote({ id, text, date, ownerId }: WaitingNote) {
+    keepFocus()
+    startTransition(async () => {
+      hide([id])
+      const result = await attempt(actions.deleteNote({ id }))
+      if (result.error) {
+        showError(result.error)
+        return
+      }
+      toast('Deleted the note.', {
+        duration: 20_000,
+        action: {
+          label: 'Undo',
+          onClick: () =>
+            startTransition(async () => {
+              await send(actions.restoreNote({ text, date, ownerId }))
+            }),
+        },
+      })
+    })
+  }
+
   function undo(items: { id: string; category: string | null }[]) {
     startTransition(async () => {
       const result = await send(actions.undo({ items }))
@@ -176,12 +225,12 @@ export function BriefingView({ data }: { data: Digest }) {
       ].filter(Boolean)
     : []
 
-  const nothing = ready.length + questions.length + withAgent.length === 0
+  const nothing = ready.length + questionCount + withAgent.length === 0
   const lead = nothing
     ? 'Everything is filed.'
     : ready.length > 0
       ? `${plural(ready.length, 'charge')} sorted and ready.`
-      : questions.length > 0
+      : questionCount > 0
         ? ''
         : 'That’s everything for now.'
 
@@ -209,9 +258,9 @@ export function BriefingView({ data }: { data: Digest }) {
         <Stack gap={0.5}>
           <Typography variant="pageTitle" ref={headline} tabIndex={-1} sx={{ textWrap: 'pretty', ...focusOutline }}>
             {lead}{' '}
-            {questions.length > 0 && (
+            {questionCount > 0 && (
               <Box component="span" sx={{ color: ready.length > 0 ? 'text.tertiary' : 'text.primary' }}>
-                {plural(questions.length, 'question')} {questions.length === 1 ? 'is' : 'are'} left.
+                {plural(questionCount, 'question')} {questionCount === 1 ? 'is' : 'are'} left.
               </Box>
             )}
           </Typography>
@@ -242,6 +291,25 @@ export function BriefingView({ data }: { data: Digest }) {
         </Box>
       )}
 
+      {noteQuestions.length > 0 && (
+        <Stack component="section" gap={2} aria-labelledby="note-questions">
+          <Typography id="note-questions" variant="title" component="h2">
+            Which charge was this?
+          </Typography>
+          <Box>
+            {noteQuestions.map(({ note, charges }) => (
+              <NoteQuestion
+                key={note.id}
+                note={note}
+                charges={charges}
+                onPick={(chargeId) => answerNote(note, () => actions.attachNote({ id: note.id, chargeId }))}
+                onNone={() => answerNote(note, () => actions.ruleOutCandidates({ id: note.id }))}
+              />
+            ))}
+          </Box>
+        </Stack>
+      )}
+
       {questions.length > 0 && (
         <Stack component="section" gap={2} aria-labelledby="questions">
           <Typography id="questions" variant="title" component="h2">
@@ -265,6 +333,36 @@ export function BriefingView({ data }: { data: Digest }) {
               <BriefingQuestion key={g.key} group={g} desk={desk} />
             ))}
           </Box>
+        </Stack>
+      )}
+
+      {waitingNotes.length > 0 && (
+        <Stack component="section" gap={2} aria-labelledby="waiting-notes">
+          <Typography id="waiting-notes" variant="title" component="h2">
+            Notes waiting for a charge
+          </Typography>
+          <SurfaceCard>
+            {waitingNotes.map((note, i) => (
+              <ListRow key={note.id} last={i === waitingNotes.length - 1} gap={1.5}>
+                <Stack gap={0.25} sx={{ flex: 1, minWidth: 0 }}>
+                  <Typography variant="body" sx={{ overflowWrap: 'anywhere' }}>
+                    &ldquo;{note.text}&rdquo;
+                  </Typography>
+                  <Typography variant="label" sx={{ color: 'text.secondary' }}>
+                    {fmtDay(note.date)}
+                  </Typography>
+                </Stack>
+                <Button
+                  variant="subtle"
+                  size="small"
+                  aria-label={`Delete the note “${note.text}”`}
+                  onClick={(e) => e.detail < 2 && deleteNote(note)}
+                >
+                  Delete
+                </Button>
+              </ListRow>
+            ))}
+          </SurfaceCard>
         </Stack>
       )}
 

@@ -3,6 +3,7 @@
 import { z } from 'zod'
 import { action } from '@/server/action'
 import * as briefing from '@/server/briefing'
+import * as notes from '@/server/notes'
 import * as transactions from '@/server/transactions'
 
 const id = z.string()
@@ -28,6 +29,21 @@ export const setNote = action(
   async ({ householdId }, { ids, note }) => {
     await Promise.all(ids.map((id) => transactions.updateTransaction(householdId, { id, note })))
   }
+)
+
+export const attachNote = action(z.object({ id, chargeId: id }), ({ householdId }, input) =>
+  notes.attachNote(householdId, input)
+)
+
+export const ruleOutCandidates = action(z.object({ id }), ({ householdId }, input) =>
+  notes.ruleOutCandidates(householdId, input)
+)
+
+export const deleteNote = action(z.object({ id }), ({ householdId }, input) => notes.deleteNote(householdId, input))
+
+export const restoreNote = action(
+  z.object({ text: z.string().max(500), date: z.string(), ownerId: id }),
+  ({ householdId }, input) => notes.saveNote(householdId, input)
 )
 
 export const remove = action(z.object({ id }), ({ householdId }, input) =>

@@ -5,6 +5,7 @@ import { publicMessage, UserFacingError } from '@/lib/errors'
 import { memberLabel } from '@/lib/members'
 import { setNodeBudget, setNodeContributed } from './budget'
 import { personOrMe } from './inbox'
+import { saveNote } from './notes'
 import type { Viewer } from './session'
 import { createTransaction, matchCategory } from './transactions'
 
@@ -47,6 +48,15 @@ export async function setBudgets(
     }
   }
   return results
+}
+
+export async function savePurchaseNote(
+  viewer: Viewer,
+  { text, date, person }: { text: string; date: string; person?: string }
+) {
+  const buyer = await personOrMe(viewer, person)
+  const { id } = await saveNote(viewer.householdId, { text, date, ownerId: buyer.id })
+  return { id, text, date, person: memberLabel(buyer) }
 }
 
 export async function addTransaction(

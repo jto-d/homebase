@@ -4,6 +4,7 @@ import { replaceSplits, shareCents, toCents, type BudgetLeaf } from '@/lib/budge
 import { publicMessage, UserFacingError } from '@/lib/errors'
 import { fileableLeaves, filedWhere } from './budget'
 import { chargesWithHistory } from './inbox'
+import { waitingNotes } from './notes'
 import { requireHousehold, type Viewer } from './session'
 import { matchCategory, splitsFor } from './transactions'
 
@@ -25,15 +26,17 @@ const answers = z.array(z.object({ category: z.string(), partnerPercent: z.numbe
 export async function getDigest() {
   const viewer = await requireHousehold()
   const { householdId, userId } = viewer
-  const [found, leaves, lastRun] = await Promise.all([
+  const [found, leaves, lastRun, notes] = await Promise.all([
     filedWhere(householdId).then((filed) => chargesWithHistory(viewer, { NOT: filed })),
     fileableLeaves(householdId),
     prisma.user.aggregate({ where: { householdId }, _max: { agentRanAt: true } }),
+    waitingNotes(householdId),
   ])
 
   return {
     agentRanAt: lastRun._max.agentRanAt?.toISOString() ?? null,
     leaves: leaves.map(({ ownerId, path }) => ({ ownerId, path })),
+    notes,
     charges: found.charges.map(({ filed, partnerAmount, payer, category: saved, proposal, ...charge }) => {
       const fits = ({ category, partnerPercent }: Answer) => {
         try {

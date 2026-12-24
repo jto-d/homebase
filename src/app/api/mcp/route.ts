@@ -2,14 +2,17 @@ import type { AuthInfo } from '@modelcontextprotocol/server'
 import { createMcpHandler, withMcpAuth } from 'mcp-handler'
 import { z } from 'zod'
 import { publicMessage } from '@/lib/errors'
-import { addTransaction, setBudgets } from '@/server/agentWrites'
+import { addTransaction, savePurchaseNote, setBudgets } from '@/server/agentWrites'
 import { proposeTransactions } from '@/server/briefing'
 import { inbox, personBudget, searchTransactions, spending, splitSummary } from '@/server/inbox'
 import { viewerForToken } from '@/server/mcpAuth'
+import { matchNote } from '@/server/notes'
 import type { Viewer } from '@/server/session'
 import { fileTransactions } from '@/server/transactions'
 
-const INSTRUCTIONS = `Homebase is a two-person budgeting app. People approve charges on its Briefing page, and your job is to prepare them. Call get_inbox, then save a suggestion for each charge that has no proposal yet with propose_transactions. You don't need to ask first: nothing counts until a person approves it.
+const INSTRUCTIONS = `Homebase is a two-person budgeting app. People approve charges on its Briefing page, and your job is to prepare them. Call get_inbox, first match its waiting notes to charges with match_note, then save a suggestion for each charge that has no proposal yet with propose_transactions. You don't need to ask first: nothing counts until a person approves it.
+
+When a person tells you about a purchase, save it with save_note. The bank reports the charge days later, so its amount and date can differ a little, as with a tip, and the merchant may be spelled differently. Match a note to one charge only when nothing else fits. When several fit, pass them all and Briefing asks the person. When none fits, leave the note waiting. After matching, use the note's text to suggest the category and split.
 
 Deciding the split is your call. A note outranks history: if it says how to split a charge, do that. Otherwise use history, and suggest a split only when past charges clearly agree. For a merchant with no history, search_transactions shows how the same person files similar places. When you aren't sure of the split, leave partnerPercent out; when you don't recognize the merchant, leave category out too. Either way give options to pick from rather than guessing. Keep the category a charge already has unless its note says otherwise; it still needs a split suggestion.
 
@@ -37,7 +40,7 @@ const handler = createMcpHandler(
       'get_inbox',
       {
         description:
-          'Sync the banks and list charges that still need filing, newest first. `total` and `totalAmount` cover every match, which can exceed the charges returned. `history` is how the same payer filed that merchant before: the top categories, and under each how often each partner share was used (0 = not split). `proposal` is a suggestion already saved for the person to approve. If `syncError` is set, tell the person the list may be out of date.',
+          'Sync the banks and list charges that still need filing, newest first. `total` and `totalAmount` cover every match, which can exceed the charges returned. `history` is how the same payer filed that merchant before: the top categories, and under each how often each partner share was used (0 = not split). `proposal` is a suggestion already saved for the person to approve. `notes` are purchases people described that are not matched to a charge yet, whatever the filters: match them with match_note. A note with `candidateIds` is already being asked about on Briefing, so leave it and those charges alone. `ruledOutIds` are charges a person said it is not for. If `syncError` is set, tell the person the list may be out of date.',
         inputSchema: z.strictObject({
           needs: z
             .enum(['category', 'split'])
@@ -49,6 +52,35 @@ const handler = createMcpHandler(
         annotations: { readOnlyHint: false, destructiveHint: false },
       },
       (input, ctx) => respond(ctx, (viewer) => inbox(viewer, input))
+    )
+
+    server.registerTool(
+      'save_note',
+      {
+        description:
+          "Save what a person says about a purchase, in their words, such as \"TST, groceries, split 50\". No need to ask first: it changes no money. It waits until a charge matches. If the charge is already in get_inbox, match it right away with match_note.",
+        inputSchema: z.strictObject({
+          text: z.string().trim().min(1).max(500).describe('Their own words, including any merchant, amount, category and split'),
+          date: z.iso.date().describe('Day of the purchase, YYYY-MM-DD'),
+          person: person.optional().describe('Who made the purchase: first name or email. Default: the caller.'),
+        }),
+        annotations: { readOnlyHint: false, destructiveHint: false },
+      },
+      (input, ctx) => respond(ctx, (viewer) => savePurchaseNote(viewer, input))
+    )
+
+    server.registerTool(
+      'match_note',
+      {
+        description:
+          'Match a waiting note to its charge. One charge attaches the note to it and clears any earlier suggestion, so suggest again with propose_transactions. Two to five charges make Briefing ask the person which one it was. Charges that are approved or already have a note are refused.',
+        inputSchema: z.strictObject({
+          id: z.string().describe('Note id from get_inbox or save_note'),
+          chargeIds: z.array(z.string()).min(1).max(5),
+        }),
+        annotations: { readOnlyHint: false, destructiveHint: false },
+      },
+      (input, ctx) => respond(ctx, ({ householdId }) => matchNote(householdId, input))
     )
 
     server.registerTool(
