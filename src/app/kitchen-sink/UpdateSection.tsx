@@ -4,9 +4,10 @@ import { LastWeek } from '@/app/(app)/briefing/updates/LastWeek'
 import { MonthPace } from '@/app/(app)/briefing/updates/MonthPace'
 import { OldBalance } from '@/app/(app)/briefing/updates/OldBalance'
 import { PriceRise } from '@/app/(app)/briefing/updates/PriceRise'
+import { RenewsSoon } from '@/app/(app)/briefing/updates/RenewsSoon'
 import { RunningHigh } from '@/app/(app)/briefing/updates/RunningHigh'
 import { Cell, Section } from './Cell'
-import { alex, lastMonth, lastWeek, oldBalance, pace, paceNew, paceOver, priceRise, runningHigh } from './sample'
+import { alex, lastMonth, lastWeek, oldBalance, pace, paceNew, paceOver, priceRise, renewal, runningHigh } from './sample'
 
 const none = { count: 0, total: 0 }
 const some = { count: 5, total: 172.4 }
@@ -15,6 +16,9 @@ const sample = () => toast('Nothing was saved, this is a sample.')
 export function UpdateSection() {
   return (
     <Section id="updates" title="Updates" intro="A sentence, a reason, and at most one button. Each shows only when it has something to say.">
+      <Cell name="RenewsSoon" use="A yearly subscription renews in the next 5 days. Always first, and never behind the button.">
+        <RenewsSoon update={renewal} ownerId={alex.id} onCancelled={sample} />
+      </Cell>
       <Cell name="MonthPace" use="Always there once the month has a budget.">
         <MonthPace update={pace} waiting={some} />
       </Cell>

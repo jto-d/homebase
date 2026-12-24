@@ -1,8 +1,9 @@
 import { prisma } from '@/lib/prisma'
 import { sumMoney } from '@/lib/budget'
-import { addMonths, budgetStartOf, isoDay, monthOf, monthOrdinal, monthRange, possibleToday, type MonthSel } from '@/lib/date'
-import { CLOSE_UNTIL_DAY, dayOf, FACT_MONTHS, updatesFor, type Facts, type Update } from '@/lib/updates'
+import { addMonths, budgetStartOf, dayOf, isoDay, monthOf, monthOrdinal, monthRange, possibleToday, type MonthSel } from '@/lib/date'
+import { CLOSE_UNTIL_DAY, FACT_MONTHS, updatesFor, type Facts, type Update } from '@/lib/updates'
 import { readMonth } from './budget'
+import { subscriptionData } from './subscriptions'
 
 export type Updates = Record<string, Record<string, Update[]>>
 
@@ -22,7 +23,7 @@ export async function financialUpdates(householdId: string, memberIds: readonly 
     if (!start || monthOrdinal(m) >= monthOrdinal(start)) months.push(m)
   }
 
-  const [charges, accounts, budgets] = await Promise.all([
+  const [charges, accounts, subscriptions, budgets] = await Promise.all([
     prisma.transaction.findMany({
       where: { householdId, date: { gte } },
       select: {
@@ -35,6 +36,7 @@ export async function financialUpdates(householdId: string, memberIds: readonly 
       },
     }),
     prisma.manualAccount.findMany({ where: { householdId }, orderBy: [{ balanceAt: 'asc' }, { id: 'asc' }] }),
+    subscriptionData(householdId),
     Promise.all(
       memberIds.map((ownerId) =>
         Promise.all(
@@ -53,6 +55,8 @@ export async function financialUpdates(householdId: string, memberIds: readonly 
 
   const paired = memberIds.length > 1
   const factsOf = (ownerId: string, i: number): Facts => ({
+    ownerId,
+    subscriptions,
     months: budgets[i]!,
     spending: charges.flatMap(({ merchant, date, shared, splits }) =>
       paired && shared == null

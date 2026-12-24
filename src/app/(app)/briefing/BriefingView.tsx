@@ -22,6 +22,7 @@ import type { WaitingNote } from '@/server/notes'
 import { BankStatus } from '../BankStatus'
 import { useHousehold } from '../HouseholdContext'
 import { PersonSwitch } from '../PersonSwitch'
+import { cancel } from '../subscriptions/actions'
 import { DeleteTransactionDialog } from '../transactions/DeleteTransactionDialog'
 import { SplitShareDialog } from '../transactions/SplitShareDialog'
 import * as actions from './actions'
@@ -218,6 +219,21 @@ export function BriefingView({ data }: { data: Digest }) {
     })
   }
 
+  function markCancelled({ id, subscriptionId, name }: UpdateOf<'renewal'>) {
+    keepFocus()
+    startTransition(async () => {
+      hide([id])
+      const result = await attempt(cancel({ id: subscriptionId, on: today() }))
+      if (result.error) return showError(result.error)
+      clearError()
+      showDone(`Marked ${name} as cancelled.`, () =>
+        startTransition(async () => {
+          await send(cancel({ id: subscriptionId, on: null }))
+        })
+      )
+    })
+  }
+
   function undo(items: Undo[]) {
     startTransition(async () => {
       const result = await send(actions.undo({ items }))
@@ -290,7 +306,7 @@ export function BriefingView({ data }: { data: Digest }) {
       <ExitList key={person} grow>
         {updates.length > 0 && (
           <Box key="updates" sx={{ pt: 3 }}>
-            <UpdateList updates={updates} ownerId={person} waiting={theirs(person)} onMoved={markMoved} onBalance={saveBalance} />
+            <UpdateList updates={updates} ownerId={person} waiting={theirs(person)} onMoved={markMoved} onBalance={saveBalance} onCancelled={markCancelled} />
           </Box>
         )}
 
