@@ -1,4 +1,4 @@
-import { monthFromParams } from '@/lib/budget'
+import { monthFromParams } from '@/lib/date'
 import { getHousehold } from '@/server/household'
 import { getTransactions } from '@/server/transactions'
 import { TransactionsView } from './TransactionsView'

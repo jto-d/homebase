@@ -28,7 +28,7 @@ export function DeleteAccountDialog({
           <Box component="span" sx={{ fontWeight: 600, color: 'text.primary' }}>
             {account.name}
           </Box>{' '}
-          and its {fmtNet(account.balance)} balance will leave your net worth. This cannot be undone.
+          and its {fmtNet(account.balance)} balance will leave your net worth. This can’t be undone.
         </Typography>
       </Box>
       <Row justify="end" gap={1.25} sx={{ px: space.dialogInset, pt: 2, pb: 2.5 }}>

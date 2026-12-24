@@ -5,7 +5,8 @@ export interface MonthSel {
   month: number
 }
 
-export function today(now: Date = new Date()): string {
+export function today(): string {
+  const now = new Date()
   const month = String(now.getMonth() + 1).padStart(2, '0')
   const day = String(now.getDate()).padStart(2, '0')
   return `${now.getFullYear()}-${month}-${day}`
@@ -17,7 +18,7 @@ export function currentMonth(now: Date = new Date()): MonthSel {
 
 export function parseDateOnly(input: string): Date {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(input)) {
-    throw new UserFacingError('Date must look like 2026-08-09')
+    throw new UserFacingError('Pick a date')
   }
   const date = new Date(`${input}T00:00:00.000Z`)
   if (Number.isNaN(date.getTime())) throw new UserFacingError('That date does not exist')
@@ -28,12 +29,26 @@ export function isoDay(stored: Date): string {
   return stored.toISOString().slice(0, 10)
 }
 
-export function daysAgo(iso: string, now: Date = new Date()): number {
-  return Math.round((parseDateOnly(today(now)).getTime() - new Date(iso).getTime()) / 86_400_000)
+export function daysAgo(iso: string): number {
+  return Math.round((parseDateOnly(today()).getTime() - new Date(iso).getTime()) / 86_400_000)
 }
 
 export function isoMonth(stored: Date): string {
   return stored.toISOString().slice(0, 7)
+}
+
+export function parseMonth(input: string): MonthSel {
+  const [year, month] = input.split('-').map(Number)
+  return { year, month }
+}
+
+export function monthFromParams(params: Record<string, string | string[] | undefined>): MonthSel {
+  const year = Number(params.year)
+  const month = Number(params.month)
+  if (Number.isInteger(year) && Number.isInteger(month) && year >= 2000 && year < 2100 && month >= 1 && month <= 12) {
+    return { year, month }
+  }
+  return currentMonth()
 }
 
 export function utcDayOfMonth(stored: Date): number {
@@ -59,6 +74,13 @@ export function monthOrdinal({ year, month }: MonthSel): number {
   return year * 12 + (month - 1)
 }
 
+export function budgetStartOf({ budgetStartYear: year, budgetStartMonth: month }: {
+  budgetStartYear: number | null
+  budgetStartMonth: number | null
+}): MonthSel | null {
+  return year != null && month != null ? { year, month } : null
+}
+
 export function addMonths(sel: MonthSel, delta: number): MonthSel {
   const next = monthOrdinal(sel) + delta
   return { year: Math.floor(next / 12), month: (next % 12) + 1 }
@@ -68,12 +90,14 @@ export function daysInMonth({ year, month }: MonthSel): number {
   return new Date(Date.UTC(year, month, 0)).getUTCDate()
 }
 
-export function maybeCurrentMonth(sel: MonthSel, now: number = Date.now()): boolean {
+export function maybeCurrentMonth(sel: MonthSel): boolean {
+  const now = Date.now()
   const day = 86_400_000
   return [now - day, now + day].some((time) => monthOrdinal(currentMonth(new Date(time))) === monthOrdinal(sel))
 }
 
-export function daysElapsed(sel: MonthSel, now: Date = new Date()): number {
+export function daysElapsed(sel: MonthSel): number {
+  const now = new Date()
   const ahead = monthOrdinal(sel) - monthOrdinal(currentMonth(now))
   if (ahead === 0) return now.getDate()
   return ahead < 0 ? daysInMonth(sel) : 0

@@ -6,7 +6,7 @@ export const editableMoneyMeta = {
   whenNotToUse: [
     {
       when: 'An amount added up from other rows',
-      why: 'There is nothing to save it to: a category with line items gets its number from them.',
+      why: 'There is nothing to save it to: a category with lines gets its number from them.',
       instead: '<Typography variant="bodyStrong">',
     },
   ],

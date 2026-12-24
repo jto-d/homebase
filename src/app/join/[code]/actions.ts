@@ -6,9 +6,9 @@ import { INVITE_COOKIE } from '@/auth'
 import { acceptInvite } from '@/lib/household'
 import { action } from '@/server/action'
 
-export const joinHousehold = action(z.object({ code: z.string() }), async ({ userId }, { code }) => {
-  await acceptInvite({ code, userId })
-})
+export const joinHousehold = action(z.object({ code: z.string() }), ({ userId }, { code }) =>
+  acceptInvite({ code, userId })
+)
 
 export async function stashInviteCode(code: string): Promise<void> {
   const store = await cookies()

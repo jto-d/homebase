@@ -23,13 +23,13 @@ export function BriefingGroup({ group, desk }: { group: ChargeGroup; desk: Desk 
       ? `${merchants.slice(0, 3).join(', ')}${merchants.length > 3 ? ` and ${merchants.length - 3} more` : ''}.`
       : null,
     noted ? null : reason,
-    noted ? null : historyWords(charges, desk.other(charges[0]!)),
+    noted ? null : historyWords(charges, desk.other(charges[0])),
   ].filter(Boolean)
 
   const category = (list: Charge[]) => {
     const value = common(list.map((c) => c.category))
     if (value === undefined) return 'different categories'
-    return <CategoryWord value={value} paths={desk.paths(list[0]!)} onChange={(category) => desk.edit(list, { category })} />
+    return <CategoryWord value={value} paths={desk.paths(list[0])} onChange={(category) => desk.edit(list, { category })} />
   }
   const split = (list: Charge[]) => {
     const value = common(list.map((c) => c.partnerPercent))
@@ -38,7 +38,7 @@ export function BriefingGroup({ group, desk }: { group: ChargeGroup; desk: Desk 
     return (
       <SplitWord
         value={value}
-        other={desk.other(list[0]!)}
+        other={desk.other(list[0])}
         noSplit={list.map((c) => desk.noSplit(c, c.category)).find(Boolean)}
         onChange={set}
         onCustom={() => desk.customSplit({ charges: list, files: false, onPick: set })}
@@ -57,7 +57,7 @@ export function BriefingGroup({ group, desk }: { group: ChargeGroup; desk: Desk 
         <Typography variant="paragraph" sx={{ flex: '1 1 240px', textWrap: 'pretty', ...tabularNums }}>
           <strong>{what}</strong>
           {noted ? (
-            <> sorted from {n === 1 ? 'a note' : 'notes'}, {fmtMoney(total(charges))} in all.</>
+            <> sorted from {n === 1 ? 'a note' : 'notes'}, {fmtMoney(total(charges))}{n === 1 ? '' : ' in all'}.</>
           ) : (
             <>
               {' '}

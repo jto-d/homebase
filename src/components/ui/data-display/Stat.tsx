@@ -8,27 +8,19 @@ const VARIANT = { lg: 'statLg', xl: 'statXl' } as const
 interface StatProps {
   label: React.ReactNode
   value: React.ReactNode
-  sub?: React.ReactNode
   size?: 'lg' | 'xl'
-  color?: string
-  align?: 'left' | 'right'
   sx?: LayoutSx
 }
 
-export function Stat({ label, value, sub, size = 'lg', color, align = 'left', sx }: StatProps) {
+export function Stat({ label, value, size = 'lg', sx }: StatProps) {
   return (
-    <Box sx={{ minWidth: 0, textAlign: align, ...sx }}>
-      <Eyebrow color={color ?? 'text.secondary'} sx={{ mb: 0.75 }}>
+    <Box sx={{ minWidth: 0, ...sx }}>
+      <Eyebrow color="text.secondary" sx={{ mb: 0.75 }}>
         {label}
       </Eyebrow>
-      <Typography variant={VARIANT[size]} sx={{ color: color ?? 'text.primary' }}>
+      <Typography variant={VARIANT[size]} sx={{ color: 'text.primary' }}>
         {value}
       </Typography>
-      {sub && (
-        <Typography variant="label" sx={{ mt: 0.75, color: 'text.secondary' }}>
-          {sub}
-        </Typography>
-      )}
     </Box>
   )
 }

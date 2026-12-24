@@ -198,8 +198,7 @@ export const motion = {
   "menu": "150ms cubic-bezier(0.23, 1, 0.32, 1)",
   "enter": "200ms cubic-bezier(0.23, 1, 0.32, 1)",
   "exit": "120ms cubic-bezier(0.23, 1, 0.32, 1)",
-  "sheet": "300ms cubic-bezier(0.32, 0.72, 0, 1)",
-  "slow": "300ms cubic-bezier(0.23, 1, 0.32, 1)"
+  "sheet": "300ms cubic-bezier(0.32, 0.72, 0, 1)"
 } as const
 
 export const icon = {

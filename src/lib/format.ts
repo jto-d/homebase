@@ -3,7 +3,7 @@ import { daysAgo, type MonthSel } from './date'
 const money = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' })
 
 export function fmtMoney(amount: number): string {
-  return money.format(amount)
+  return (amount < 0 ? '−' : '') + money.format(Math.abs(amount))
 }
 
 export function fmtDollars(amount: number): string {
@@ -16,6 +16,10 @@ export function fmtNet(n: number): string {
 
 export function plural(n: number, noun: string): string {
   return `${n} ${noun}${n === 1 ? '' : 's'}`
+}
+
+export function capitalize(text: string): string {
+  return text.charAt(0).toUpperCase() + text.slice(1)
 }
 
 export function clamp01(x: number): number {
@@ -31,7 +35,7 @@ export function monthLabel(year: number, month: number): string {
 }
 
 export function monthName({ year, month }: MonthSel): string {
-  return monthLabel(year, month).split(' ')[0]!
+  return monthLabel(year, month).split(' ')[0]
 }
 
 export function fmtDay(iso: string): string {

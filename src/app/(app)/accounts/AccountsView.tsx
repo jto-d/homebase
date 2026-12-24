@@ -15,8 +15,8 @@ import { LinkBankDialog } from '@/components/LinkBankDialog'
 import { CatGlyph, Chevron, EditableLabel, EditableMoney, ExitList, Eyebrow, ListRow, Row, Stack, Stat, SurfaceCard } from '@/components/ui'
 import { attempt } from '@/lib/attempt'
 import { sumMoney } from '@/lib/budget'
-import { fmtDollars, fmtMoney, fmtNet, whenUpdated } from '@/lib/format'
-import { memberLabel } from '@/lib/members'
+import { capitalize, fmtDollars, fmtMoney, fmtNet, whenUpdated } from '@/lib/format'
+import { firstName } from '@/lib/members'
 import { clearError, showDone, showError } from '@/lib/notify'
 import { HOVER, tabularNums, truncate } from '@/lib/sx'
 import { icon as iconSize } from '@/lib/tokens'
@@ -108,25 +108,23 @@ export function AccountsView({ accounts: saved }: { accounts: Account[] }) {
   const loading = all.length === 0 && banks.length > 0
 
   function subLine(a: Account): string {
-    const parts = [
-      a.institutionName,
-      a.subtype ? capitalize(a.subtype) : null,
-      a.mask ? `••${a.mask}` : null,
-      a.typedAt && whenUpdated(a.typedAt),
-    ]
-    return parts.filter(Boolean).join(' · ')
+    const repeats = a.kind === 'credit' || (nicknames[a.id] ?? a.name).toLowerCase().includes(a.subtype?.toLowerCase() ?? '')
+    const where = [a.institutionName, a.subtype && !repeats ? capitalize(a.subtype) : null].filter(Boolean).join(' · ')
+    const numbered = [where, a.mask && `•${a.mask}`].filter(Boolean).join(' ')
+    return [numbered, a.typedAt && whenUpdated(a.typedAt)].filter(Boolean).join(' · ')
   }
 
-  function ownerFor(a: Account) {
-    return a.ownerId ? members.find((m) => m.id === a.ownerId) : null
-  }
+  const groups = [
+    { label: 'Cash', icon: 'wallet', tone: 'neutral', items: cash },
+    { label: 'Investments', icon: 'trendingUp', tone: 'accent', items: investments },
+    { label: 'Credit cards', icon: 'creditCard', tone: 'neutral', items: credit },
+  ] as const
 
-  function renderGroup(label: string, icon: string, tone: 'neutral' | 'accent', items: Account[]) {
-    if (items.length === 0) return null
+  function renderGroup({ label, icon, tone, items }: (typeof groups)[number], first: boolean) {
     const groupTotal = sumMoney(items, (a) => a.balance)
     const collapsed = !!closed[label]
     return (
-      <Box key={label}>
+      <Box key={label} sx={{ borderTop: first ? 'none' : '1px solid', borderColor: 'divider' }}>
         <Row
           component="button"
           aria-expanded={!collapsed}
@@ -137,7 +135,7 @@ export function AccountsView({ accounts: saved }: { accounts: Account[] }) {
             px: 2.5,
             py: 1.5,
             border: 0,
-            borderBottom: '1px solid',
+            borderBottom: collapsed ? 'none' : '1px solid',
             borderColor: 'divider',
             bgcolor: 'background.sunken',
             color: 'text.secondary',
@@ -164,7 +162,7 @@ export function AccountsView({ accounts: saved }: { accounts: Account[] }) {
               <AccountRow
                 key={a.id}
                 account={a}
-                owner={ownerFor(a)}
+                owner={members.find((m) => m.id === a.ownerId)}
                 name={nicknames[a.id] ?? a.name}
                 subLine={subLine(a)}
                 last={i === items.length - 1}
@@ -192,33 +190,25 @@ export function AccountsView({ accounts: saved }: { accounts: Account[] }) {
       <BankStatus />
 
       {loading ? (
-        <Typography variant="paragraph" sx={{ py: 8, textAlign: 'center', color: 'text.secondary' }}>
+        <Typography variant="paragraph" sx={{ py: 3, color: 'text.secondary' }}>
           Balances show here once your bank sends them.
         </Typography>
       ) : all.length === 0 ? (
-        <Stack align="center" gap={1.5} sx={{ py: 8, textAlign: 'center' }}>
-          <Typography variant="paragraph" sx={{ color: 'text.secondary' }}>No accounts yet.</Typography>
-          <Button variant="contained" startIcon={<AddIcon />} onClick={() => setAdding('account')}>
+        <Stack align="start" gap={2} sx={{ py: 3 }}>
+          <Typography variant="panelTitle" component="h2">No accounts yet</Typography>
+          <Button variant="outlined" startIcon={<AddIcon />} onClick={() => setAdding('account')}>
             Add account
           </Button>
         </Stack>
       ) : accounts.length === 0 ? (
-        <Stack align="center" gap={1.5} sx={{ py: 8, textAlign: 'center' }}>
-          <Typography variant="paragraph" sx={{ color: 'text.secondary' }}>
-            No accounts for {view === me.id ? memberLabel(me) : partner ? memberLabel(partner) : ''}.
-          </Typography>
-        </Stack>
+        <Typography variant="paragraph" sx={{ py: 3, color: 'text.secondary' }}>
+          {view === me.id || !partner ? 'You have' : `${firstName(partner)} has`} no accounts yet.
+        </Typography>
       ) : (
         <SurfaceCard>
           <ExitList key={view}>
-            {renderGroup('Cash', 'wallet', 'neutral', cash)}
-            {renderGroup('Investments', 'trendingUp', 'accent', investments)}
-            {renderGroup('Credit cards', 'creditCard', 'neutral', credit)}
+            {groups.filter((g) => g.items.length > 0).map((g, i) => renderGroup(g, i === 0))}
           </ExitList>
-          <Row justify="between" align="center" sx={{ px: 2.5, py: 1.75, bgcolor: 'background.sunken', borderTop: '1px solid', borderColor: 'divider' }}>
-            <Eyebrow>Net worth</Eyebrow>
-            <Typography variant="bodyStrong" sx={tabularNums}>{fmtNet(total)}</Typography>
-          </Row>
         </SurfaceCard>
       )}
 
@@ -253,16 +243,12 @@ export function AccountsView({ accounts: saved }: { accounts: Account[] }) {
         members={members}
         meId={me.id}
         title="Connect a bank"
-        subtitle="Only balances and holdings are loaded, not transactions."
+        subtitle="This loads balances and holdings, not charges."
         createLinkToken={async () => (await send(createInvestmentLinkToken({}))).data ?? null}
         onLinked={async (input) => (await send(linkInvestmentAccount(input))).error == null}
       />
     </Stack>
   )
-}
-
-function capitalize(s: string): string {
-  return s.charAt(0).toUpperCase() + s.slice(1)
 }
 
 function AccountRow({
@@ -278,7 +264,7 @@ function AccountRow({
   onDelete,
 }: {
   account: Account
-  owner: Member | null | undefined
+  owner?: Member
   name: string
   subLine: string
   last: boolean
@@ -296,7 +282,7 @@ function AccountRow({
       <ListRow gap={1.5} last={last && !expanded} hover={opens} onClick={opens ? onToggle : undefined}>
         {owner ? <MemberAvatar member={owner} size={32} /> : <CatGlyph icon="wallet" tone="neutral" size={32} />}
         <Stack sx={{ flex: 1, minWidth: 0 }}>
-          <Box onClick={(e) => e.stopPropagation()} sx={{ alignSelf: 'flex-start', maxWidth: '100%' }}>
+          <Box onClick={(e) => e.stopPropagation()} sx={{ alignSelf: 'flex-start', maxWidth: '100%', ml: -0.5 }}>
             <EditableLabel value={name} onChange={onRename} size={14} weight={600} />
           </Box>
           <Typography variant="label" noWrap sx={{ color: 'text.secondary', ...truncate }}>
@@ -321,7 +307,7 @@ function AccountRow({
           <Box sx={{ px: 2.5, pb: 2, pl: 8, bgcolor: 'background.sunken', borderBottom: last ? 'none' : '1px solid', borderColor: 'divider' }}>
             {account.holdings.length === 0 ? (
               <Typography variant="label" sx={{ color: 'text.secondary', display: 'block', pt: 1.5 }}>
-                Holdings aren&rsquo;t available for this account — tracked by balance only.
+                No holdings to show for this account, only its balance.
               </Typography>
             ) : (
               account.holdings.map((h, i) => (
@@ -377,7 +363,7 @@ function TypedBalance({
       <Row sx={{ mr: -1 }}>
         {owes && (
           <Typography variant="bodyStrong" component="span" sx={{ mr: -1 }}>
-            -
+            −
           </Typography>
         )}
         <EditableMoney

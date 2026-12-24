@@ -1,4 +1,4 @@
-import { shareCents, sumMoney } from '@/lib/budget'
+import { PATH_SEPARATOR, shareCents, sumMoney } from '@/lib/budget'
 import { plural } from '@/lib/format'
 import type { WaitingCharge } from '@/server/briefing'
 
@@ -22,7 +22,7 @@ export function common<T>(values: readonly T[]): T | undefined {
   return new Set(values).size === 1 ? values[0] : undefined
 }
 
-export const leafName = (path: string) => path.split(' › ').slice(1).join(' › ') || path
+export const leafName = (path: string) => path.split(PATH_SEPARATOR).slice(1).join(PATH_SEPARATOR) || path
 
 export function splitWords(percent: number, other: string): string {
   if (percent === 0) return 'not split'
@@ -66,7 +66,7 @@ export function sortDigest(waiting: readonly WaitingCharge[], edits: Record<stri
 }
 
 export function historyWords(charges: readonly Charge[], other: string): string | null {
-  const first = charges[0]!
+  const first = charges[0]
   if (first.partnerPercent == null) {
     const past = first.history.find((h) => h.category === first.category)
     if (!past) return null

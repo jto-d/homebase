@@ -4,22 +4,18 @@ import Box from '@mui/material/Box'
 import { COARSE, focusOutline, press, TOUCH_SIZE } from '@/lib/sx'
 import { motion, radius, shadow, space } from '@/lib/tokens'
 
-export interface SegmentedOption {
+interface SegmentedOption {
   value: string
   label: string
-  icon?: React.ReactNode
 }
 
 interface SegmentedProps {
   value: string
   onChange: (v: string) => void
   options: SegmentedOption[]
-  size?: 'sm' | 'md'
 }
 
-export function Segmented({ value, onChange, options, size = 'md' }: SegmentedProps) {
-  const innerH = (size === 'sm' ? 32 : 36) - 8
-
+export function Segmented({ value, onChange, options }: SegmentedProps) {
   return (
     <Box
       sx={{
@@ -40,12 +36,11 @@ export function Segmented({ value, onChange, options, size = 'md' }: SegmentedPr
             component="button"
             aria-pressed={active}
             onClick={() => onChange(o.value)}
-            title={o.label}
             sx={{
               display: 'inline-flex',
               alignItems: 'center',
               gap: 0.75,
-              height: innerH,
+              height: 28,
               [COARSE]: { height: TOUCH_SIZE },
               px: 1.5,
               border: 'none',
@@ -62,7 +57,6 @@ export function Segmented({ value, onChange, options, size = 'md' }: SegmentedPr
               ...focusOutline,
             }}
           >
-            {o.icon}
             {o.label}
           </Box>
         )
