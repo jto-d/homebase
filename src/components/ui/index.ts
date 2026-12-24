@@ -3,6 +3,7 @@ export type { FlexProps } from './layout/Flex'
 export { SurfaceCard } from './layout/SurfaceCard'
 
 export { CatGlyph } from './data-display/CatGlyph'
+export { Chevron } from './data-display/Chevron'
 export { Dot } from './data-display/Dot'
 export { Eyebrow } from './data-display/Eyebrow'
 export { ListRow } from './data-display/ListRow'
@@ -15,3 +16,4 @@ export { Segmented } from './inputs/Segmented'
 export type { SegmentedOption } from './inputs/Segmented'
 
 export { AppDialog } from './feedback/AppDialog'
+export { ExitList } from './feedback/ExitList'

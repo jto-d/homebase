@@ -199,7 +199,7 @@ async function budgetLines(householdId: string) {
 export async function addBudgetNode(
   householdId: string,
   { ownerId, parentId = null, label, icon }: { ownerId: string; parentId?: string | null; label: string; icon: string }
-): Promise<void> {
+): Promise<string> {
   const name = label.trim()
   if (!name) throw new UserFacingError('Give it a name')
   await assertMember(householdId, ownerId)
@@ -221,12 +221,13 @@ export async function addBudgetNode(
   let unique = name
   for (let n = 2; taken(parentId, unique); n++) unique = `${name} ${n}`
 
-  await prisma.$transaction(async (tx) => {
+  return prisma.$transaction(async (tx) => {
     const { id } = await tx.budgetNode.create({
       data: { householdId, ownerId, parentId, label: unique, icon, position: siblings },
     })
     if (parentId != null && siblings === 0) await moveToFirstChild(tx, parentId, id)
     await matchBudgetLines(tx, householdId)
+    return id
   })
 }
 
@@ -343,16 +344,17 @@ export async function setNodeContributed(
 export async function addIncomeSource(
   householdId: string,
   { ownerId, label, amount }: { ownerId: string; label: string; amount: number }
-): Promise<void> {
+): Promise<string> {
   const name = label.trim()
   if (!name) throw new UserFacingError('Give the income source a name')
   if (amount < 0) throw new UserFacingError('Income cannot be negative')
   await assertMember(householdId, ownerId)
 
   const siblings = await prisma.incomeSource.count({ where: { householdId, ownerId } })
-  await prisma.incomeSource.create({
+  const { id } = await prisma.incomeSource.create({
     data: { householdId, ownerId, label: name, amount, position: siblings },
   })
+  return id
 }
 
 export async function renameIncomeSource(

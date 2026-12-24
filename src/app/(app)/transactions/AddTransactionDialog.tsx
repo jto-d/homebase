@@ -10,6 +10,7 @@ import { AppDialog } from '@/components/ui'
 import { today } from '@/lib/date'
 import { memberLabel } from '@/lib/members'
 import { space } from '@/lib/tokens'
+import { useSubmit } from '@/lib/useSubmit'
 import type { Member } from '@/components/MemberAvatar'
 
 const JOINT = '__joint__'
@@ -19,7 +20,7 @@ interface AddTransactionDialogProps {
   onClose: () => void
   members: Member[]
   meId: string
-  onSubmit: (input: { merchant: string; date: string; amount: number; ownerId: string | null }) => Promise<boolean>
+  onSubmit: (input: { merchant: string; date: string; amount: number; ownerId: string | null }) => Promise<string | null>
 }
 
 export function AddTransactionDialog({ open, onClose, members, meId, onSubmit }: AddTransactionDialogProps) {
@@ -27,7 +28,7 @@ export function AddTransactionDialog({ open, onClose, members, meId, onSubmit }:
   const [date, setDate] = useState(() => today())
   const [amount, setAmount] = useState('')
   const [payer, setPayer] = useState(meId)
-  const [error, setError] = useState<string | null>(null)
+  const { saving, error, setError, submit } = useSubmit(onClose)
 
   function reset() {
     setMerchant('')
@@ -35,22 +36,26 @@ export function AddTransactionDialog({ open, onClose, members, meId, onSubmit }:
     setError(null)
   }
 
-  async function handleSubmit() {
+  function handleSubmit() {
     const value = Number(amount)
     if (!merchant.trim() || !Number.isFinite(value) || value <= 0) {
       setError('Enter a merchant and an amount')
       return
     }
-    const ok = await onSubmit({ merchant, date, amount: value, ownerId: payer === JOINT ? null : payer })
-    if (ok) {
-      reset()
-      onClose()
-    }
+    submit(() => onSubmit({ merchant, date, amount: value, ownerId: payer === JOINT ? null : payer }))
   }
 
   return (
-    <AppDialog open={open} onClose={() => { reset(); onClose() }} title="Add a transaction" width={420}>
-      <Stack spacing={2} sx={{ px: space.dialogInset, pt: 0.5, pb: space.dialogInset }}>
+    <AppDialog open={open} onClose={onClose} onExited={reset} title="Add a transaction" width={420}>
+      <Stack
+        spacing={2}
+        component="form"
+        onSubmit={(e: React.FormEvent) => {
+          e.preventDefault()
+          handleSubmit()
+        }}
+        sx={{ px: space.dialogInset, pt: 0.5, pb: space.dialogInset }}
+      >
         <TextField
           label="Merchant"
           size="small"
@@ -86,11 +91,11 @@ export function AddTransactionDialog({ open, onClose, members, meId, onSubmit }:
           <MenuItem value={JOINT}>Joint account</MenuItem>
         </TextField>
         {error && (
-          <Typography variant="body" sx={{ color: 'error.main' }}>
+          <Typography variant="body" role="alert" sx={{ color: 'error.main' }}>
             {error}
           </Typography>
         )}
-        <Button variant="contained" onClick={handleSubmit} sx={{ alignSelf: 'flex-start' }}>
+        <Button type="submit" variant="contained" loading={saving} sx={{ alignSelf: 'flex-start' }}>
           Add transaction
         </Button>
       </Stack>

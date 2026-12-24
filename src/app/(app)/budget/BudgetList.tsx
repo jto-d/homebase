@@ -2,14 +2,14 @@
 
 import { useState } from 'react'
 import Box from '@mui/material/Box'
+import Collapse from '@mui/material/Collapse'
 import IconButton from '@mui/material/IconButton'
 import Menu from '@mui/material/Menu'
 import MenuItem from '@mui/material/MenuItem'
 import Typography from '@mui/material/Typography'
 import AddIcon from '@mui/icons-material/Add'
-import ChevronRightIcon from '@mui/icons-material/ChevronRight'
 import MoreHorizIcon from '@mui/icons-material/MoreHoriz'
-import { CatGlyph, EditableMoney, Row } from '@/components/ui'
+import { CatGlyph, Chevron, EditableMoney, ExitList, Row } from '@/components/ui'
 import type { BudgetTreeNode } from '@/lib/budget'
 import { isOver } from '@/lib/closing'
 import { clamp01, fmtDollars } from '@/lib/format'
@@ -19,13 +19,13 @@ import { Left } from './Left'
 import { Name } from './Name'
 
 export const ROW = { minHeight: 36, [COARSE]: { minHeight: TOUCH_SIZE } }
-const line = { ...ROW, px: 1.5, mx: 1, borderRadius: radius.inner, '&:hover': { bgcolor: 'hover.row' }, '&:hover .act': { opacity: 1 } }
+const line = { ...ROW, px: 1.5, mx: 1, borderRadius: radius.inner, [HOVER]: { '&:hover': { bgcolor: 'hover.row' }, '&:hover .act': { opacity: 1 } } }
 const quietAction = {
   width: 28,
   height: 28,
   borderRadius: radius.inner,
   color: 'text.secondary',
-  [`${HOVER} and (pointer: fine)`]: { opacity: 0, transition: `opacity ${motion.fast}`, '&:focus-visible, &[aria-expanded="true"]': { opacity: 1 } },
+  [`${HOVER} and (pointer: fine)`]: { opacity: 0, transition: ['opacity', 'background-color', 'transform'].map((p) => `${p} ${motion.fast}`).join(', '), '&:focus-visible, &[aria-expanded="true"]': { opacity: 1 } },
 }
 
 const LIMIT_FITS = 590
@@ -129,8 +129,12 @@ function NodeMenu({ label, addLabel, onAdd, onDelete }: { label: string; addLabe
 }
 
 export function BudgetList({
+  ownerId,
   roots,
   monthOver,
+  adding,
+  naming,
+  onNaming,
   onAdd,
   onRename,
   onDelete,
@@ -138,7 +142,11 @@ export function BudgetList({
   onSpent,
   onLimit,
 }: {
+  ownerId: string
   roots: BudgetTreeNode[]
+  adding: boolean
+  naming: string | null
+  onNaming: () => void
   monthOver: boolean
   onAdd: (parentId: string) => void
   onRename: (id: string, label: string) => void
@@ -165,7 +173,7 @@ export function BudgetList({
         onClick={() => setOpened((prev) => ({ ...prev, [node.id]: !open }))}
         sx={{ width: 24, height: 24, borderRadius: radius.inner }}
       >
-        <ChevronRightIcon sx={{ fontSize: icon.md, transform: open ? 'rotate(90deg)' : 'none' }} />
+        <Chevron open={open} />
       </IconButton>
     )
   }
@@ -175,7 +183,7 @@ export function BudgetList({
     return (
       <Row key={node.id} sx={{ ...line, columnGap: { xs: 0.75, sm: 1.25 }, pl: depth === 2 ? 5 : 1.5 }}>
         <Ring node={node} monthOver={monthOver} />
-        <Name value={node.label} onChange={(v) => onRename(node.id, v)} />
+        <Name startNaming={naming === node.id} onNaming={onNaming} value={node.label} onChange={(v) => onRename(node.id, v)} />
         {parent && chevron(node)}
         <Row sx={{ ml: 'auto', flex: 'none', columnGap: { xs: 0.25, sm: 1.5 } }}>
           <Box sx={{ display: { xs: 'none', sm: 'block' } }}>
@@ -240,46 +248,55 @@ export function BudgetList({
 
   return (
     <Box sx={{ pt: 1, containerType: 'inline-size' }}>
-      {roots.map((group) => (
-        <Box key={group.id} component="section" aria-label={group.label} sx={{ pb: 1 }}>
-          <Row gap={1.25} sx={{ ...line, bgcolor: 'background.control', '&:hover': { bgcolor: 'background.control' } }}>
-            <GroupIcon name={group.icon} />
-            <Name strong value={group.label} onChange={(v) => onRename(group.id, v)} />
-            {chevron(group)}
-            <Row sx={{ ml: 'auto', flex: 'none', columnGap: { xs: 0.25, sm: 1.5 } }}>
-              <Box sx={{ display: { xs: 'none', sm: 'block' } }}>
-                <IconButton
-                  className="act"
-                  size="small"
-                  aria-label={`Add category to ${group.label}`}
-                  title={`Add category to ${group.label}`}
-                  onClick={() => add(group.id)}
-                  sx={quietAction}
-                >
-                  <AddIcon sx={{ fontSize: icon.md }} />
-                </IconButton>
-              </Box>
-              <Box sx={{ width: 56, textAlign: 'right' }}>
-                <Left onBand node={group} monthOver={monthOver} />
-              </Box>
-              <NodeMenu label={group.label} addLabel="Add category" onAdd={() => add(group.id)} onDelete={() => onDelete(group)} />
+      <ExitList key={ownerId}>
+        {roots.map((group) => (
+          <Box key={group.id} component="section" aria-label={group.label} sx={{ pb: 1 }}>
+            <Row gap={1.25} sx={{ ...line, bgcolor: 'background.control', [HOVER]: { '&:hover .act': { opacity: 1 } } }}>
+              <GroupIcon name={group.icon} />
+              <Name strong startNaming={naming === group.id} onNaming={onNaming} value={group.label} onChange={(v) => onRename(group.id, v)} />
+              {chevron(group)}
+              <Row sx={{ ml: 'auto', flex: 'none', columnGap: { xs: 0.25, sm: 1.5 } }}>
+                <Box sx={{ display: { xs: 'none', sm: 'block' } }}>
+                  <IconButton
+                    className="act"
+                    size="small"
+                    disabled={adding}
+                    aria-label={`Add category to ${group.label}`}
+                    title={`Add category to ${group.label}`}
+                    onClick={() => add(group.id)}
+                    sx={quietAction}
+                  >
+                    <AddIcon sx={{ fontSize: icon.md }} />
+                  </IconButton>
+                </Box>
+                <Box sx={{ width: 56, textAlign: 'right' }}>
+                  <Left onBand node={group} monthOver={monthOver} />
+                </Box>
+                <NodeMenu label={group.label} addLabel="Add category" onAdd={() => add(group.id)} onDelete={() => onDelete(group)} />
+              </Row>
             </Row>
-          </Row>
-          {isOpen(group) && (
-            <Box sx={{ pt: 0.5 }}>
-              {group.children.flatMap((category) => [
-                row(category, 1),
-                ...(isOpen(category) ? category.children.map((child) => row(child, 2)) : []),
-              ])}
-              {group.children.length === 0 && (
-                <Typography variant="body" sx={{ px: 2.5, py: 1, color: 'text.tertiary' }}>
-                  No categories yet
-                </Typography>
-              )}
-            </Box>
-          )}
-        </Box>
-      ))}
+            <Collapse in={isOpen(group)}>
+              <Box sx={{ pt: 0.5 }}>
+                <ExitList>
+                  {group.children.map((category) => (
+                    <Box key={category.id}>
+                      {row(category, 1)}
+                      <Collapse in={isOpen(category)}>
+                        <ExitList>{category.children.map((child) => row(child, 2))}</ExitList>
+                      </Collapse>
+                    </Box>
+                  ))}
+                </ExitList>
+                {group.children.length === 0 && (
+                  <Typography variant="body" sx={{ px: 2.5, py: 1, color: 'text.tertiary' }}>
+                    No categories yet
+                  </Typography>
+                )}
+              </Box>
+            </Collapse>
+          </Box>
+        ))}
+      </ExitList>
     </Box>
   )
 }

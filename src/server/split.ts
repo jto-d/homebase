@@ -1,7 +1,7 @@
 import type { Settlement } from '@prisma/client'
 import { prisma } from '@/lib/prisma'
 import { toCents } from '@/lib/budget'
-import { monthRange, parseDateOnly, type MonthSel } from '@/lib/date'
+import { isoDay, monthRange, parseDateOnly, type MonthSel } from '@/lib/date'
 import { UserFacingError } from '@/lib/errors'
 import { assertMember } from './household'
 import { requireHousehold } from './session'
@@ -14,7 +14,7 @@ function balance(netCents: number, aId: string, bId: string) {
 }
 
 function settlementData({ id, fromUserId, toUserId, amount, date, note }: Settlement) {
-  return { id, fromUserId, toUserId, amount: amount.toNumber(), date: date.toISOString(), note }
+  return { id, fromUserId, toUserId, amount: amount.toNumber(), date: isoDay(date), note }
 }
 
 export async function splitMonth(householdId: string, { year, month }: MonthSel) {

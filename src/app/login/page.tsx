@@ -1,11 +1,8 @@
-'use client'
-
-import { signIn } from 'next-auth/react'
 import Box from '@mui/material/Box'
-import Button from '@mui/material/Button'
 import Stack from '@mui/material/Stack'
 import Typography from '@mui/material/Typography'
 import { SurfaceCard } from '@/components/ui'
+import { GoogleButton } from '../GoogleButton'
 
 export default function LoginPage() {
   return (
@@ -26,15 +23,7 @@ export default function LoginPage() {
           <Typography variant="paragraph" sx={{ color: 'text.secondary' }}>
             Shared personal finance for two.
           </Typography>
-          <Button
-            variant="contained"
-            size="large"
-            fullWidth
-            onClick={() => signIn('google', { callbackUrl: '/briefing' })}
-            sx={{ mt: 1 }}
-          >
-            Continue with Google
-          </Button>
+          <GoogleButton callbackUrl="/briefing" />
         </Stack>
       </SurfaceCard>
     </Box>

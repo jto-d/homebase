@@ -3,7 +3,7 @@
 import Box from '@mui/material/Box'
 import { MemberAvatar } from '@/components/MemberAvatar'
 import { memberLabel } from '@/lib/members'
-import { COARSE, tabularNums, TOUCH_SIZE, type LayoutSx } from '@/lib/sx'
+import { COARSE, HOVER, tabularNums, TOUCH_SIZE, type LayoutSx } from '@/lib/sx'
 import { motion, radius } from '@/lib/tokens'
 import { useHousehold } from './HouseholdContext'
 import { focusRing } from './navItems'
@@ -54,7 +54,8 @@ export function PersonSwitch({
               fontWeight: 500,
               color: active ? 'text.primary' : 'text.tertiary',
               transition: `color ${motion.fast}`,
-              '@media (hover: hover)': { '&:hover': { color: 'text.primary' } },
+              [HOVER]: { '&:hover': { color: 'text.primary' } },
+              '&:active': { color: 'text.primary' },
               ...tabularNums,
               ...focusRing,
             }}

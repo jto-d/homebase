@@ -7,13 +7,14 @@ import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
 import MuiLink from '@mui/material/Link'
 import Typography from '@mui/material/Typography'
-import { toast } from 'sonner'
-import { ListRow, Row, Stack, SurfaceCard } from '@/components/ui'
+import { ExitList, ListRow, Row, Stack, SurfaceCard } from '@/components/ui'
 import { attempt } from '@/lib/attempt'
 import { roundCents, sumMoney } from '@/lib/budget'
 import { fmtDay, fmtMoney, plural, whenRan } from '@/lib/format'
 import { memberLabel } from '@/lib/members'
+import { clearError, showDone, showError } from '@/lib/notify'
 import { focusOutline, tabularNums } from '@/lib/sx'
+import { useHeld } from '@/lib/useHeld'
 import type { ActionResult } from '@/server/action'
 import type { Digest } from '@/server/briefing'
 import type { WaitingNote } from '@/server/notes'
@@ -48,9 +49,6 @@ export interface Desk {
   remove: (charge: Charge) => void
 }
 
-const ERROR_TOAST = 'briefing-error'
-const showError = (message: string) => toast.error(message, { id: ERROR_TOAST, duration: Infinity, closeButton: true })
-
 export function BriefingView({ data }: { data: Digest }) {
   const { me, partner, members, waitingCount } = useHousehold()
   const router = useRouter()
@@ -64,6 +62,9 @@ export function BriefingView({ data }: { data: Digest }) {
   const [deleting, setDeleting] = useState<Charge | null>(null)
   const [noteFor, setNoteFor] = useState<Charge[] | null>(null)
   const [splitFor, setSplitFor] = useState<CustomSplit | null>(null)
+  const [toDelete, doneDeleting] = useHeld(deleting)
+  const [toNote, doneNoting] = useHeld(noteFor)
+  const [toSplit, doneSplitting] = useHeld(splitFor)
   const [, startTransition] = useTransition()
   const [gone, hide] = useOptimistic<string[], string[]>([], (prev, ids) => [...prev, ...ids])
   const [amounts, showAmount] = useOptimistic<Record<string, number>, Record<string, number>>({}, (prev, edit) => ({
@@ -103,14 +104,19 @@ export function BriefingView({ data }: { data: Digest }) {
   async function send<T>(sent: Promise<ActionResult<T>>) {
     const result = await attempt(sent)
     if (result.error) showError(result.error)
-    else toast.dismiss(ERROR_TOAST)
+    else clearError()
     return result.data
   }
 
   function keepFocus() {
-    const here = document.activeElement?.closest('article')
-    const places = [here, here?.nextElementSibling as HTMLElement | null | undefined, headline.current]
-    requestAnimationFrame(() => places.find((el) => el?.isConnected)?.focus({ preventScroll: true }))
+    const articles = [...document.querySelectorAll('article')]
+    const at = articles.findIndex((el) => el.contains(document.activeElement))
+    const places = at < 0 ? [] : articles.slice(at)
+    requestAnimationFrame(() => {
+      const stays = places.find((el) => el.isConnected && !el.closest('[inert]'))
+      const target = stays ?? headline.current
+      target?.focus({ preventScroll: true })
+    })
   }
 
   const desk: Desk = {
@@ -142,10 +148,7 @@ export function BriefingView({ data }: { data: Digest }) {
             ? `Skipped ${plural(result.skipped.length, 'charge')} already approved or changed since you loaded this.`
             : null,
         ]
-        toast(message.filter(Boolean).join(' '), {
-          duration: 20_000,
-          action: done.length > 0 ? { label: 'Undo', onClick: () => undo(done) } : undefined,
-        })
+        showDone(message.filter(Boolean).join(' '), done.length > 0 ? () => undo(done) : undefined)
       })
     },
     edit: (charges, edit) =>
@@ -181,20 +184,13 @@ export function BriefingView({ data }: { data: Digest }) {
     startTransition(async () => {
       hide([id])
       const result = await attempt(actions.deleteNote({ id }))
-      if (result.error) {
-        showError(result.error)
-        return
-      }
-      toast('Deleted the note.', {
-        duration: 20_000,
-        action: {
-          label: 'Undo',
-          onClick: () =>
-            startTransition(async () => {
-              await send(actions.restoreNote({ text, date, ownerId }))
-            }),
-        },
-      })
+      if (result.error) return showError(result.error)
+      clearError()
+      showDone('Deleted the note.', () =>
+        startTransition(async () => {
+          await send(actions.restoreNote({ text, date, ownerId }))
+        })
+      )
     })
   }
 
@@ -236,7 +232,7 @@ export function BriefingView({ data }: { data: Digest }) {
         : 'That’s everything for now.'
 
   return (
-    <Stack gap={5} sx={{ maxWidth: 720 }}>
+    <Stack sx={{ maxWidth: 720 }}>
       <Stack gap={2}>
         <Row justify="between" gap={2} wrap>
           {partner ? (
@@ -272,9 +268,11 @@ export function BriefingView({ data }: { data: Digest }) {
           </Typography>
         </Stack>
         <BankStatus />
+      </Stack>
 
+      <ExitList key={person} grow>
         {ready.length > 0 && (
-          <Row gap={2} wrap>
+          <Row key="approve" gap={2} wrap sx={{ pt: 2 }}>
             <Button variant="contained" onClick={(e) => e.detail < 2 && desk.approve(ready)}>
               Approve all {ready.length}
             </Button>
@@ -283,129 +281,145 @@ export function BriefingView({ data }: { data: Digest }) {
             </Typography>
           </Row>
         )}
-      </Stack>
 
-      {groups.length > 0 && (
-        <Box component="section" aria-label="Sorted charges">
-          {groups.map((g) => (
-            <BriefingGroup key={g.key} group={g} desk={desk} />
-          ))}
-        </Box>
-      )}
-
-      {noteQuestions.length > 0 && (
-        <Stack component="section" gap={2} aria-labelledby="note-questions">
-          <Typography id="note-questions" variant="title" component="h2">
-            Which charge was this?
-          </Typography>
-          <Box>
-            {noteQuestions.map(({ note, charges }) => (
-              <NoteQuestion
-                key={note.id}
-                note={note}
-                charges={charges}
-                onPick={(chargeId) => answerNote(note, () => actions.attachNote({ id: note.id, chargeId }))}
-                onNone={() => answerNote(note, () => actions.ruleOutCandidates({ id: note.id }))}
-              />
-            ))}
+        {groups.length > 0 && (
+          <Box key="groups" component="section" aria-label="Sorted charges" sx={{ pt: 5 }}>
+            <ExitList grow>
+              {groups.map((g) => (
+                <BriefingGroup key={g.key} group={g} desk={desk} />
+              ))}
+            </ExitList>
           </Box>
-        </Stack>
-      )}
+        )}
 
-      {questions.length > 0 && (
-        <Stack component="section" gap={2} aria-labelledby="questions">
-          <Typography id="questions" variant="title" component="h2">
-            Needs your answer
-          </Typography>
-          <Box>
-            {questions.map((g) => (
-              <BriefingQuestion key={g.key} group={g} desk={desk} />
-            ))}
-          </Box>
-        </Stack>
-      )}
+        {noteQuestions.length > 0 && (
+          <Stack key="note-questions" component="section" gap={2} aria-labelledby="note-questions" sx={{ pt: 5 }}>
+            <Typography id="note-questions" variant="title" component="h2">
+              Which charge was this?
+            </Typography>
+            <Box>
+              <ExitList grow>
+                {noteQuestions.map(({ note, charges }) => (
+                  <NoteQuestion
+                    key={note.id}
+                    note={note}
+                    charges={charges}
+                    onPick={(chargeId) => answerNote(note, () => actions.attachNote({ id: note.id, chargeId }))}
+                    onNone={() => answerNote(note, () => actions.ruleOutCandidates({ id: note.id }))}
+                  />
+                ))}
+              </ExitList>
+            </Box>
+          </Stack>
+        )}
 
-      {withAgent.length > 0 && (
-        <Stack component="section" gap={2} aria-labelledby="with-agent">
-          <Typography id="with-agent" variant="title" component="h2">
-            Waiting for your agent’s next run
-          </Typography>
-          <Box>
-            {withAgent.map((g) => (
-              <BriefingQuestion key={g.key} group={g} desk={desk} />
-            ))}
-          </Box>
-        </Stack>
-      )}
+        {questions.length > 0 && (
+          <Stack key="questions" component="section" gap={2} aria-labelledby="questions" sx={{ pt: 5 }}>
+            <Typography id="questions" variant="title" component="h2">
+              Needs your answer
+            </Typography>
+            <Box>
+              <ExitList grow>
+                {questions.map((g) => (
+                  <BriefingQuestion key={g.key} group={g} desk={desk} />
+                ))}
+              </ExitList>
+            </Box>
+          </Stack>
+        )}
 
-      {waitingNotes.length > 0 && (
-        <Stack component="section" gap={2} aria-labelledby="waiting-notes">
-          <Typography id="waiting-notes" variant="title" component="h2">
-            Notes waiting for a charge
-          </Typography>
-          <SurfaceCard>
-            {waitingNotes.map((note, i) => (
-              <ListRow key={note.id} last={i === waitingNotes.length - 1} gap={1.5}>
-                <Stack gap={0.25} sx={{ flex: 1, minWidth: 0 }}>
-                  <Typography variant="body" sx={{ overflowWrap: 'anywhere' }}>
-                    &ldquo;{note.text}&rdquo;
-                  </Typography>
-                  <Typography variant="label" sx={{ color: 'text.secondary' }}>
-                    {fmtDay(note.date)}
-                  </Typography>
-                </Stack>
-                <Button
-                  variant="subtle"
-                  size="small"
-                  aria-label={`Delete the note “${note.text}”`}
-                  onClick={(e) => e.detail < 2 && deleteNote(note)}
-                >
-                  Delete
-                </Button>
-              </ListRow>
-            ))}
-          </SurfaceCard>
-        </Stack>
-      )}
+        {withAgent.length > 0 && (
+          <Stack key="with-agent" component="section" gap={2} aria-labelledby="with-agent" sx={{ pt: 5 }}>
+            <Typography id="with-agent" variant="title" component="h2">
+              Waiting for your agent’s next run
+            </Typography>
+            <Box>
+              <ExitList grow>
+                {withAgent.map((g) => (
+                  <BriefingQuestion key={g.key} group={g} desk={desk} />
+                ))}
+              </ExitList>
+            </Box>
+          </Stack>
+        )}
 
-      {deleting && (
+        {waitingNotes.length > 0 && (
+          <Stack key="waiting-notes" component="section" gap={2} aria-labelledby="waiting-notes" sx={{ pt: 5 }}>
+            <Typography id="waiting-notes" variant="title" component="h2">
+              Notes waiting for a charge
+            </Typography>
+            <SurfaceCard>
+              <ExitList grow>
+                {waitingNotes.map((note, i) => (
+                  <ListRow key={note.id} last={i === waitingNotes.length - 1} gap={1.5}>
+                    <Stack gap={0.25} sx={{ flex: 1, minWidth: 0 }}>
+                      <Typography variant="body" sx={{ overflowWrap: 'anywhere' }}>
+                        &ldquo;{note.text}&rdquo;
+                      </Typography>
+                      <Typography variant="label" sx={{ color: 'text.secondary' }}>
+                        {fmtDay(note.date)}
+                      </Typography>
+                    </Stack>
+                    <Button
+                      variant="subtle"
+                      size="small"
+                      aria-label={`Delete the note “${note.text}”`}
+                      onClick={(e) => e.detail < 2 && deleteNote(note)}
+                    >
+                      Delete
+                    </Button>
+                  </ListRow>
+                ))}
+              </ExitList>
+            </SurfaceCard>
+          </Stack>
+        )}
+      </ExitList>
+
+      {toDelete && (
         <DeleteTransactionDialog
-          merchant={deleting.merchant}
-          amount={deleting.amount}
+          open={deleting != null}
+          merchant={toDelete.merchant}
+          amount={toDelete.amount}
           onClose={() => setDeleting(null)}
-          onConfirm={() => remove(deleting)}
+          onExited={doneDeleting}
+          onConfirm={() => remove(toDelete)}
         />
       )}
 
-      {noteFor && (
+      {toNote && (
         <NoteDialog
-          charges={noteFor}
+          open={noteFor != null}
+          onExited={doneNoting}
+          charges={toNote}
           onClose={() => setNoteFor(null)}
           onSubmit={async (note) =>
-            (await attempt(actions.setNote({ ids: noteFor.map((c) => c.id), note }))).error ?? null
+            (await attempt(actions.setNote({ ids: toNote.map((c) => c.id), note }))).error ?? null
           }
         />
       )}
 
-      {splitFor && (
+      {toSplit && (
         <SplitShareDialog
+          open={splitFor != null}
+          onExited={doneSplitting}
           onClose={() => setSplitFor(null)}
-          merchant={splitFor.charges.length === 1 ? splitFor.charges[0]!.merchant : plural(splitFor.charges.length, 'charge')}
-          amount={total(splitFor.charges)}
-          payer={payerOf(splitFor.charges[0]!)}
-          counterparty={otherOf(splitFor.charges[0]!)}
+          merchant={toSplit.charges.length === 1 ? toSplit.charges[0]!.merchant : plural(toSplit.charges.length, 'charge')}
+          amount={total(toSplit.charges)}
+          payer={payerOf(toSplit.charges[0]!)}
+          counterparty={otherOf(toSplit.charges[0]!)}
           initialCounterpartyAmount={
-            splitFor.charges[0]!.partnerPercent == null ? null : sumMoney(splitFor.charges, partnerShare)
+            toSplit.charges[0]!.partnerPercent == null ? null : sumMoney(toSplit.charges, partnerShare)
           }
-          submitLabel={splitFor.files ? 'File with this split' : 'Save'}
-          unsplitLabel={splitFor.files ? 'File, not split' : 'Not split'}
+          submitLabel={toSplit.files ? 'File with this split' : 'Save'}
+          unsplitLabel={toSplit.files ? 'File, not split' : 'Not split'}
           onSubmit={async (dollars) => {
-            splitFor.onPick((dollars / total(splitFor.charges)) * 100)
-            return true
+            toSplit.onPick((dollars / total(toSplit.charges)) * 100)
+            return null
           }}
           onUnsplit={async () => {
-            splitFor.onPick(0)
-            return true
+            toSplit.onPick(0)
+            return null
           }}
         />
       )}

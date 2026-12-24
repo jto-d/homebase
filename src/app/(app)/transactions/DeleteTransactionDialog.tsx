@@ -11,15 +11,19 @@ export function DeleteTransactionDialog({
   merchant,
   amount,
   onConfirm,
+  open,
   onClose,
+  onExited,
 }: {
   merchant: string
   amount: number
   onConfirm: () => void
+  open: boolean
   onClose: () => void
+  onExited: () => void
 }) {
   return (
-    <AppDialog open onClose={onClose} title="Delete this charge?" width={400}>
+    <AppDialog open={open} onClose={onClose} onExited={onExited} title="Delete this charge?" width={400}>
       <Box sx={{ px: space.dialogInset, pb: 0.5 }}>
         <Typography variant="paragraph" sx={{ color: 'text.secondary' }}>
           <Box component="span" sx={{ fontWeight: 600, color: 'text.primary' }}>

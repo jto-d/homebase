@@ -1,10 +1,10 @@
 'use client'
 
 import { useState } from 'react'
+import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
-import ExpandMoreIcon from '@mui/icons-material/ExpandMoreOutlined'
-import { Row, SurfaceCard } from '@/components/ui'
-import { motion } from '@/lib/tokens'
+import Collapse from '@mui/material/Collapse'
+import { Chevron, ExitList, Row, SurfaceCard } from '@/components/ui'
 
 export function Expander({
   count,
@@ -19,7 +19,7 @@ export function Expander({
 }) {
   const [open, setOpen] = useState(startOpen)
   return (
-    <>
+    <Box>
       <Row gap={0.5} wrap sx={{ ml: -1.25 }}>
         <Button
           variant="subtle"
@@ -27,21 +27,19 @@ export function Expander({
           aria-expanded={open}
           onClick={() => setOpen(!open)}
           sx={{ minWidth: 0 }}
-          endIcon={
-            <ExpandMoreIcon
-              sx={{
-                transform: open ? 'rotate(180deg)' : 'none',
-                transition: `transform ${motion.fast}`,
-                '@media (prefers-reduced-motion: reduce)': { transition: 'none' },
-              }}
-            />
-          }
+          endIcon={<Chevron open={open} />}
         >
           {open ? 'Hide' : count === 1 ? 'Show it' : `Show all ${count}`}
         </Button>
         {actions}
       </Row>
-      {open && <SurfaceCard>{children}</SurfaceCard>}
-    </>
+      <Collapse in={open} mountOnEnter>
+        <Box sx={{ pt: 1 }}>
+          <SurfaceCard>
+            <ExitList grow>{children}</ExitList>
+          </SurfaceCard>
+        </Box>
+      </Collapse>
+    </Box>
   )
 }

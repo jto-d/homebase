@@ -1,7 +1,7 @@
 'use client'
 
 import Box from '@mui/material/Box'
-import { COARSE, TOUCH_SIZE } from '@/lib/sx'
+import { COARSE, focusOutline, press, TOUCH_SIZE } from '@/lib/sx'
 import { motion, radius, shadow, space } from '@/lib/tokens'
 
 export interface SegmentedOption {
@@ -57,7 +57,9 @@ export function Segmented({ value, onChange, options, size = 'md' }: SegmentedPr
               bgcolor: active ? 'background.paper' : 'transparent',
               color: active ? 'text.primary' : 'text.secondary',
               boxShadow: active ? shadow.raised : 'none',
-              transition: `background-color ${motion.fast}, color ${motion.fast}`,
+              transition: ['background-color', 'color', 'box-shadow', 'transform'].map((p) => `${p} ${motion.fast}`).join(', '),
+              ...press,
+              ...focusOutline,
             }}
           >
             {o.icon}

@@ -5,7 +5,7 @@ import useScrollTrigger from '@mui/material/useScrollTrigger'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { Row } from '@/components/ui'
-import { COARSE, tabularNums, TOUCH_SIZE } from '@/lib/sx'
+import { COARSE, HOVER, tabularNums, TOUCH_SIZE } from '@/lib/sx'
 import { motion, radius } from '@/lib/tokens'
 import { AccountMenu } from './AccountMenu'
 import { useHousehold } from './HouseholdContext'
@@ -60,7 +60,8 @@ export function TopNav({ width }: { width: number }) {
                   textDecoration: 'none',
                   color: active ? 'text.primary' : 'text.tertiary',
                   transition: `color ${motion.fast}`,
-                  '@media (hover: hover)': { '&:hover': { color: 'text.primary' } },
+                  [HOVER]: { '&:hover': { color: 'text.primary' } },
+                  '&:active': { color: 'text.primary' },
                   ...focusRing,
                 }}
               >
