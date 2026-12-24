@@ -16,13 +16,15 @@ export const updateAmount = action(z.object({ id, amount: z.number() }), ({ hous
   transactions.updateTransaction(householdId, input)
 )
 
+export const setNote = action(z.object({ id, note: z.string().max(500) }), ({ householdId }, input) =>
+  transactions.updateTransaction(householdId, input)
+)
+
 export const deleteTransaction = action(z.object({ id }), ({ householdId }, input) =>
   transactions.deleteTransaction(householdId, input)
 )
 
-export const setCategory = action(z.object({ id, path: z.string().nullable() }), transactions.setTransactionCategory)
-
-export const setShared = action(z.object({ id, shared: z.boolean().nullable() }), transactions.setTransactionShared)
+export const setCategory = action(z.object({ id, path: z.string() }), transactions.setTransactionCategory)
 
 export const setSplitAmount = action(
   z.object({ id, partnerAmount: z.number() }),
