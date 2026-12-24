@@ -257,6 +257,13 @@ badge.
   panel edits charges that are already filed.
 - Search ignores the month and stops at 200 rows. The count and total beside it cover every match.
 
+**Accounts entered by hand**
+
+- `ManualAccount` is for accounts Plaid can't reach. `getAccounts` returns them with the linked ones; `typedAt` is
+  set only on these, and is what makes a balance editable.
+- Balances are typed as positive amounts. `signedBalance` makes a credit card negative, as Plaid balances are.
+- "Balance hasn't changed" saves the same balance again, to move the date it was last checked.
+
 **Plaid**
 
 - A positive amount is money out. Zero or less is a refund or deposit, and is skipped.
