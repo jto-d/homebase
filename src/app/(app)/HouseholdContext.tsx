@@ -3,6 +3,7 @@
 import { createContext, useContext } from 'react'
 import type { Member } from '@/components/MemberAvatar'
 import type { MonthSel } from '@/lib/date'
+import type { Bank } from '@/server/plaid'
 
 export interface HouseholdContextValue {
   me: Member
@@ -10,6 +11,8 @@ export interface HouseholdContextValue {
   members: Member[]
   budgetStart: MonthSel | null
   waitingCount: number
+  banks: Bank[]
+  syncing: boolean
 }
 
 const HouseholdContext = createContext<HouseholdContextValue | null>(null)

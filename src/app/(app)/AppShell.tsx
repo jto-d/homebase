@@ -4,9 +4,11 @@ import { useSyncExternalStore } from 'react'
 import Box from '@mui/material/Box'
 import CircularProgress from '@mui/material/CircularProgress'
 import type { HouseholdData } from '@/server/household'
+import type { Bank } from '@/server/plaid'
 import { HouseholdProvider } from './HouseholdContext'
 import { TabBar } from './TabBar'
 import { TopNav } from './TopNav'
+import { useBankSync } from './useBankSync'
 
 const PAGE_WIDTH = 1080
 const noChanges = () => () => {}
@@ -14,13 +16,16 @@ const noChanges = () => () => {}
 export function AppShell({
   data,
   waiting,
+  banks,
   children,
 }: {
   data: HouseholdData
   waiting: number
+  banks: Bank[]
   children: React.ReactNode
 }) {
   const inBrowser = useSyncExternalStore(noChanges, () => true, () => false)
+  const syncing = useBankSync(banks)
 
   if (!inBrowser) {
     return (
@@ -47,6 +52,8 @@ export function AppShell({
         members,
         budgetStart,
         waitingCount: waiting,
+        banks,
+        syncing,
       }}
     >
       <Box sx={{ minHeight: '100dvh', pb: 'var(--tab-bar-height)', bgcolor: 'background.default' }}>

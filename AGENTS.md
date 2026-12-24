@@ -125,7 +125,7 @@ when they need `userId` for attribution). Those do no auth of their own, so the 
 - **Writes** are server actions built with `action(schema, run)` (`src/server/action.ts`), which
   gates, validates with zod, refreshes the page's data and returns `{ data }` or `{ error }`. Never
   export a bare `'use server'` write: it is a public POST endpoint. Pass `{ refreshPage: false }` when
-  nothing on screen changes. On Accounts a refresh means live Plaid calls.
+  nothing on screen changes.
 - **Route handlers** use `viewerFrom(request)`, not `requireHousehold()`: `auth()` calls `headers()`,
   which throws in a route handler under `next dev`.
 
@@ -252,6 +252,14 @@ badge.
 - A positive amount is money out. Zero or less is a refund or deposit, and is skipped.
 - Pending charges are skipped: their amount and id change before they post.
 - Save a sync cursor only after its writes commit, or a failed sync loses charges.
+- No page calls Plaid. Accounts reads the balances and holdings the last sync saved, so nothing else needs caching
+  or invalidating. Use `accountsGet`: `accountsBalanceGet` is billed per call and limited to 5 a minute per bank.
+- `useBankSync` syncs in the background when a bank's `nextSyncAt` has passed: an hour after a sync, 10 minutes after a
+  failure, 2 minutes while Plaid is still loading a new bank. The server checks it again, and moving it forward is the
+  claim that stops two tabs syncing one bank together.
+- Banks sync independently. A failure is saved in `PlaidItem.syncError`, never thrown, so it can't stop the others.
+- Never log or rethrow an error from the Plaid client. It holds the request, with the secret and the bank token. Call
+  Plaid through `plaid()`, which logs only the safe fields.
 - A credit card's `current` is what is owed, so negate it. Its `available` is the remaining limit, not a balance.
 - `investmentsOnly` decides whether to fetch holdings, since Plaid mislabels some brokerage accounts. That
   call may fail for an account with none, which is fine.

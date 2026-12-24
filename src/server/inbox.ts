@@ -11,11 +11,11 @@ import {
   type BudgetTreeNode,
 } from '@/lib/budget'
 import { dateRange, isoDay, isoMonth, monthRange, parseDateOnly } from '@/lib/date'
-import { publicMessage, UserFacingError } from '@/lib/errors'
+import { UserFacingError } from '@/lib/errors'
 import { memberLabel } from '@/lib/members'
 import { budgetMonth, fileableLeaves, filedWhere, uncountedCharges } from './budget'
 import { waitingNotes } from './notes'
-import { syncPlaidTransactions } from './plaid'
+import { syncBanks } from './plaid'
 import type { Viewer } from './session'
 import { splitMonth } from './split'
 import { FILING_SELECT, filingOf, matchCategory, TRANSACTION_ORDER } from './transactions'
@@ -150,21 +150,21 @@ export async function inbox(
   if (needs) where.push({ splits: needs === 'category' ? { none: {} } : { some: {} } })
   if (person) where.push({ ownerId: (await findPerson(householdId, person)).id })
 
-  let syncError: string | null = null
-  try {
-    await syncPlaidTransactions(householdId)
-  } catch (error) {
-    syncError = publicMessage(error)
-  }
+  await syncBanks(householdId)
 
-  const [found, leaves, members, notes] = await Promise.all([
+  const [failing, found, leaves, members, notes] = await Promise.all([
+    prisma.plaidItem.findMany({
+      where: { householdId, syncError: { not: null } },
+      orderBy: { id: 'asc' },
+      select: { institutionName: true, syncError: true },
+    }),
     charges(viewer, { AND: where }, limit),
     fileableLeaves(householdId),
     membersOf(householdId),
     waitingNotes(householdId),
   ])
   return {
-    syncError,
+    syncError: failing.map((b) => `${b.institutionName}: ${b.syncError}`).join(' ') || null,
     ...found,
     notes: notes.map(({ ownerId, ...note }) => ({
       ...note,
