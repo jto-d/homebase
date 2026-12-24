@@ -1,7 +1,6 @@
 'use client'
 
 import { useMemo, useOptimistic, useState, useTransition } from 'react'
-import { useRouter } from 'next/navigation'
 import Alert from '@mui/material/Alert'
 import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
@@ -17,8 +16,8 @@ import type { MonthSel } from '@/lib/date'
 import { memberLabel } from '@/lib/members'
 import { icon, motion, radius } from '@/lib/tokens'
 import type { ActionResult } from '@/server/action'
-import type { syncPlaidTransactions } from '@/server/plaid'
 import type { Transaction, TransactionsMonth } from '@/server/transactions'
+import { BankStatus } from '../BankStatus'
 import { useHousehold } from '../HouseholdContext'
 import { LoadingArea } from '../LoadingArea'
 import { PageHeader } from '../PageHeader'
@@ -55,15 +54,12 @@ const NONE: Record<string, number> = {}
 
 export function TransactionsView({ month, data }: { month: MonthSel; data: TransactionsMonth }) {
   const { leaves, transactions, hasLinkedBank } = data
-  const router = useRouter()
   const { me, partner, members, budgetStart } = useHousehold()
   const { shown, go, loading } = useUrlState(month)
   const [tab, setTab] = useState<Tab>('all')
   const [error, setError] = useState<string | null>(null)
-  const [info, setInfo] = useState<string | null>(null)
   const [addOpen, setAddOpen] = useState(false)
   const [linkOpen, setLinkOpen] = useState(false)
-  const [syncing, setSyncing] = useState(false)
   const [splitFor, setSplitFor] = useState<Transaction | null>(null)
   const [deleting, setDeleting] = useState<Transaction | null>(null)
   const [closed, setClosed] = useState<Record<string, boolean>>({ Filed: true })
@@ -107,24 +103,6 @@ export function TransactionsView({ month, data }: { month: MonthSel; data: Trans
     const result = await attempt(sent)
     setError(result.error ?? null)
     return result
-  }
-
-  async function handleSync() {
-    setSyncing(true)
-    const { data: synced } = await send(
-      fetch('/api/plaid/sync', { method: 'POST' }).then(
-        (res): Promise<ActionResult<Awaited<ReturnType<typeof syncPlaidTransactions>>>> => res.json()
-      )
-    )
-    setSyncing(false)
-    if (!synced) return
-    router.refresh()
-    const { imported, updated, removed } = synced
-    setInfo(
-      imported || updated || removed
-        ? `${imported} new, ${updated} updated, ${removed} removed`
-        : 'Already up to date'
-    )
   }
 
   function handleAmount(id: string, amount: number) {
@@ -219,16 +197,12 @@ export function TransactionsView({ month, data }: { month: MonthSel; data: Trans
     <Stack gap={3}>
       <PageHeader
         heading={<MonthStepper title="Transactions" value={shown} onChange={go} min={budgetStart} />}
-        menu={[
-          { label: hasLinkedBank ? 'Link another bank' : 'Link a bank', onClick: () => setLinkOpen(true) },
-          ...(hasLinkedBank ? [{ label: 'Sync', disabled: syncing, onClick: handleSync }] : []),
-        ]}
-        busy={syncing && 'Syncing'}
+        menu={[{ label: hasLinkedBank ? 'Link another bank' : 'Link a bank', onClick: () => setLinkOpen(true) }]}
         add={{ label: 'Add', onClick: () => setAddOpen(true) }}
       />
 
       {error && <Alert severity="error" onClose={() => setError(null)}>{error}</Alert>}
-      {info && <Alert severity="success" onClose={() => setInfo(null)}>{info}</Alert>}
+      <BankStatus />
 
       <LoadingArea loading={loading}>
         <SurfaceCard>

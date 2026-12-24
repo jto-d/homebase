@@ -83,7 +83,13 @@ model PlaidItem {
   institutionName String
   cursor          String?
   createdAt       DateTime  @default(now())
+  /// When every part of a sync last worked.
   lastSyncedAt    DateTime?
+  /// Not synced again before this. Null = never tried. Moving it forward is
+  /// also how a sync claims the bank, so two open tabs can't sync it at once.
+  nextSyncAt      DateTime?
+  /// Why the last sync failed, in words a person can read. Null = it worked.
+  syncError       String?
   /// Linked for balances/holdings only — its institution has no transactions
   /// product (brokerages typically don't). Excluded from syncPlaidTransactions,
   /// which would otherwise throw for the whole household on this item.
@@ -121,6 +127,11 @@ model PlaidAccount {
   /// The only signal for which accounts are actually cards.
   type           String
   subtype        String?
+  /// As of the item's lastSyncedAt. Negative = owed. Null = not loaded yet, or
+  /// the bank no longer reports this account.
+  balance        Decimal? @db.Decimal(14, 2)
+  /// The holdings list Accounts shows, as built in src/server/plaid.ts.
+  holdings       Json?
 
   itemId String
   item   PlaidItem @relation(fields: [itemId], references: [id], onDelete: Cascade)

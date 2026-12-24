@@ -3,7 +3,6 @@
 import { useState } from 'react'
 import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
-import CircularProgress from '@mui/material/CircularProgress'
 import IconButton from '@mui/material/IconButton'
 import Menu from '@mui/material/Menu'
 import MenuItem from '@mui/material/MenuItem'
@@ -22,11 +21,10 @@ interface PageHeaderProps {
   heading: React.ReactNode
   people?: React.ReactNode
   menu?: MenuAction[]
-  busy?: string | false
   add?: { label: string; onClick: () => void }
 }
 
-export function PageHeader({ heading, people, menu, busy, add }: PageHeaderProps) {
+export function PageHeader({ heading, people, menu, add }: PageHeaderProps) {
   const [anchor, setAnchor] = useState<HTMLElement | null>(null)
 
   return (
@@ -39,13 +37,13 @@ export function PageHeader({ heading, people, menu, busy, add }: PageHeaderProps
         {menu && (
           <>
             <IconButton
-              aria-label={busy || 'More actions'}
+              aria-label="More actions"
               aria-haspopup="menu"
               aria-expanded={anchor != null}
               onClick={(e) => setAnchor(e.currentTarget)}
               sx={{ width: 40, height: 40, mr: add ? 0 : -1.25, color: 'text.secondary' }}
             >
-              {busy ? <CircularProgress size={16} color="inherit" /> : <MoreHorizIcon sx={{ fontSize: icon.xl }} />}
+              <MoreHorizIcon sx={{ fontSize: icon.xl }} />
             </IconButton>
             <Menu
               anchorEl={anchor}
