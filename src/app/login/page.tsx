@@ -30,7 +30,7 @@ export default function LoginPage() {
             variant="contained"
             size="large"
             fullWidth
-            onClick={() => signIn('google', { callbackUrl: '/budget' })}
+            onClick={() => signIn('google', { callbackUrl: '/briefing' })}
             sx={{ mt: 1 }}
           >
             Continue with Google

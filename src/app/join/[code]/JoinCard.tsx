@@ -79,7 +79,7 @@ export function JoinCard({
       return
     }
     await update()
-    router.push('/budget')
+    router.push('/briefing')
   }
 
   return (

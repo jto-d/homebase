@@ -33,7 +33,7 @@ export function TopNav({ width }: { width: number }) {
       <Row sx={{ height: 60, maxWidth: width, mx: 'auto' }}>
         <Box
           component={Link}
-          href="/budget"
+          href="/briefing"
           sx={{ typography: 'panelTitle', color: 'text.primary', textDecoration: 'none', py: 1.5, borderRadius: radius.control, ...focusRing }}
         >
           Homebase
