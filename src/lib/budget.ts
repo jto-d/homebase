@@ -10,6 +10,11 @@ export function roundCents(amount: number): number {
   return Math.round(amount * 100) / 100
 }
 
+export function parseMoney(typed: string): number | null {
+  const cleaned = typed.replace(/[$,\s]/g, '')
+  return /^(\d+\.?\d*|\.\d+)$/.test(cleaned) ? roundCents(Number(cleaned)) : null
+}
+
 export function sumMoney<T>(items: readonly T[], of: (item: T) => number): number {
   return items.reduce((cents, item) => cents + toCents(of(item)), 0) / 100
 }

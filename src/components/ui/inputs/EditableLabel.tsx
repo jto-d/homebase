@@ -3,7 +3,7 @@
 import { useCallback, useState } from 'react'
 import Box from '@mui/material/Box'
 import TextField from '@mui/material/TextField'
-import { focusOutline, HOVER } from '@/lib/sx'
+import { focusOutline, HOVER, truncate } from '@/lib/sx'
 import { motion, radius, shadow } from '@/lib/tokens'
 
 interface EditableLabelProps {
@@ -73,6 +73,7 @@ export function EditableLabel({ value, onChange, size = 14, weight = 500 }: Edit
         display: 'inline-flex',
         alignItems: 'center',
         height: 28,
+        maxWidth: '100%',
         px: 0.5,
         cursor: 'text',
         border: '1px solid transparent',
@@ -88,7 +89,9 @@ export function EditableLabel({ value, onChange, size = 14, weight = 500 }: Edit
         transition: `background-color ${motion.fast}`,
       }}
     >
-      {value}
+      <Box component="span" sx={truncate}>
+        {value}
+      </Box>
     </Box>
   )
 }

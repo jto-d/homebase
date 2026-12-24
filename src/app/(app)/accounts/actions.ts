@@ -2,8 +2,16 @@
 
 import { z } from 'zod'
 import { action } from '@/server/action'
-import { renameAccount as rename } from '@/server/accounts'
+import {
+  addManualAccount as addManual,
+  deleteManualAccount as deleteManual,
+  renameAccount as rename,
+  setManualBalance as setBalance,
+} from '@/server/accounts'
+import { ACCOUNT_TYPE_NAMES, MAX_BALANCE } from '@/lib/accountTypes'
 import { createPlaidLinkToken, linkPlaidItem } from '@/server/plaid'
+
+const amount = z.number().min(0).max(MAX_BALANCE)
 
 export const createInvestmentLinkToken = action(
   z.object({}),
@@ -20,4 +28,19 @@ export const renameAccount = action(
   z.object({ id: z.string(), name: z.string() }),
   ({ householdId }, input) => rename(householdId, input),
   { refreshPage: false }
+)
+
+export const addManualAccount = action(
+  z.object({ name: z.string(), type: z.enum(ACCOUNT_TYPE_NAMES), amount, ownerId: z.string().nullable() }),
+  ({ householdId }, input) => addManual(householdId, input)
+)
+
+export const setManualBalance = action(
+  z.object({ id: z.string(), amount }),
+  ({ householdId }, input) => setBalance(householdId, input)
+)
+
+export const deleteManualAccount = action(
+  z.object({ id: z.string() }),
+  ({ householdId }, { id }) => deleteManual(householdId, id)
 )
