@@ -260,6 +260,7 @@ split rows instead of building another badge.
   second half of a double-click would land on the next group's button.
 - `src/lib/updates.ts` decides which financial updates show, and holds every threshold. An update is a sentence, a
   reason and at most one button, built on `UpdateShell`. The first three show; the rest are behind a button.
+- A charge that comes once a month, like rent, is not still to come once this month's has posted, even if it posted early.
 - The server works updates out for every day it could be for the reader (`possibleToday`), and the browser picks its own.
 - `getDigest` seeds a budget for both people, so a charge can always be split.
 - Last week shows until Wednesday because weekend charges post late.
