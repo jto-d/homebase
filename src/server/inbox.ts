@@ -214,26 +214,22 @@ export async function searchTransactions(
 interface BudgetLine {
   name: string
   budget: number
-  carried: number
   spent: number
   remaining: number
   savings?: true
   contributedThisYear?: number
   annualLimit?: number
-  rollsOver?: true
   children?: BudgetLine[]
 }
 
-function budgetLine({ label, budget, carried, spent, isSavings, ytd, annualLimit, rollsOver, children }: BudgetTreeNode): BudgetLine {
+function budgetLine({ label, budget, spent, isSavings, ytd, annualLimit, children }: BudgetTreeNode): BudgetLine {
   return {
     name: label,
     budget,
-    carried,
     spent,
-    remaining: roundCents(budget + carried - spent),
+    remaining: roundCents(budget - spent),
     ...(isSavings ? { savings: true, contributedThisYear: ytd } : {}),
     ...(annualLimit != null ? { annualLimit } : {}),
-    ...(rollsOver ? { rollsOver } : {}),
     ...(children.length > 0 ? { children: children.map(budgetLine) } : {}),
   }
 }

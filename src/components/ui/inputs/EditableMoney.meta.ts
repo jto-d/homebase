@@ -13,5 +13,5 @@ export const editableMoneyMeta = {
   allowedStyles: layoutKeys,
   aliases: ['amount field', 'inline money input'],
   replaces: [],
-  example: '<EditableMoney value={src.amount} onChange={(v) => onSetAmount(src.id, v)} weight={600} />',
+  example: '<EditableMoney label={src.label} value={src.amount} onChange={(v) => onSetAmount(src.id, v)} weight={600} />',
 } satisfies ComponentMeta

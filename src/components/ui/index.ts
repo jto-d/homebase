@@ -1,13 +1,11 @@
 export { Flex, Row, Stack } from './layout/Flex'
 export type { FlexProps } from './layout/Flex'
 export { SurfaceCard } from './layout/SurfaceCard'
-export { VDivider } from './layout/VDivider'
 
 export { CatGlyph } from './data-display/CatGlyph'
 export { Dot } from './data-display/Dot'
 export { Eyebrow } from './data-display/Eyebrow'
 export { ListRow } from './data-display/ListRow'
-export { PanelHeader } from './data-display/PanelHeader'
 export { ProgressBar } from './data-display/ProgressBar'
 export { Stat } from './data-display/Stat'
 

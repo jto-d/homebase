@@ -42,7 +42,7 @@ export const theme = createTheme({
           subtitle1: 'h6', subtitle2: 'h6', body1: 'p', body2: 'p', inherit: 'p',
           wordmark: 'h1', pageTitle: 'h1', title: 'div', panelTitle: 'div', paragraph: 'p',
           bodyStrong: 'div', body: 'div', label: 'div', note: 'div',
-          statHero: 'div', statXl: 'div', statLg: 'div',
+          statXl: 'div', statLg: 'div',
         },
       },
     },

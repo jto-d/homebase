@@ -1,21 +1,21 @@
 'use client'
 
-import { useMemo, useOptimistic, useState, useTransition } from 'react'
+import { useOptimistic, useRef, useState, useTransition } from 'react'
 import Alert from '@mui/material/Alert'
 import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
-import MuiLink from '@mui/material/Link'
 import Typography from '@mui/material/Typography'
-import Link from 'next/link'
+import { toast } from 'sonner'
 import { MonthStepper } from '@/components/MonthStepper'
 import { AppDialog, Row, Stack } from '@/components/ui'
 import { attempt } from '@/lib/attempt'
-import { budgetTotals, buildBudgetTree, type BudgetNodeData } from '@/lib/budget'
+import { budgetTotals, buildBudgetTree, roundCents, sumMoney, type BudgetNodeData, type BudgetTreeNode } from '@/lib/budget'
 import { NEW_CATEGORY, NEW_GROUP, NEW_INCOME, NEW_LINE_ITEM } from '@/lib/budgetDefaults'
-import { monthOrdinal, type MonthSel } from '@/lib/date'
-import { fmtMoney, monthLabel, plural } from '@/lib/format'
+import { closeMonth, type Waiting } from '@/lib/closing'
+import { addMonths, currentMonth, monthOrdinal, type MonthSel } from '@/lib/date'
+import { fmtDollars, monthLabel, monthName } from '@/lib/format'
 import { memberLabel } from '@/lib/members'
-import { space } from '@/lib/tokens'
+import { radius, space } from '@/lib/tokens'
 import type { ActionResult } from '@/server/action'
 import type { BudgetMonth } from '@/server/budget'
 import { useHousehold } from '../HouseholdContext'
@@ -23,14 +23,30 @@ import { LoadingArea } from '../LoadingArea'
 import { PageHeader } from '../PageHeader'
 import { PersonSwitch } from '../PersonSwitch'
 import { useUrlState } from '../useUrlState'
-import { BudgetedPanel } from './BudgetedPanel'
-import { BudgetLedger, type LedgerHandlers } from './BudgetLedger'
+import { BudgetList } from './BudgetList'
 import { DeleteNodeDialog, type PendingDelete } from './DeleteNodeDialog'
-import { IncomePanel } from './IncomePanel'
-import { SummaryStrip } from './SummaryStrip'
+import { MonthNotices } from './MonthNotices'
+import { MonthPanel } from './MonthPanel'
 import * as actions from './actions'
 
-const NONE: Record<string, number> = {}
+type Amounts = Record<string, number>
+
+interface After {
+  done?: () => void
+  fail?: (message: string) => void
+}
+
+const NONE: Amounts = {}
+const NO_NAMES: Record<string, string> = {}
+
+const waitingIn = ({ uncategorized, splitUndecided }: { uncategorized: Waiting; splitUndecided: Waiting }): Waiting => ({
+  count: uncategorized.count + splitUndecided.count,
+  total: sumMoney([uncategorized, splitUndecided], (w) => w.total),
+})
+
+const tellWithUndo = (message: string, undo: () => void) =>
+  toast(message, { duration: 20_000, action: { label: 'Undo', onClick: undo } })
+const toastError = (message: string) => toast.error(message, { duration: Infinity, closeButton: true })
 
 export function BudgetView({
   month,
@@ -43,74 +59,124 @@ export function BudgetView({
 }) {
   const { me, members, budgetStart } = useHousehold()
   const { shown, go, loading } = useUrlState({ ...month, ownerId })
-  const [collapsed, setCollapsed] = useState<Record<string, boolean>>({})
   const [pendingDelete, setPendingDelete] = useState<PendingDelete | null>(null)
   const [confirmCopy, setConfirmCopy] = useState<'partner' | 'lastMonth' | null>(null)
   const [error, setError] = useState<string | null>(null)
 
   const [, startTransition] = useTransition()
-  const [overrides, override] = useOptimistic(NONE, (prev, edit: { key: string; value: number }) => ({
-    ...prev,
-    [edit.key]: edit.value,
+  const [overrides, override] = useOptimistic(NONE, (prev, edits: Amounts) => ({ ...prev, ...edits }))
+  const [names, showName] = useOptimistic(NO_NAMES, (prev, edit: Record<string, string>) => ({ ...prev, ...edit }))
+  const summary = useRef<HTMLDivElement>(null)
+  const inMonth = (field: 'budget' | 'spent', id: string) => `${field}:${month.year}-${month.month}:${id}`
+
+  const nodes: BudgetNodeData[] = data.nodes.map((n) => {
+    const spent = overrides[inMonth('spent', n.id)] ?? n.spent
+    return {
+      ...n,
+      label: names[n.id] ?? n.label,
+      budget: overrides[inMonth('budget', n.id)] ?? n.budget,
+      annualLimit: (overrides[`limit:${n.id}`] ?? n.annualLimit) || null,
+      spent,
+      ytd: roundCents(n.ytd + spent - n.spent),
+    }
+  })
+  const income = data.income.map((i) => ({
+    ...i,
+    label: names[i.id] ?? i.label,
+    amount: overrides[`income:${i.id}`] ?? i.amount,
   }))
 
-  const nodes: BudgetNodeData[] = useMemo(
-    () =>
-      data.nodes.map((n) => ({
-        ...n,
-        budget: overrides[n.id] ?? n.budget,
-        annualLimit: overrides[`limit:${n.id}`] ?? n.annualLimit,
-        spent: overrides[`spent:${n.id}`] ?? n.spent,
-      })),
-    [data.nodes, overrides]
-  )
-  const income = useMemo(
-    () => data.income.map((i) => ({ ...i, amount: overrides[i.id] ?? i.amount })),
-    [data.income, overrides]
-  )
+  const roots = buildBudgetTree(nodes)
+  const totals = budgetTotals(roots, income)
+  const monthOver = Math.round(totals.spendingRemaining) < 0
+  const empty = totals.budgeted === 0
+  const waiting = waitingIn(data)
+  const last = addMonths(month, -1)
+  const ahead = monthOrdinal(month) - monthOrdinal(currentMonth())
+  const close = ahead < 0 ? closeMonth(roots, income, waiting) : null
+  const lastClose = data.lastMonth && closeMonth(buildBudgetTree(data.lastMonth.nodes), income, waitingIn(data.lastMonth))
+  const lastEmpty = data.lastMonth != null && lastClose == null
 
-  const roots = useMemo(() => buildBudgetTree(nodes), [nodes])
-  const totals = useMemo(() => budgetTotals(roots, income), [roots, income])
-
-  function run(fire: () => Promise<ActionResult<unknown>>, optimistic?: { key: string; value: number }) {
+  function run(
+    fire: () => Promise<ActionResult<unknown>>,
+    { show, done, fail = setError }: After & { show?: () => void } = {}
+  ) {
     startTransition(async () => {
-      if (optimistic) override(optimistic)
+      show?.()
       const result = await attempt(fire())
-      setError(result.error ?? null)
+      if (result.error) return fail(result.error)
+      setError(null)
+      done?.()
     })
   }
 
-  const handlers: LedgerHandlers = {
-    onAddGroup: () => run(() => actions.addNode({ ownerId, parentId: null, ...NEW_GROUP })),
-    onAddChild: (parentId) => {
-      const isGroup = nodes.find((n) => n.id === parentId)?.parentId == null
-      setCollapsed((prev) => ({ ...prev, [parentId]: false }))
-      return run(() => actions.addNode({ ownerId, parentId, ...(isGroup ? NEW_CATEGORY : NEW_LINE_ITEM) }))
-    },
-    onRename: (id, label) => run(() => actions.renameNode({ id, label })),
-    onDelete: (node) => setPendingDelete(node),
-    onBudget: (id, budget) => run(() => actions.setNodeBudget({ id, ...month, budget }), { key: id, value: budget }),
-    onContributed: (id, spent) =>
-      run(() => actions.setContributed({ id, ...month, amount: spent }), { key: `spent:${id}`, value: spent }),
-    onAnnualLimit: (id, annualLimit) =>
-      run(() => actions.setAnnualLimit({ id, annualLimit }), { key: `limit:${id}`, value: annualLimit }),
-    onRollover: (id, rollsOver) => run(() => actions.setRollover({ id, rollsOver })),
-    onToggle: (id) => setCollapsed((prev) => ({ ...prev, [id]: !prev[id] })),
+  const focusSummary = () => summary.current?.focus({ preventScroll: true })
+
+  function add(parentId: string | null) {
+    const parent = nodes.find((n) => n.id === parentId)
+    const kind = !parent ? NEW_GROUP : parent.parentId == null ? NEW_CATEGORY : NEW_LINE_ITEM
+    run(() => actions.addNode({ ownerId, parentId, ...kind }))
+  }
+
+  const addIncome = () => run(() => actions.addIncome({ ownerId, ...NEW_INCOME, amount: 0 }))
+
+  const contribute = (items: { id: string; amount: number }[], after?: After) =>
+    run(() => actions.setContributed({ ...month, items }), {
+      show: () => override(Object.fromEntries(items.map((i) => [inMonth('spent', i.id), i.amount]))),
+      ...after,
+    })
+
+  const setLimit = ({ id, label, annualLimit: before }: BudgetTreeNode, annualLimit: number) => {
+    const save = (value: number, after?: After) =>
+      run(() => actions.setAnnualLimit({ id, annualLimit: value }), { show: () => override({ [`limit:${id}`]: value }), ...after })
+    save(annualLimit, {
+      done: () => {
+        if (annualLimit === 0) tellWithUndo(`Removed the yearly limit for ${label}.`, () => save(before!, { fail: toastError }))
+      },
+    })
+  }
+
+  function settle() {
+    if (!close) return
+    const before = close.moves.map(({ line }) => ({ id: line.id, amount: line.spent }))
+    const after = close.moves.map(({ line, amount }) => ({ id: line.id, amount: roundCents(line.spent + amount) }))
+    focusSummary()
+    contribute(after, {
+      done: () => tellWithUndo(`Marked ${fmtDollars(close.toMove)} as moved.`, () => contribute(before, { fail: toastError })),
+    })
+  }
+
+  const copyLastMonth = () =>
+    run(() => actions.copyBudgetFromLastMonth({ ownerId, ...month }), {
+      done: () => toast(`Copied ${monthName(last)}’s amounts.`),
+    })
+
+  function copyFromNotice() {
+    focusSummary()
+    copyLastMonth()
   }
 
   const viewed = members.find((m) => m.id === ownerId)
   const other = members.find((m) => m.id !== ownerId)
-  const waiting = data.uncategorized.count + data.splitUndecided.count
-  const atBudgetStart = budgetStart != null && monthOrdinal(month) <= monthOrdinal(budgetStart)
+  const canCopy = budgetStart == null || monthOrdinal(month) > monthOrdinal(budgetStart)
+  const briefingHref = `/briefing?ownerId=${ownerId}`
 
   return (
-    <Stack gap={3}>
+    <Stack gap={2}>
       <PageHeader
         heading={<MonthStepper title="Budget" value={shown} onChange={go} min={budgetStart} />}
         people={other && <PersonSwitch value={shown.ownerId} onChange={(id) => go({ ownerId: id })} />}
         menu={[
-          { label: 'Copy from last month', disabled: atBudgetStart, onClick: () => setConfirmCopy('lastMonth') },
-          ...(other ? [{ label: `Copy from ${memberLabel(other)}`, onClick: () => setConfirmCopy('partner') }] : []),
+          {
+            label: `Copy ${monthName(last)}’s amounts`,
+            disabled: loading || !canCopy,
+            onClick: empty ? copyLastMonth : () => setConfirmCopy('lastMonth'),
+          },
+          ...(other
+            ? [{ label: `Copy from ${memberLabel(other)}`, disabled: loading, onClick: () => setConfirmCopy('partner') }]
+            : []),
+          { label: 'Add group', disabled: loading, onClick: () => add(null) },
+          { label: 'Add income', disabled: loading, onClick: addIncome },
         ]}
       />
 
@@ -121,37 +187,60 @@ export function BudgetView({
       )}
 
       <LoadingArea loading={loading}>
-        <SummaryStrip totals={totals} sel={month} />
-        {waiting > 0 && (
-          <Typography variant="paragraph" sx={{ color: 'text.secondary' }}>
-            {fmtMoney(data.uncategorized.total + data.splitUndecided.total)} in {plural(waiting, 'charge')}{' '}
-            {waiting === 1 ? "isn't" : "aren't"} counted yet.{' '}
-            <MuiLink component={Link} href={`/briefing?ownerId=${ownerId}`}>
-              Review
-            </MuiLink>
-          </Typography>
-        )}
-
         <Box
           sx={{
+            bgcolor: 'background.paper',
+            border: '1px solid',
+            borderColor: 'divider',
+            borderRadius: radius.field,
             display: 'grid',
-            gridTemplateColumns: { xs: '1fr', lg: 'minmax(0, 1fr) 344px' },
-            gap: 3,
-            alignItems: 'start',
+            gridTemplateColumns: { xs: 'minmax(0, 1fr)', md: 'minmax(0, 1fr) 336px' },
           }}
         >
-          <BudgetLedger roots={roots} totals={totals} collapsed={collapsed} handlers={handlers} />
-          <Stack gap={3}>
-            <BudgetedPanel totals={totals} />
-            <IncomePanel
-              income={income}
-              total={totals.income}
-              onAdd={() => run(() => actions.addIncome({ ownerId, ...NEW_INCOME, amount: 0 }))}
-              onRename={(id, label) => run(() => actions.renameIncome({ id, label }))}
-              onSetAmount={(id, amount) => run(() => actions.setIncomeAmount({ id, amount }), { key: id, value: amount })}
-              onRemove={(id) => run(() => actions.removeIncome({ id }))}
+          <Box sx={{ order: { xs: 2, md: 1 }, minWidth: 0 }}>
+            <MonthNotices
+              month={month}
+              empty={empty}
+              onCopy={canCopy && !lastEmpty ? copyFromNotice : undefined}
+              lastClose={ahead === 0 ? lastClose : null}
+              onOpenLast={() => go(last)}
+              waiting={close ? null : waiting}
+              briefingHref={briefingHref}
             />
-          </Stack>
+            <BudgetList
+              roots={roots}
+              monthOver={monthOver}
+              onAdd={add}
+              onRename={(id, label) => run(() => actions.renameNode({ id, label }), { show: () => showName({ [id]: label }) })}
+              onDelete={({ id, label, children }) =>
+                setPendingDelete({ id, label, childCount: children.reduce((sum, c) => sum + 1 + c.children.length, 0) })
+              }
+              onBudget={(id, budget) =>
+                run(() => actions.setNodeBudget({ id, ...month, budget }), { show: () => override({ [inMonth('budget', id)]: budget }) })
+              }
+              onSpent={(id, amount) => contribute([{ id, amount }])}
+              onLimit={setLimit}
+            />
+          </Box>
+          <MonthPanel
+            month={month}
+            roots={roots}
+            totals={totals}
+            monthOver={monthOver}
+            close={close}
+            waitingCount={waiting.count}
+            dailySpend={data.dailySpend}
+            income={income}
+            briefingHref={briefingHref}
+            summaryRef={summary}
+            onSettle={settle}
+            onAddIncome={addIncome}
+            onRenameIncome={(id, label) => run(() => actions.renameIncome({ id, label }), { show: () => showName({ [id]: label }) })}
+            onSetIncome={(id, amount) =>
+              run(() => actions.setIncomeAmount({ id, amount }), { show: () => override({ [`income:${id}`]: amount }) })
+            }
+            onRemoveIncome={(id) => run(() => actions.removeIncome({ id }))}
+          />
         </Box>
       </LoadingArea>
 
@@ -188,7 +277,7 @@ export function BudgetView({
             size="small"
             onClick={() => {
               setConfirmCopy(null)
-              run(() => actions.copyBudgetFromLastMonth({ ownerId, ...month }))
+              copyLastMonth()
             }}
           >
             Copy amounts

@@ -61,9 +61,7 @@ export const DEFAULT_GROUPS: DefaultGroup[] = [
   },
 ]
 
-export const DEFAULT_INCOME: { label: string; sub: string }[] = [
-  { label: 'Salary', sub: 'Net, monthly' },
-]
+export const DEFAULT_INCOME = [{ label: 'Salary' }]
 
 export const NEW_GROUP = { label: 'New group', icon: 'banknote' }
 export const NEW_CATEGORY = { label: 'New category', icon: 'banknote' }

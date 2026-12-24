@@ -172,7 +172,7 @@ const handler = createMcpHandler(
       'get_budget',
       {
         description:
-          "One person's budget for a month. A parent's figures already include its children. remaining = budget + carried - spent. On a line marked savings, spent is the amount contributed that month and contributedThisYear is January through that month. annualLimit is the most that line should get in a year. A line with rollsOver keeps what is left, or owed, for the next month. income is a standing monthly figure, the same for every month. Only filed charges count. `uncategorized` is that person's and joint charges with no category yet, and `splitUndecided` is charges whose split is not decided: neither is in these figures. If either is not zero, say the figures are incomplete.",
+          "One person's budget for a month. A parent's figures already include its children. remaining = budget - spent, and nothing carries into the next month. On a line marked savings, spent is the amount contributed that month and contributedThisYear is January through that month. annualLimit is the most that line should get in a year. income is a standing monthly figure, the same for every month. Only filed charges count. `uncategorized` is that person's and joint charges with no category yet, and `splitUndecided` is charges whose split is not decided: neither is in these figures. If either is not zero, say the figures are incomplete.",
         inputSchema: z.strictObject({
           month,
           person: person.optional().describe('First name or email. Default: the caller.'),
