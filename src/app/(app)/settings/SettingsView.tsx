@@ -51,7 +51,12 @@ export function SettingsView() {
 
   async function handleCopy() {
     if (!inviteUrl) return
-    await navigator.clipboard.writeText(inviteUrl)
+    try {
+      await navigator.clipboard.writeText(inviteUrl)
+    } catch {
+      return showError('Couldn’t copy the link. Select it and copy it yourself.')
+    }
+    clearError()
     setCopied(true)
     setTimeout(() => setCopied(false), 2000)
   }
