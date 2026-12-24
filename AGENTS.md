@@ -348,6 +348,11 @@ still hold real old data, so never delete or rewrite old rows. Deleting a model 
 - `setUpBetween` picks between perks that replace each other, by when the person turned the membership on: DoorDash is
   monthly or quarterly on United and Aeroplan cards, never both. `yearlyOptIn` means last year's opt-in no longer counts.
 - `sharedLimit` marks perks that don't add up across one person's cards: one DoorDash account uses one card's credits at a time.
+- A credit that needs a membership names it in `setUpWith`, so its set-up date is the `enrolledAt` on the membership's row.
+  Find that row with `setUpKey`, never the credit's own key.
+- Using a perk nobody said was set up is allowed: the use proves it was, so it saves the date. Undoing the use keeps that date.
+- Changing or clearing which card an account is only unlinks the old `CreditCard` row, and choosing that card again brings
+  its uses back. Unlinked cards are not listed: old rows may be cards nobody has anymore.
 - Leave out perks that must be earned by spending or by a number of rides. Nothing records when they were earned.
 - `LAST_USE` counts four years from the last credit. `ONCE` is a membership to turn on by `endsOn`, not a credit.
 - `CreditCard.plaidAccountId` is `PlaidAccount.id`, not Plaid's own `account_id` that `PlaidAccount.plaidAccountId` holds.

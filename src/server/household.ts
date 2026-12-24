@@ -1,3 +1,4 @@
+import type { Prisma } from '@prisma/client'
 import { cache } from 'react'
 import { prisma } from '@/lib/prisma'
 import { UserFacingError } from '@/lib/errors'
@@ -21,8 +22,8 @@ export const getHousehold = cache(async () => {
 
 export type HouseholdData = Awaited<ReturnType<typeof getHousehold>>
 
-export async function assertMember(householdId: string, userId: string): Promise<void> {
-  const member = await prisma.user.count({ where: { id: userId, householdId } })
+export async function assertMember(householdId: string, userId: string, tx: Prisma.TransactionClient = prisma): Promise<void> {
+  const member = await tx.user.count({ where: { id: userId, householdId } })
   if (member === 0) throw new UserFacingError('That person is not in your household')
 }
 
