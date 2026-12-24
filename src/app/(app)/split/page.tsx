@@ -1,4 +1,4 @@
-import { monthFromParams } from '@/lib/budget'
+import { monthFromParams } from '@/lib/date'
 import { getSplitMonth } from '@/server/split'
 import { SplitView } from './SplitView'
 

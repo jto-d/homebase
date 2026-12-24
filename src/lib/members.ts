@@ -18,6 +18,10 @@ export function memberLabel(user: { name?: string | null; email: string }): stri
   return user.name?.trim() || user.email.split('@')[0]
 }
 
+export function firstName(user: { name?: string | null; email: string }): string {
+  return memberLabel(user).split(' ')[0]
+}
+
 export function memberInitial(user: { name?: string | null; email: string }): string {
   return (memberLabel(user)[0] ?? '?').toUpperCase()
 }

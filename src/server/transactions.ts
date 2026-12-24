@@ -4,9 +4,9 @@ import {
   replaceSplits,
   scaleSplits,
   shareCents,
+  splitsFit,
   sumMoney,
   toCents,
-  validateSplits,
   type BudgetLeaf,
   type SplitInput,
 } from '@/lib/budget'
@@ -46,7 +46,7 @@ export function filingOf(
   }
 }
 
-export function matchCategory(leaves: readonly BudgetLeaf[], category: string): BudgetLeaf[] {
+export function matchCategory<T extends { path: string }>(leaves: readonly T[], category: string): T[] {
   const normalize = (path: string) => path.trim().replace(/\s*[›>]\s*/g, '›').toLowerCase()
   const matches = leaves.filter((l) => normalize(l.path) === normalize(category))
   if (matches.length === 0) {
@@ -126,14 +126,6 @@ export async function getTransactions({ year, month, ownerId, q }: MonthSel & { 
 export type Transactions = Awaited<ReturnType<typeof getTransactions>>
 export type Charge = Transactions['charges'][number]
 
-async function assertBudgets(householdId: string, budgetIds: readonly string[]): Promise<void> {
-  if (budgetIds.length === 0) return
-  const filable = new Set((await fileableLeaves(householdId)).map((l) => l.id))
-  if (!budgetIds.every((id) => filable.has(id))) {
-    throw new UserFacingError('Budget not found, or it cannot be filed into')
-  }
-}
-
 export function splitsFor(
   leaves: readonly BudgetLeaf[],
   payerId: string,
@@ -145,17 +137,16 @@ export function splitsFor(
   const splits: SplitInput[] = []
   if (payerCents > 0) {
     const payerLeaf = leaves.find((l) => l.ownerId === payerId && l.path === path)
-    if (!payerLeaf) throw new UserFacingError(`No "${path}" budget to file into`)
+    if (!payerLeaf) throw new UserFacingError(`The person who paid has no "${path}" category`)
     splits.push({ budgetId: payerLeaf.id, amount: payerCents / 100 })
   }
   if (partnerCents != null && partnerCents > 0) {
     const partnerLeaf = leaves.find((l) => l.ownerId !== payerId && l.path === path)
-    if (!partnerLeaf) throw new UserFacingError(`Only one of you has a "${path}" budget, so it can't be split`)
+    if (!partnerLeaf) throw new UserFacingError(`Only one of you has a "${path}" category, so it can’t be split`)
     splits.push({ budgetId: partnerLeaf.id, amount: partnerCents / 100 })
   }
 
-  const decision = validateSplits(amount, splits)
-  if (!decision.ok) throw new UserFacingError(decision.error)
+  if (!splitsFit(amount, splits)) throw new UserFacingError('The partner share must be between $0 and the full charge')
   return splits
 }
 
@@ -167,14 +158,8 @@ async function refileTransaction(
   path: string | null,
   partnerCents: number | null
 ): Promise<void> {
-  if (path == null) {
-    await prisma.$transaction((tx) => replaceSplits(tx, txnId, []))
-    await prisma.transaction.update({ where: { id: txnId }, data: { shared: null } })
-    return
-  }
-
-  const splits = splitsFor(await fileableLeaves(householdId), payerId, amount, path, partnerCents)
-  const shared = partnerCents == null ? null : partnerCents > 0
+  const splits = path == null ? [] : splitsFor(await fileableLeaves(householdId), payerId, amount, path, partnerCents)
+  const shared = path == null || partnerCents == null ? null : partnerCents > 0
 
   await prisma.$transaction(async (tx) => {
     await replaceSplits(tx, txnId, splits)
@@ -184,20 +169,18 @@ async function refileTransaction(
 
 export async function createTransaction(
   householdId: string,
-  { merchant, date, amount, ownerId, note, budgetId }: {
+  { merchant, date, amount, ownerId, note }: {
     merchant: string
     date: string
     amount: number
     ownerId?: string | null
     note?: string | null
-    budgetId?: string | null
   }
 ): Promise<{ id: string }> {
   const name = merchant.trim()
-  if (!name) throw new UserFacingError('Give the transaction a merchant')
+  if (!name) throw new UserFacingError('Give the charge a merchant')
   if (amount <= 0) throw new UserFacingError('Amount must be more than $0')
   if (ownerId) await assertMember(householdId, ownerId)
-  if (budgetId) await assertBudgets(householdId, [budgetId])
 
   return prisma.transaction.create({
     data: {
@@ -207,84 +190,61 @@ export async function createTransaction(
       amount,
       ownerId: ownerId ?? null,
       note: note?.trim() || null,
-      splits: budgetId ? { create: [{ budgetId, amount }] } : undefined,
     },
     select: { id: true },
   })
 }
 
-export async function updateTransaction(
+export async function setTransactionAmount(
   householdId: string,
-  args: {
-    id: string
-    merchant?: string | null
-    date?: string | null
-    amount?: number | null
-    note?: string | null
-    ownerId?: string | null
-  }
-): Promise<{ id: string }> {
+  { id, amount }: { id: string; amount: number }
+): Promise<void> {
   const existing = await prisma.transaction.findFirst({
-    where: { id: args.id, householdId },
-    select: {
-      id: true,
-      amount: true,
-      originalAmount: true,
-      splits: { select: { budgetId: true, amount: true } },
-    },
+    where: { id, householdId },
+    select: { amount: true, originalAmount: true, splits: { select: { budgetId: true, amount: true } } },
   })
-  if (!existing) throw new UserFacingError('Transaction not found')
+  if (!existing) throw new UserFacingError('Charge not found')
+  if (amount <= 0) throw new UserFacingError('Amount must be more than $0')
+  if (existing.amount.equals(amount)) return
 
-  const merchant = args.merchant?.trim()
-  if (args.merchant != null && !merchant) throw new UserFacingError('Give the transaction a merchant')
-  if (args.amount != null && args.amount <= 0) throw new UserFacingError('Amount must be more than $0')
-  if (args.ownerId) await assertMember(householdId, args.ownerId)
-
-  const amountChanged = args.amount != null && !existing.amount.equals(args.amount)
-  const nextAmount = args.amount
-  const originalAmount = amountChanged && nextAmount != null
-    ? (existing.originalAmount ?? existing.amount).equals(nextAmount)
-      ? null
-      : (existing.originalAmount ?? existing.amount)
-    : undefined
-
-  let nextSplits: SplitInput[] | undefined
-  let unfile = false
-  if (amountChanged && nextAmount != null && existing.splits.length > 0) {
-    const scaled = scaleSplits(
-      existing.amount.toNumber(),
-      nextAmount,
-      existing.splits.map((s) => ({ budgetId: s.budgetId, amount: s.amount.toNumber() }))
-    )
-    const decision = validateSplits(nextAmount, scaled)
-    if (decision.ok) nextSplits = scaled
-    else unfile = true
-  }
+  const imported = existing.originalAmount ?? existing.amount
+  const scaled = scaleSplits(
+    existing.amount.toNumber(),
+    amount,
+    existing.splits.map((s) => ({ budgetId: s.budgetId, amount: s.amount.toNumber() }))
+  )
+  const stillFits = splitsFit(amount, scaled)
 
   await prisma.$transaction(async (tx) => {
-    if (nextSplits) await replaceSplits(tx, existing.id, nextSplits)
-    if (unfile) await replaceSplits(tx, existing.id, [])
-    if (args.note !== undefined) await tx.agentProposal.deleteMany({ where: { transactionId: existing.id } })
+    await replaceSplits(tx, id, stillFits ? scaled : [])
     await tx.transaction.update({
-      where: { id: existing.id },
+      where: { id },
       data: {
-        ...(merchant ? { merchant } : {}),
-        ...(args.date != null ? { date: parseDateOnly(args.date) } : {}),
-        ...(args.amount != null ? { amount: args.amount } : {}),
-        ...(originalAmount !== undefined ? { originalAmount } : {}),
-        ...(args.note !== undefined ? { note: args.note?.trim() || null } : {}),
-        ...(args.ownerId !== undefined ? { ownerId: args.ownerId ?? null } : {}),
-        ...(unfile ? { shared: null } : {}),
+        amount,
+        originalAmount: imported.equals(amount) ? null : imported,
+        ...(stillFits ? {} : { shared: null }),
       },
     })
   })
+}
 
-  return { id: existing.id }
+export async function setTransactionNote(
+  householdId: string,
+  { id, note }: { id: string; note: string }
+): Promise<void> {
+  await prisma.$transaction(async (tx) => {
+    const { count } = await tx.transaction.updateMany({
+      where: { id, householdId },
+      data: { note: note.trim() || null },
+    })
+    if (count === 0) throw new UserFacingError('Charge not found')
+    await tx.agentProposal.deleteMany({ where: { transactionId: id } })
+  })
 }
 
 export async function setTransactionCategory(
   { userId, householdId }: Viewer,
-  { id, path }: { id: string; path?: string | null }
+  { id, path }: { id: string; path: string }
 ): Promise<void> {
   const txn = await prisma.transaction.findFirst({
     where: { id, householdId },
@@ -295,7 +255,7 @@ export async function setTransactionCategory(
       splits: { select: { amount: true, budget: { select: { ownerId: true } } } },
     },
   })
-  if (!txn) throw new UserFacingError('Transaction not found')
+  if (!txn) throw new UserFacingError('Charge not found')
   const payerId = txn.ownerId ?? userId
   const partnerCents =
     txn.shared == null
@@ -304,14 +264,7 @@ export async function setTransactionCategory(
           .filter((s) => s.budget.ownerId !== payerId)
           .reduce((sum, s) => sum + toCents(s.amount.toNumber()), 0)
 
-  await refileTransaction(
-    householdId,
-    payerId,
-    id,
-    txn.amount.toNumber(),
-    path ?? null,
-    path != null ? partnerCents : null
-  )
+  await refileTransaction(householdId, payerId, id, txn.amount.toNumber(), path, partnerCents)
 }
 
 async function filedTransaction(householdId: string, id: string) {
@@ -319,11 +272,11 @@ async function filedTransaction(householdId: string, id: string) {
     where: { id, householdId },
     select: { amount: true, ownerId: true, splits: { select: { budgetId: true }, take: 1 } },
   })
-  if (!txn) throw new UserFacingError('Transaction not found')
-  if (txn.splits.length === 0) throw new UserFacingError('Pick a budget category first')
+  if (!txn) throw new UserFacingError('Charge not found')
+  if (txn.splits.length === 0) throw new UserFacingError('Pick a category first')
 
-  const leaf = (await fileableLeaves(householdId)).find((l) => l.id === txn.splits[0]!.budgetId)
-  if (!leaf) throw new UserFacingError('Budget not found')
+  const leaf = (await fileableLeaves(householdId)).find((l) => l.id === txn.splits[0].budgetId)
+  if (!leaf) throw new UserFacingError('That category can’t take charges anymore. Pick another one first.')
   return { amount: txn.amount.toNumber(), ownerId: txn.ownerId, path: leaf.path }
 }
 
@@ -335,7 +288,7 @@ export async function setTransactionSplitAmount(
   const totalCents = toCents(txn.amount)
   const partnerCents = toCents(partnerAmount)
   if (partnerCents < 0 || partnerCents > totalCents) {
-    throw new UserFacingError('The partner share must be between $0 and the transaction total')
+    throw new UserFacingError('The partner share must be between $0 and the full charge')
   }
 
   await refileTransaction(householdId, txn.ownerId ?? userId, id, txn.amount, txn.path, partnerCents)
@@ -362,7 +315,7 @@ async function fileTransaction(
     filedWhere(householdId).then((where) => prisma.transaction.count({ where: { AND: [{ id, householdId }, where] } })),
     fileableLeaves(householdId),
   ])
-  if (!txn) throw new UserFacingError('Transaction not found')
+  if (!txn) throw new UserFacingError('Charge not found')
   const now = filingOf(txn, userId, leaves)
   if (filed > 0 && !overwrite) {
     throw new UserFacingError(
@@ -382,11 +335,11 @@ async function fileTransaction(
   const partnerCents =
     partnerPercent != null ? shareCents(amount, partnerPercent) : share == null ? null : toCents(share)
   if (partnerCents != null && !(partnerCents >= 0 && partnerCents <= totalCents)) {
-    throw new UserFacingError('The partner share must be between $0 and the transaction total')
+    throw new UserFacingError('The partner share must be between $0 and the full charge')
   }
 
   const payable = leaves.filter((l) => (l.ownerId === payerId) === (partnerCents ?? 0) < totalCents)
-  const { path } = matchCategory(payable, category)[0]!
+  const { path } = matchCategory(payable, category)[0]
   await refileTransaction(householdId, payerId, id, amount, path, partnerCents)
   return { merchant: txn.merchant, amount, category: path, partnerAmount: partnerCents == null ? null : partnerCents / 100 }
 }
@@ -407,5 +360,5 @@ export async function deleteTransaction(householdId: string, { id }: { id: strin
   const { count } = await prisma.transaction.deleteMany({
     where: { id, householdId },
   })
-  if (count === 0) throw new UserFacingError('Transaction not found')
+  if (count === 0) throw new UserFacingError('Charge not found')
 }

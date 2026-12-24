@@ -8,14 +8,13 @@ import MuiLink from '@mui/material/Link'
 import Typography from '@mui/material/Typography'
 import Link from 'next/link'
 import DeleteOutlineIcon from '@mui/icons-material/DeleteOutlineOutlined'
-import HandshakeIcon from '@mui/icons-material/HandshakeOutlined'
 import { MonthStepper } from '@/components/MonthStepper'
 import { MemberAvatar } from '@/components/MemberAvatar'
 import { ExitList, Eyebrow, ListRow, Row, Stack, SurfaceCard } from '@/components/ui'
 import { attempt } from '@/lib/attempt'
 import type { MonthSel } from '@/lib/date'
-import { fmtDay, fmtMoney } from '@/lib/format'
-import { memberLabel } from '@/lib/members'
+import { fmtDay, fmtMoney, monthLabel } from '@/lib/format'
+import { firstName } from '@/lib/members'
 import { clearError, showDone, showError } from '@/lib/notify'
 import { tabularNums } from '@/lib/sx'
 import { useHeld } from '@/lib/useHeld'
@@ -41,7 +40,7 @@ export function SplitView({ month, data }: { month: MonthSel; data: SplitMonth }
       const { error } = await attempt(deleteSettlement({ id }))
       if (error) return showError(error)
       clearError()
-      showDone('Deleted the settlement.', () => restore(settlement))
+      showDone('Deleted the payment.', () => restore(settlement))
     })
   }
 
@@ -53,10 +52,10 @@ export function SplitView({ month, data }: { month: MonthSel; data: SplitMonth }
 
   if (partner == null) {
     return (
-      <Stack gap={2} sx={{ maxWidth: 640, mx: 'auto', py: 8, textAlign: 'center' }} align="center">
-        <Typography variant="pageTitle">Split</Typography>
+      <Stack gap={3}>
+        <PageHeader heading={<Typography variant="pageTitle">Split</Typography>} />
         <Typography variant="paragraph" sx={{ color: 'text.secondary' }}>
-          Pair up with someone to track who owes who.{' '}
+          Pair up with someone to track who owes what.{' '}
           <MuiLink component={Link} href="/settings">
             Invite a partner
           </MuiLink>
@@ -73,9 +72,7 @@ export function SplitView({ month, data }: { month: MonthSel; data: SplitMonth }
   const debtor = members.find((m) => m.id === outstanding.debtorUserId) ?? me
   const creditor = members.find((m) => m.id === outstanding.creditorUserId) ?? partner
 
-  function labelFor(userId: string): string {
-    return userId === me.id ? 'you' : memberLabel(partner!)
-  }
+  const labelFor = (userId: string) => (userId === me.id ? 'you' : firstName(partner))
 
   return (
     <Stack gap={3}>
@@ -85,18 +82,15 @@ export function SplitView({ month, data }: { month: MonthSel; data: SplitMonth }
         <SurfaceCard>
           <Row justify="between" align="center" gap={2} sx={{ px: 2.5, py: 3 }}>
             <Row gap={1.5} align="center">
-              <MemberAvatar member={square ? me : debtor} size={40} />
-              <Stack gap={0.25}>
-                <Eyebrow>Balance</Eyebrow>
-                <Typography variant="title">
-                  {square
-                    ? "You're square"
-                    : `${debtor.id === me.id ? 'You' : memberLabel(debtor)} ${debtor.id === me.id ? 'owe' : 'owes'} ${creditor.id === me.id ? 'you' : memberLabel(creditor)} ${fmtMoney(outstanding.amount)}`}
-                </Typography>
-              </Stack>
+              {!square && <MemberAvatar member={debtor} size={40} />}
+              <Typography variant="title">
+                {square
+                  ? 'You’re settled up'
+                  : `${debtor.id === me.id ? 'You' : firstName(debtor)} ${debtor.id === me.id ? 'owe' : 'owes'} ${creditor.id === me.id ? 'you' : firstName(creditor)} ${fmtMoney(outstanding.amount)}`}
+              </Typography>
             </Row>
             {!square && (
-              <Button variant="contained" startIcon={<HandshakeIcon />} onClick={() => setSettleOpen(true)}>
+              <Button variant="contained" onClick={() => setSettleOpen(true)} sx={{ flex: 'none' }}>
                 Settle up
               </Button>
             )}
@@ -105,11 +99,11 @@ export function SplitView({ month, data }: { month: MonthSel; data: SplitMonth }
 
         <SurfaceCard>
           <Box sx={{ px: 2.5, pt: 2, pb: 0.5 }}>
-            <Eyebrow>This month&rsquo;s shared costs</Eyebrow>
+            <Eyebrow>Shared charges</Eyebrow>
           </Box>
           {items.length === 0 ? (
             <Typography variant="paragraph" sx={{ color: 'text.secondary', px: 2.5, pt: 1, pb: 3 }}>
-              Nothing shared this month.
+              No shared charges in {monthLabel(month.year, month.month)}.
             </Typography>
           ) : (
             items.map((item, i) => (
@@ -120,7 +114,7 @@ export function SplitView({ month, data }: { month: MonthSel; data: SplitMonth }
                   </Typography>
                   <Typography variant="label" noWrap sx={{ color: 'text.secondary' }}>
                     {fmtDay(item.date)} · Paid by {labelFor(item.payerUserId)}
-                    {item.owed !== item.amount && ` · of ${fmtMoney(item.amount)}`}
+                    {item.owed !== item.amount && ` · ${fmtMoney(item.amount)} total`}
                   </Typography>
                 </Stack>
                 <Typography variant="bodyStrong" sx={{ width: 96, textAlign: 'right', ...tabularNums }}>
@@ -134,31 +128,31 @@ export function SplitView({ month, data }: { month: MonthSel; data: SplitMonth }
             {settlements.length > 0 && (
               <Box key="settlements">
                 <Box sx={{ px: 2.5, pt: 2, pb: 0.5 }}>
-                  <Eyebrow>Settlements</Eyebrow>
+                  <Eyebrow>Payments</Eyebrow>
                 </Box>
                 <ExitList grow>
                   {settlements.map((s, i) => (
                     <ListRow key={s.id} last={i === settlements.length - 1}>
                       <Stack sx={{ flex: 1, minWidth: 0 }}>
                         <Typography variant="bodyStrong" noWrap>
-                          {s.fromUserId === me.id ? 'You' : memberLabel(partner)} paid{' '}
-                          {s.toUserId === me.id ? 'you' : memberLabel(partner)}
+                          {s.fromUserId === me.id ? 'You' : firstName(partner)} paid{' '}
+                          {labelFor(s.toUserId)}
                         </Typography>
                         <Typography variant="label" noWrap sx={{ color: 'text.secondary' }}>
                           {fmtDay(s.date)}
                           {s.note ? ` · ${s.note}` : ''}
                         </Typography>
                       </Stack>
-                      <Typography variant="bodyStrong" sx={{ width: 96, textAlign: 'right', ...tabularNums }}>
-                        {fmtMoney(s.amount)}
-                      </Typography>
                       <IconButton
                         size="small"
-                        aria-label="Delete settlement"
+                        aria-label={`Delete the ${fmtMoney(s.amount)} payment`}
                         onClick={(e) => e.detail < 2 && remove(s)}
                       >
                         <DeleteOutlineIcon fontSize="small" />
                       </IconButton>
+                      <Typography variant="bodyStrong" sx={{ width: 96, textAlign: 'right', ...tabularNums }}>
+                        {fmtMoney(s.amount)}
+                      </Typography>
                     </ListRow>
                   ))}
                 </ExitList>

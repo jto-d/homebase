@@ -26,7 +26,7 @@ export const setNodeBudget = action(z.object({ id, ...monthFields, budget: amoun
   budget.setNodeBudget(householdId, input)
 )
 
-export const setAnnualLimit = action(z.object({ id, annualLimit: amount.nullable() }), ({ householdId }, input) =>
+export const setAnnualLimit = action(z.object({ id, annualLimit: amount }), ({ householdId }, input) =>
   budget.setNodeAnnualLimit(householdId, input)
 )
 

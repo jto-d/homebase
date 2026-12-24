@@ -5,6 +5,8 @@ import Box from '@mui/material/Box'
 import Menu from '@mui/material/Menu'
 import MenuItem from '@mui/material/MenuItem'
 import Typography from '@mui/material/Typography'
+import { PATH_SEPARATOR } from '@/lib/budget'
+import { capitalize } from '@/lib/format'
 import { COARSE, focusOutline, HOVER } from '@/lib/sx'
 import { motion, radius } from '@/lib/tokens'
 import { leafName, splitWords } from './digest'
@@ -67,7 +69,7 @@ export function CategoryWord({
   onChange: (path: string) => void
 }) {
   return (
-    <Word text={value ? leafName(value) : 'pick a category'} label="Category">
+    <Word text={value ? leafName(value) : 'Pick a category'} label="Category">
       {(close) =>
         paths.map((path) => (
           <MenuItem
@@ -81,7 +83,7 @@ export function CategoryWord({
           >
             {leafName(path)}
             <Typography variant="label" component="span" sx={{ color: 'text.secondary' }}>
-              {path.split(' › ')[0]}
+              {path.split(PATH_SEPARATOR)[0]}
             </Typography>
           </MenuItem>
         ))
@@ -116,7 +118,7 @@ export function SplitWord({
               close()
             }}
           >
-            {splitWords(percent, other)}
+            {capitalize(splitWords(percent, other))}
           </MenuItem>
         )),
         <MenuItem
@@ -127,7 +129,7 @@ export function SplitWord({
             close()
           }}
         >
-          another share…
+          Custom split…
         </MenuItem>,
         noSplit && (
           <Typography key="why" component="li" variant="label" sx={{ px: 2, py: 0.75, maxWidth: 240, color: 'text.secondary' }}>

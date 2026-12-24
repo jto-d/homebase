@@ -13,11 +13,11 @@ export const createTransaction = action(
 )
 
 export const updateAmount = action(z.object({ id, amount: z.number() }), ({ householdId }, input) =>
-  transactions.updateTransaction(householdId, input)
+  transactions.setTransactionAmount(householdId, input)
 )
 
 export const setNote = action(z.object({ id, note: z.string().max(500) }), ({ householdId }, input) =>
-  transactions.updateTransaction(householdId, input)
+  transactions.setTransactionNote(householdId, input)
 )
 
 export const deleteTransaction = action(z.object({ id }), ({ householdId }, input) =>

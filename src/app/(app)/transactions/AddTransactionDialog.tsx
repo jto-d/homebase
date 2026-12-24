@@ -9,6 +9,7 @@ import Typography from '@mui/material/Typography'
 import { AppDialog } from '@/components/ui'
 import { today } from '@/lib/date'
 import { memberLabel } from '@/lib/members'
+import { inputText } from '@/lib/sx'
 import { space } from '@/lib/tokens'
 import { useSubmit } from '@/lib/useSubmit'
 import type { Member } from '@/components/MemberAvatar'
@@ -39,14 +40,14 @@ export function AddTransactionDialog({ open, onClose, members, meId, onSubmit }:
   function handleSubmit() {
     const value = Number(amount)
     if (!merchant.trim() || !Number.isFinite(value) || value <= 0) {
-      setError('Enter a merchant and an amount')
+      setError('Enter a merchant and an amount more than $0')
       return
     }
     submit(() => onSubmit({ merchant, date, amount: value, ownerId: payer === JOINT ? null : payer }))
   }
 
   return (
-    <AppDialog open={open} onClose={onClose} onExited={reset} title="Add a transaction" width={420}>
+    <AppDialog open={open} onClose={onClose} onExited={reset} title="Add a charge" width={420}>
       <Stack
         spacing={2}
         component="form"
@@ -62,8 +63,9 @@ export function AddTransactionDialog({ open, onClose, members, meId, onSubmit }:
           autoFocus
           value={merchant}
           onChange={(e) => setMerchant(e.target.value)}
+          sx={inputText}
         />
-        <Stack direction="row" spacing={1.5}>
+        <Stack direction={{ xs: 'column', sm: 'row' }} spacing={{ xs: 2, sm: 1.5 }}>
           <TextField
             label="Date"
             type="date"
@@ -71,7 +73,7 @@ export function AddTransactionDialog({ open, onClose, members, meId, onSubmit }:
             value={date}
             onChange={(e) => setDate(e.target.value)}
             slotProps={{ inputLabel: { shrink: true } }}
-            sx={{ flex: 1 }}
+            sx={{ ...inputText, flex: { sm: 1 } }}
           />
           <TextField
             label="Amount"
@@ -79,10 +81,10 @@ export function AddTransactionDialog({ open, onClose, members, meId, onSubmit }:
             value={amount}
             onChange={(e) => setAmount(e.target.value)}
             slotProps={{ htmlInput: { inputMode: 'decimal' } }}
-            sx={{ width: 120 }}
+            sx={{ ...inputText, width: { sm: 120 } }}
           />
         </Stack>
-        <TextField label="Paid by" size="small" select value={payer} onChange={(e) => setPayer(e.target.value)}>
+        <TextField label="Paid by" size="small" select value={payer} onChange={(e) => setPayer(e.target.value)} sx={inputText}>
           {members.map((m) => (
             <MenuItem key={m.id} value={m.id}>
               {memberLabel(m)}
@@ -96,7 +98,7 @@ export function AddTransactionDialog({ open, onClose, members, meId, onSubmit }:
           </Typography>
         )}
         <Button type="submit" variant="contained" loading={saving} sx={{ alignSelf: 'flex-start' }}>
-          Add transaction
+          Add charge
         </Button>
       </Stack>
     </AppDialog>
