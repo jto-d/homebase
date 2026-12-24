@@ -91,7 +91,7 @@ typography:
   body: { fontSize: 13px, fontWeight: 500, lineHeight: 1.45 }
   label: { fontSize: 12px, fontWeight: 500, lineHeight: 1.4 }
   note: { fontSize: 11px, fontWeight: 500, lineHeight: 1.4 }
-  overline: { fontSize: 11px, fontWeight: 600, lineHeight: 1.4, letterSpacing: 0.06em, textTransform: uppercase }
+  overline: { fontSize: 12px, fontWeight: 500, lineHeight: 1.4, letterSpacing: 0em, textTransform: none }
   statXl: { fontSize: 28px, fontWeight: 600, lineHeight: 1, letterSpacing: -0.02em, fontVariantNumeric: tabular-nums }
   statLg: { fontSize: 22px, fontWeight: 700, lineHeight: 1.05, letterSpacing: -0.02em, fontVariantNumeric: tabular-nums }
 
@@ -246,7 +246,7 @@ footers in a card share the same 20px side inset, so their edges line up.
 ## Elevation & Depth
 
 - **shadow.raised**: Cards, and the raised thumb in a control track.
-- **shadow.overlay**: Dialogs.
+- **shadow.overlay**: Dialogs and menus.
 - **shadow.focusRing**: Around an inline editor while editing.
 
 ## Shapes

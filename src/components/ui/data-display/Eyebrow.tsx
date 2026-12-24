@@ -5,7 +5,7 @@ import type { LayoutSx } from '@/lib/sx'
 
 export function Eyebrow({
   children,
-  color = 'text.tertiary',
+  color = 'text.secondary',
   sx,
 }: {
   children: React.ReactNode

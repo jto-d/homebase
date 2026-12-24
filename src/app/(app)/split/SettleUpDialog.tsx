@@ -6,7 +6,7 @@ import MenuItem from '@mui/material/MenuItem'
 import Stack from '@mui/material/Stack'
 import TextField from '@mui/material/TextField'
 import Typography from '@mui/material/Typography'
-import { AppDialog } from '@/components/ui'
+import { AppDialog, Row } from '@/components/ui'
 import { today } from '@/lib/date'
 import { memberLabel } from '@/lib/members'
 import { inputText } from '@/lib/sx'
@@ -95,9 +95,14 @@ export function SettleUpDialog({ open, onClose, onExited, debtor, creditor, amou
             {error}
           </Typography>
         )}
-        <Button type="submit" variant="contained" loading={saving} sx={{ alignSelf: 'flex-start' }}>
-          Record payment
-        </Button>
+        <Row justify="end" gap={1}>
+          <Button variant="subtle" size="small" onClick={onClose}>
+            Cancel
+          </Button>
+          <Button type="submit" variant="contained" size="small" loading={saving}>
+            Record payment
+          </Button>
+        </Row>
       </Stack>
     </AppDialog>
   )
