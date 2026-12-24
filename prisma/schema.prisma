@@ -33,6 +33,7 @@ model Household {
   incomeSources IncomeSource[]
   transactions  Transaction[]
   plaidItems    PlaidItem[]
+  manualAccounts ManualAccount[]
   settlements   Settlement[]
   purchaseNotes PurchaseNote[]
   creditCards   CreditCard[]
@@ -62,6 +63,7 @@ model User {
   paidTransactions Transaction[]
   purchaseNotes    PurchaseNote[]
   plaidItems       PlaidItem[]
+  manualAccounts   ManualAccount[]
   settlementsPaid     Settlement[] @relation("SettlementsPaid")
   settlementsReceived Settlement[] @relation("SettlementsReceived")
   creditCards         CreditCard[]
@@ -139,6 +141,29 @@ model PlaidAccount {
   transactions Transaction[]
 
   @@index([itemId])
+}
+
+/// An account no bank reports, such as a 401k Plaid can't reach. Someone types the
+/// balance in and updates it by hand.
+model ManualAccount {
+  id        String   @id @default(cuid())
+  name      String
+  /// A name from ACCOUNT_TYPES in src/lib/accountTypes.ts, which also decides
+  /// the group it shows under.
+  type      String
+  /// Negative = owed, like PlaidAccount.balance.
+  balance   Decimal  @db.Decimal(14, 2)
+  /// When someone last typed the balance or said it hasn't changed.
+  balanceAt DateTime @default(now())
+  createdAt DateTime @default(now())
+
+  householdId String
+  household   Household @relation(fields: [householdId], references: [id], onDelete: Cascade)
+  /// null = joint account.
+  ownerId     String?
+  owner       User?     @relation(fields: [ownerId], references: [id], onDelete: SetNull)
+
+  @@index([householdId])
 }
 
 enum InviteStatus {
