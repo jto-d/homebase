@@ -87,3 +87,7 @@ export function whenRan(iso: string): string {
   const time = ran.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })
   return `${localDay(ran)} at ${time}`
 }
+
+export function weekdayName(day: string): string {
+  return new Date(day).toLocaleDateString('en-US', { weekday: 'long', timeZone: 'UTC' })
+}

@@ -14,19 +14,19 @@ import { IdeasSection } from './IdeasSection'
 import { PartsSection } from './PartsSection'
 import { QuestionSection } from './QuestionSection'
 import { ReadySection } from './ReadySection'
+import { UpdateSection } from './UpdateSection'
 import { alex, healthyBanks, sam, sampleDigest } from './sample'
 
 const noChanges = () => () => {}
 
 const LINKS = [
+  ['updates', 'Updates'],
   ['ready', 'Ready to approve'],
   ['answers', 'Needs an answer'],
   ['parts', 'Small parts'],
   ['dialogs', 'Dialogs'],
   ['page', 'Whole page'],
-  ['ideas-now', 'Ideas for now'],
-  ['ideas-later', 'Ideas for later'],
-  ['ideas-page', 'Mixed page'],
+  ['ideas', 'Ideas'],
 ] as const
 
 export function KitchenSink({ digest = sampleDigest }: { digest?: Digest }) {
@@ -49,7 +49,7 @@ export function KitchenSink({ digest = sampleDigest }: { digest?: Digest }) {
         <Box sx={{ maxWidth: 1080, mx: 'auto' }}>
           <Typography variant="pageTitle">Briefing components</Typography>
           <Typography variant="paragraph" sx={{ color: 'text.secondary', maxWidth: 640 }}>
-            Everything Briefing is built from today, then ideas for new updates. Nothing here is saved, and the people
+            Everything Briefing is built from today, then ideas for later. Nothing here is saved, and the people
             and numbers are made up.
           </Typography>
           <Row component="nav" aria-label="Sections" gap={2} wrap sx={{ pt: 2, typography: 'body' }}>
@@ -59,6 +59,7 @@ export function KitchenSink({ digest = sampleDigest }: { digest?: Digest }) {
               </MuiLink>
             ))}
           </Row>
+          <UpdateSection />
           <ReadySection />
           <QuestionSection />
           <PartsSection />

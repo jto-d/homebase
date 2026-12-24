@@ -251,6 +251,12 @@ split rows instead of building another badge.
   could be filed without the split its note asked for.
 - Buttons that file a charge skip clicks with `e.detail` of 2 or more. The filed group collapses, so the
   second half of a double-click would land on the next group's button.
+- `src/lib/updates.ts` decides which financial updates show, and holds every threshold. An update is a sentence, a
+  reason and at most one button, built on `UpdateShell`. The first three show; the rest are behind a button.
+- The server works updates out for every day it could be for the reader (`possibleToday`), and the browser picks its own.
+- `getDigest` seeds a budget for both people, so a charge can always be split.
+- Last week shows until Wednesday because weekend charges post late.
+- `/kitchen-sink` shows every Briefing component in development and is a 404 in production. Add new ones there.
 
 **Transactions**
 

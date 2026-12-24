@@ -7,6 +7,7 @@ import { chargesWithHistory } from './inbox'
 import { waitingNotes } from './notes'
 import { requireHousehold, type Viewer } from './session'
 import { matchCategory, splitsFor } from './transactions'
+import { financialUpdates } from './updates'
 
 export interface Answer {
   category: string
@@ -26,15 +27,19 @@ const answers = z.array(z.object({ category: z.string(), partnerPercent: z.numbe
 export async function getDigest() {
   const viewer = await requireHousehold()
   const { householdId, userId } = viewer
-  await seedIfEmpty(householdId, userId)
-  const [found, leaves, lastRun, notes] = await Promise.all([
+  const members = await prisma.user.findMany({ where: { householdId }, orderBy: { createdAt: 'asc' }, select: { id: true } })
+  const memberIds = members.map((m) => m.id)
+  for (const id of memberIds) await seedIfEmpty(householdId, id)
+  const [found, leaves, lastRun, notes, updates] = await Promise.all([
     filedWhere(householdId).then((filed) => chargesWithHistory(viewer, { NOT: filed })),
     fileableLeaves(householdId),
     prisma.user.aggregate({ where: { householdId }, _max: { agentRanAt: true } }),
     waitingNotes(householdId),
+    financialUpdates(householdId, memberIds),
   ])
 
   return {
+    updates,
     agentRanAt: lastRun._max.agentRanAt?.toISOString() ?? null,
     leaves: leaves.map(({ ownerId, path }) => ({ ownerId, path })),
     notes,
