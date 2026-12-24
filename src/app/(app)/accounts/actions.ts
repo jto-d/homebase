@@ -9,7 +9,7 @@ import {
   setManualBalance as setBalance,
 } from '@/server/accounts'
 import { ACCOUNT_TYPE_NAMES, MAX_BALANCE } from '@/lib/accountTypes'
-import { createPlaidLinkToken, linkPlaidItem } from '@/server/plaid'
+import { createPlaidLinkToken, linkedAccount, linkPlaidItem } from '@/server/plaid'
 
 const amount = z.number().min(0).max(MAX_BALANCE)
 
@@ -20,7 +20,7 @@ export const createInvestmentLinkToken = action(
 )
 
 export const linkInvestmentAccount = action(
-  z.object({ publicToken: z.string(), institutionName: z.string(), ownerId: z.string().nullish() }),
+  z.object({ publicToken: z.string(), institutionName: z.string(), accounts: z.array(linkedAccount), ownerId: z.string().nullish() }),
   ({ householdId }, input) => linkPlaidItem(householdId, { ...input, investmentsOnly: true })
 )
 
