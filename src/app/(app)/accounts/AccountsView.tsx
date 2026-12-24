@@ -3,31 +3,27 @@
 import { useOptimistic, useState, useTransition } from 'react'
 import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
-import Collapse from '@mui/material/Collapse'
-import IconButton from '@mui/material/IconButton'
-import Menu from '@mui/material/Menu'
-import MenuItem from '@mui/material/MenuItem'
 import Typography from '@mui/material/Typography'
+import useMediaQuery from '@mui/material/useMediaQuery'
+import type { Theme } from '@mui/material/styles'
 import AddIcon from '@mui/icons-material/AddOutlined'
-import MoreHorizIcon from '@mui/icons-material/MoreHoriz'
-import { MemberAvatar, type Member } from '@/components/MemberAvatar'
 import { LinkBankDialog } from '@/components/LinkBankDialog'
-import { CatGlyph, Chevron, EditableLabel, EditableMoney, ExitList, Eyebrow, ListRow, Row, Stack, Stat, SurfaceCard } from '@/components/ui'
+import { Stack } from '@/components/ui'
 import { attempt } from '@/lib/attempt'
-import { sumMoney } from '@/lib/budget'
-import { capitalize, fmtDollars, fmtMoney, fmtNet, whenUpdated } from '@/lib/format'
 import { firstName } from '@/lib/members'
 import { clearError, showDone, showError } from '@/lib/notify'
-import { HOVER, tabularNums, truncate } from '@/lib/sx'
-import { icon as iconSize } from '@/lib/tokens'
+import { radius, shadow } from '@/lib/tokens'
 import { useHeld } from '@/lib/useHeld'
 import type { Account } from '@/server/accounts'
 import type { ActionResult } from '@/server/action'
 import { BankStatus } from '../BankStatus'
+import { DetailsSheet } from '../DetailsSheet'
 import { useHousehold } from '../HouseholdContext'
-import { focusRing } from '../navItems'
 import { PageHeader } from '../PageHeader'
 import { PersonSwitch } from '../PersonSwitch'
+import { AccountDetails } from './AccountDetails'
+import { AccountList, rowId } from './AccountList'
+import { groupByKind, totalOf } from './accounts'
 import {
   addManualAccount,
   createInvestmentLinkToken,
@@ -38,8 +34,11 @@ import {
 } from './actions'
 import { AddAccountDialog } from './AddAccountDialog'
 import { DeleteAccountDialog } from './DeleteAccountDialog'
+import { Banks, NetWorth, Owners } from './Overview'
 
 const HOUSEHOLD = 'household'
+
+const focusRow = (id?: string) => id && document.getElementById(rowId(id))?.focus()
 
 type Edit = { id: string; balance: number } | { id: string; deleted: true }
 
@@ -51,16 +50,22 @@ function applyEdit(accounts: Account[], edit: Edit): Account[] {
 
 export function AccountsView({ accounts: saved }: { accounts: Account[] }) {
   const { me, partner, members, banks } = useHousehold()
-  const [all, showEdit] = useOptimistic(saved, applyEdit)
+  const [edited, showEdit] = useOptimistic(saved, applyEdit)
   const [, startTransition] = useTransition()
   const [adding, setAdding] = useState<'account' | 'bank' | null>(null)
   const [deleting, setDeleting] = useState<Account | null>(null)
   const [choosing, doneChoosing] = useHeld(adding === 'account' || null)
   const [toDelete, doneDeleting] = useHeld(deleting)
-  const [expanded, setExpanded] = useState<Record<string, boolean>>({})
-  const [closed, setClosed] = useState<Record<string, boolean>>({})
+  const [openId, setOpenId] = useState<string | null>(null)
   const [view, setView] = useState(HOUSEHOLD)
   const [nicknames, setNicknames] = useState<Record<string, string>>({})
+  const isPhone = useMediaQuery((theme: Theme) => theme.breakpoints.down('md'))
+
+  const all = edited.map((a) => ({ ...a, name: nicknames[a.id] ?? a.name }))
+  const accounts = view === HOUSEHOLD ? all : all.filter((a) => a.ownerId === view || a.ownerId === null)
+  const listed = groupByKind(accounts).flatMap((g) => g.items)
+  const open = listed.find((a) => a.id === openId)
+  const loading = all.length === 0 && banks.length > 0
 
   async function send<T>(sent: Promise<ActionResult<T>>): Promise<ActionResult<T>> {
     const result = await attempt(sent)
@@ -99,92 +104,58 @@ export function AccountsView({ accounts: saved }: { accounts: Account[] }) {
     return null
   }
 
-  const accounts = view === HOUSEHOLD ? all : all.filter((a) => a.ownerId === view || a.ownerId === null)
-  const cash = accounts.filter((a) => a.kind === 'cash')
-  const investments = accounts.filter((a) => a.kind === 'investment')
-  const credit = accounts.filter((a) => a.kind === 'credit')
-  const total = sumMoney(accounts, (a) => a.balance)
-
-  const loading = all.length === 0 && banks.length > 0
-
-  function subLine(a: Account): string {
-    const repeats = a.kind === 'credit' || (nicknames[a.id] ?? a.name).toLowerCase().includes(a.subtype?.toLowerCase() ?? '')
-    const where = [a.institutionName, a.subtype && !repeats ? capitalize(a.subtype) : null].filter(Boolean).join(' · ')
-    const numbered = [where, a.mask && `•${a.mask}`].filter(Boolean).join(' ')
-    return [numbered, a.typedAt && whenUpdated(a.typedAt)].filter(Boolean).join(' · ')
+  function remove({ id }: Account) {
+    const at = listed.findIndex((a) => a.id === id)
+    const neighbor = (listed[at + 1] ?? listed[at - 1])?.id
+    setDeleting(null)
+    setOpenId(null)
+    save({ id, deleted: true }, () => deleteManualAccount({ id }))
+    setTimeout(() => focusRow(neighbor))
   }
 
-  const groups = [
-    { label: 'Cash', items: cash },
-    { label: 'Investments', items: investments },
-    { label: 'Credit cards', items: credit },
-  ]
-
-  function renderGroup({ label, items }: (typeof groups)[number], first: boolean) {
-    const groupTotal = sumMoney(items, (a) => a.balance)
-    const collapsed = !!closed[label]
-    return (
-      <Box key={label} sx={{ borderTop: first ? 'none' : '1px solid', borderColor: 'divider' }}>
-        <Row
-          component="button"
-          aria-expanded={!collapsed}
-          gap={1.25}
-          onClick={() => setClosed((p) => ({ ...p, [label]: !p[label] }))}
-          sx={{
-            width: '100%',
-            px: 2.5,
-            py: 1.5,
-            border: 0,
-            borderBottom: collapsed ? 'none' : '1px solid',
-            borderColor: 'divider',
-            bgcolor: 'background.sunken',
-            color: 'text.secondary',
-            fontFamily: 'inherit',
-            textAlign: 'start',
-            cursor: 'pointer',
-            [HOVER]: { '&:hover': { bgcolor: 'hover.control' } },
-            '&:active': { bgcolor: 'hover.control' },
-            ...focusRing,
-          }}
-        >
-          <Chevron open={!collapsed} />
-          <Eyebrow sx={{ flex: 1 }}>{label}</Eyebrow>
-          <Typography variant="bodyStrong" sx={{ color: 'text.primary', ...tabularNums }}>
-            {fmtNet(groupTotal)}
-          </Typography>
-        </Row>
-        <Collapse in={!collapsed}>
-          <ExitList>
-            {items.map((a, i) => (
-              <AccountRow
-                key={a.id}
-                account={a}
-                owner={members.find((m) => m.id === a.ownerId)}
-                name={nicknames[a.id] ?? a.name}
-                subLine={subLine(a)}
-                last={i === items.length - 1}
-                expanded={!!expanded[a.id]}
-                onToggle={() => setExpanded((p) => ({ ...p, [a.id]: !p[a.id] }))}
-                onRename={(name) => onRename(a.id, name)}
-                onBalance={(amount) => onBalance(a, amount)}
-                onDelete={() => setDeleting(a)}
-              />
-            ))}
-          </ExitList>
-        </Collapse>
-      </Box>
-    )
+  function close() {
+    focusRow(open?.id)
+    setOpenId(null)
   }
+
+  function onKeyDown(e: React.KeyboardEvent<HTMLElement>) {
+    if (e.defaultPrevented) return
+    if (e.key === 'Escape' && open) return close()
+    if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return
+    const at = listed.findIndex((a) => rowId(a.id) === document.activeElement?.id)
+    const next = at < 0 ? undefined : listed[at + (e.key === 'ArrowDown' ? 1 : -1)]
+    if (!next) return
+    e.preventDefault()
+    focusRow(next.id)
+    if (open) setOpenId(next.id)
+  }
+
+  const details = open ? (
+    <AccountDetails
+      key={open.id}
+      account={open}
+      onRename={(name) => onRename(open.id, name)}
+      onBalance={(amount) => onBalance(open, amount)}
+      onDelete={() => setDeleting(open)}
+      onClose={close}
+    />
+  ) : null
+  const more = (
+    <>
+      {view === HOUSEHOLD && <Owners accounts={all} />}
+      <Banks />
+    </>
+  )
 
   return (
     <Stack gap={3}>
       <PageHeader
-        heading={<Stat size="xl" label="Net worth" value={loading ? '—' : fmtNet(total)} />}
+        heading={<Typography variant="pageTitle">Accounts</Typography>}
         people={partner && <PersonSwitch everyone={HOUSEHOLD} value={view} onChange={setView} />}
         add={{ label: 'Add account', onClick: () => setAdding('account') }}
       />
 
-      <BankStatus />
+      {accounts.length === 0 && <BankStatus />}
 
       {loading ? (
         <Typography variant="paragraph" sx={{ py: 3, color: 'text.secondary' }}>
@@ -202,12 +173,49 @@ export function AccountsView({ accounts: saved }: { accounts: Account[] }) {
           {view === me.id || !partner ? 'You have' : `${firstName(partner)} has`} no accounts yet.
         </Typography>
       ) : (
-        <SurfaceCard>
-          <ExitList key={view}>
-            {groups.filter((g) => g.items.length > 0).map((g, i) => renderGroup(g, i === 0))}
-          </ExitList>
-        </SurfaceCard>
+        <Box
+          onKeyDown={onKeyDown}
+          sx={{
+            display: 'grid',
+            gridTemplateColumns: { xs: 'minmax(0, 1fr)', md: 'minmax(0, 1fr) 336px' },
+            bgcolor: 'background.paper',
+            border: '1px solid',
+            borderColor: 'divider',
+            borderRadius: radius.card,
+            boxShadow: shadow.raised,
+            overflow: 'clip',
+          }}
+        >
+          {isPhone && (
+            <Box sx={{ minWidth: 0, borderBottom: '1px solid', borderColor: 'divider' }}>
+              <NetWorth accounts={accounts} />
+            </Box>
+          )}
+          <AccountList accounts={accounts} selectedId={open?.id} onSelect={(id) => setOpenId(id === openId ? null : id)} />
+          {isPhone ? (
+            <Box sx={{ minWidth: 0 }}>{more}</Box>
+          ) : (
+            <Box
+              component="aside"
+              aria-label={open ? 'Account details' : 'Net worth'}
+              sx={{ minWidth: 0, borderLeft: '1px solid', borderColor: 'divider' }}
+            >
+              <Box sx={{ position: 'sticky', top: 60, maxHeight: 'calc(100dvh - 60px)', overflowY: 'auto' }}>
+                {details ?? (
+                  <>
+                    <NetWorth accounts={accounts} />
+                    {more}
+                  </>
+                )}
+              </Box>
+            </Box>
+          )}
+        </Box>
       )}
+
+      <DetailsSheet label="Account details" onClose={close}>
+        {isPhone ? details : null}
+      </DetailsSheet>
 
       {choosing && (
         <AddAccountDialog
@@ -218,7 +226,7 @@ export function AccountsView({ accounts: saved }: { accounts: Account[] }) {
           onAdd={onAdd}
           members={members}
           meId={me.id}
-          netWorth={sumMoney(all, (a) => a.balance)}
+          netWorth={totalOf(all)}
         />
       )}
       {toDelete && (
@@ -227,11 +235,7 @@ export function AccountsView({ accounts: saved }: { accounts: Account[] }) {
           onExited={doneDeleting}
           account={toDelete}
           onClose={() => setDeleting(null)}
-          onConfirm={() => {
-            const { id } = toDelete
-            setDeleting(null)
-            save({ id, deleted: true }, () => deleteManualAccount({ id }))
-          }}
+          onConfirm={() => remove(toDelete)}
         />
       )}
       <LinkBankDialog
@@ -245,155 +249,5 @@ export function AccountsView({ accounts: saved }: { accounts: Account[] }) {
         onLinked={async (input) => (await send(linkInvestmentAccount(input))).error == null}
       />
     </Stack>
-  )
-}
-
-function AccountRow({
-  account,
-  owner,
-  name,
-  subLine,
-  last,
-  expanded,
-  onToggle,
-  onRename,
-  onBalance,
-  onDelete,
-}: {
-  account: Account
-  owner?: Member
-  name: string
-  subLine: string
-  last: boolean
-  expanded: boolean
-  onToggle: () => void
-  onRename: (name: string) => void
-  onBalance: (amount: number) => void
-  onDelete: () => void
-}) {
-  const isInvestment = account.kind === 'investment'
-  const isTyped = account.typedAt != null
-  const opens = isInvestment && !isTyped
-  return (
-    <Box>
-      <ListRow gap={1.5} last={last && !expanded} hover={opens} onClick={opens ? onToggle : undefined}>
-        {owner ? <MemberAvatar member={owner} size={32} /> : <CatGlyph icon="wallet" tone="neutral" size={32} />}
-        <Stack sx={{ flex: 1, minWidth: 0 }}>
-          <Box onClick={(e) => e.stopPropagation()} sx={{ alignSelf: 'flex-start', maxWidth: '100%', ml: -0.5 }}>
-            <EditableLabel value={name} onChange={onRename} size={14} weight={600} />
-          </Box>
-          <Typography variant="label" noWrap sx={{ color: 'text.secondary', ...truncate }}>
-            {subLine}
-          </Typography>
-        </Stack>
-        {isTyped ? (
-          <TypedBalance account={account} name={name} onBalance={onBalance} onDelete={onDelete} />
-        ) : (
-          <Typography variant="bodyStrong" sx={tabularNums}>
-            {isInvestment ? fmtDollars(account.balance) : fmtMoney(account.balance)}
-          </Typography>
-        )}
-        {opens && (
-          <IconButton size="small" aria-expanded={expanded} aria-label={`Holdings in ${name}`} sx={{ mr: -0.5 }}>
-            <Chevron open={expanded} />
-          </IconButton>
-        )}
-      </ListRow>
-      {opens && (
-        <Collapse in={expanded}>
-          <Box sx={{ px: 2.5, pb: 2, pl: 8, bgcolor: 'background.sunken', borderBottom: last ? 'none' : '1px solid', borderColor: 'divider' }}>
-            {account.holdings.length === 0 ? (
-              <Typography variant="label" sx={{ color: 'text.secondary', display: 'block', pt: 1.5 }}>
-                No holdings to show for this account, only its balance.
-              </Typography>
-            ) : (
-              account.holdings.map((h, i) => (
-                <Row key={i} justify="between" gap={1.5} sx={{ py: 1, borderBottom: i === account.holdings.length - 1 ? 'none' : '1px solid', borderColor: 'divider' }}>
-                  <Row gap={1} sx={{ flex: 1, minWidth: 0 }}>
-                    <Typography variant="bodyStrong" sx={tabularNums}>
-                      {h.ticker}
-                    </Typography>
-                    <Typography variant="label" noWrap sx={{ color: 'text.secondary', ...truncate }}>
-                      {h.name}
-                    </Typography>
-                  </Row>
-                  {h.detail && (
-                    <Typography variant="label" sx={{ color: 'text.secondary', flex: 'none', ...tabularNums }}>
-                      {h.detail}
-                    </Typography>
-                  )}
-                  <Typography variant="bodyStrong" sx={{ width: 90, textAlign: 'right', flex: 'none', ...tabularNums }}>
-                    {fmtDollars(h.value)}
-                  </Typography>
-                </Row>
-              ))
-            )}
-          </Box>
-        </Collapse>
-      )}
-    </Box>
-  )
-}
-
-function TypedBalance({
-  account,
-  name,
-  onBalance,
-  onDelete,
-}: {
-  account: Account
-  name: string
-  onBalance: (amount: number) => void
-  onDelete: () => void
-}) {
-  const [anchor, setAnchor] = useState<HTMLElement | null>(null)
-  const amount = Math.abs(account.balance)
-  const owes = account.balance < 0
-
-  function choose(run: () => void) {
-    setAnchor(null)
-    run()
-  }
-
-  return (
-    <>
-      <Row sx={{ mr: -1 }}>
-        {owes && (
-          <Typography variant="bodyStrong" component="span" sx={{ mr: -1 }}>
-            −
-          </Typography>
-        )}
-        <EditableMoney
-          label={`${name}, ${account.kind === 'credit' ? 'amount owed' : 'balance'}`}
-          value={amount}
-          precise={account.kind !== 'investment'}
-          weight={600}
-          onChange={onBalance}
-        />
-      </Row>
-      <Box sx={{ width: iconSize.lg, display: 'grid', placeItems: 'center', flex: 'none' }}>
-        <IconButton
-          aria-label={`More for ${name}`}
-          aria-haspopup="menu"
-          aria-expanded={anchor != null}
-          onClick={(e) => setAnchor(e.currentTarget)}
-          sx={{ width: 40, height: 40, mx: -1.5, color: 'text.secondary' }}
-        >
-          <MoreHorizIcon sx={{ fontSize: iconSize.lg }} />
-        </IconButton>
-      </Box>
-      <Menu
-        anchorEl={anchor}
-        open={anchor != null}
-        onClose={() => setAnchor(null)}
-        anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
-        transformOrigin={{ vertical: 'top', horizontal: 'right' }}
-      >
-        <MenuItem onClick={() => choose(() => onBalance(amount))}>Balance hasn’t changed</MenuItem>
-        <MenuItem onClick={() => choose(onDelete)} sx={{ color: 'error.main' }}>
-          Delete account
-        </MenuItem>
-      </Menu>
-    </>
   )
 }
