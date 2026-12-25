@@ -56,7 +56,9 @@ colors:
   hover:
     row: "{colors.primitive.zinc.50}"
     control: "{colors.primitive.zinc.100}"
+    pressed: "{colors.primitive.zinc.200}"
   divider: "{colors.primitive.zinc.200}"
+  outline: "{colors.primitive.zinc.300}"
   primary:
     main: "{colors.primitive.teal.700}"
     dark: "{colors.primitive.teal.800}"
@@ -179,8 +181,10 @@ imported: `import { radius, shadow, motion, icon, space } from '@/lib/tokens'`.
 - **background.sunken**: Group bands and footers inside a card.
 - **background.control**: Group rows on Budget, segmented and month tracks, count pills, neutral icon tile.
 - **hover.row**: Hover on white rows and inline editors.
-- **hover.control**: Hover on icon buttons, subtle buttons and sunken bands.
+- **hover.control**: Hover on icon buttons, white buttons, subtle buttons and sunken bands.
+- **hover.pressed**: A white button while it's pressed.
 - **divider**: Card borders and row lines.
+- **outline**: The border of a white button.
 - **primary.main**: The main button, links, active toggles.
 - **primary.dark**: Hover on the main button.
 - **primary.light**: Accent icon tile, edit ring.
@@ -296,6 +300,17 @@ may pass. Read it before using the component, and look here before building a ne
 
 `Row` and `Stack` are layout primitives and take any `sx`. The rest take layout only (margin, width,
 flex): their padding, color and type are theirs to set.
+
+### Buttons
+
+The theme styles all of these. Don't set a button's color, height, corners or text weight on one.
+
+- **contained**: The green button, for the main action on a page or in a dialog.
+- **outlined**: The white button, for every other action that needs to be seen. White with dark text and a
+  gray border, so a row of them never competes with the green one.
+- **subtle**: Cancel, "Show all" and other actions that can wait.
+- Small buttons are 32px high and the rest 36px. On touch screens all are at least 44px.
+- A button keeps its color while `loading`. Gray means it can't be used.
 
 ## Iconography
 

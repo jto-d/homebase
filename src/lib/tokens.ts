@@ -13,9 +13,11 @@ export const palette = {
   },
   "hover": {
     "row": "#FAFAFA",
-    "control": "#F4F4F5"
+    "control": "#F4F4F5",
+    "pressed": "#E4E4E7"
   },
   "divider": "#E4E4E7",
+  "outline": "#D4D4D8",
   "primary": {
     "main": "#0B6360",
     "dark": "#094F4D",
