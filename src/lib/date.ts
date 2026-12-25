@@ -112,6 +112,15 @@ export function monthOf(day: string): MonthSel {
   return { year: year!, month: month! }
 }
 
+export function dayOf(day: string): number {
+  return Number(day.slice(8))
+}
+
+export function moveMonths(day: string, by: number, dayOfMonth: number): string {
+  const sel = addMonths(monthOf(day), by)
+  return isoDay(new Date(Date.UTC(sel.year, sel.month - 1, Math.min(dayOfMonth, daysInMonth(sel)))))
+}
+
 export function addDays(day: string, delta: number): string {
   return isoDay(new Date(parseDateOnly(day).getTime() + delta * 86_400_000))
 }

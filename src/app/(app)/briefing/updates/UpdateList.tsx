@@ -11,6 +11,7 @@ import { LastWeek } from './LastWeek'
 import { MonthPace } from './MonthPace'
 import { OldBalance } from './OldBalance'
 import { PriceRise } from './PriceRise'
+import { RenewsSoon } from './RenewsSoon'
 import { RunningHigh } from './RunningHigh'
 import { waitingBetween } from './waiting'
 
@@ -19,6 +20,7 @@ const SHOWN_FIRST = 3
 interface UpdateActions {
   onMoved: (update: UpdateOf<'close'>) => void
   onBalance: (update: UpdateOf<'balance'>, amount: number) => void
+  onCancelled: (update: UpdateOf<'renewal'>) => void
 }
 
 export function UpdateList({
@@ -27,16 +29,20 @@ export function UpdateList({
   waiting,
   onMoved,
   onBalance,
+  onCancelled,
 }: UpdateActions & {
   updates: Update[]
   ownerId: string
   waiting: readonly { date: string; amount: number }[]
 }) {
   const [open, setOpen] = useState(false)
-  const more = updates.length - SHOWN_FIRST
+  const first = Math.max(SHOWN_FIRST, updates.filter((u) => u.kind === 'renewal').length)
+  const more = updates.length - first
 
   function show(update: Update) {
     switch (update.kind) {
+      case 'renewal':
+        return <RenewsSoon key={update.id} update={update} ownerId={ownerId} onCancelled={() => onCancelled(update)} />
       case 'pace': {
         const first = isoDay(monthRange(update.month).gte)
         const last = `${first.slice(0, 8)}${daysInMonth(update.month)}`
@@ -57,7 +63,7 @@ export function UpdateList({
 
   return (
     <Box component="section" aria-label="Updates">
-      <ExitList grow>{(open ? updates : updates.slice(0, SHOWN_FIRST)).map(show)}</ExitList>
+      <ExitList grow>{(open ? updates : updates.slice(0, first)).map(show)}</ExitList>
       {more > 0 && (
         <Row sx={{ ml: -1.25 }}>
           <Button variant="subtle" size="small" aria-expanded={open} onClick={() => setOpen(!open)} endIcon={<Chevron open={open} />}>
