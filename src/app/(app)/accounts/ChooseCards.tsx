@@ -44,7 +44,7 @@ export function ChooseCards({
   if (!open) {
     return (
       <Row justify="between" gap={2} sx={{ typography: 'body', color: 'text.secondary' }}>
-        {plural(accounts.length, 'card')} not named yet, so {accounts.length === 1 ? 'its' : 'their'} perks aren’t here.
+        {plural(accounts.length, 'card')} not named yet, so {accounts.length === 1 ? 'it isn’t' : 'they aren’t'} counted here.
         <Button size="small" onClick={() => setOpen(true)}>
           Choose
         </Button>
@@ -65,7 +65,7 @@ export function ChooseCards({
             Which cards are these?
           </Typography>
           <Typography variant="body" sx={{ color: 'text.secondary', textWrap: 'pretty' }}>
-            Homebase guessed from the bank’s names. Check them once, and their perks show up here.
+            Homebase guessed from the bank’s names. Check them once, and what they give you shows up here.
           </Typography>
         </Stack>
         <Button variant="contained" loading={saving} disabled={ready.length === 0} onClick={save}>

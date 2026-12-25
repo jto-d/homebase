@@ -18,6 +18,7 @@ import { UserFacingError } from '@/lib/errors'
 import { plural } from '@/lib/format'
 import { expectedOn, followingLine } from './expected'
 import { assertMember, getHousehold } from './household'
+import { requireHousehold } from './session'
 
 export async function seedIfEmpty(householdId: string, ownerId: string): Promise<void> {
   await assertMember(householdId, ownerId)
@@ -171,9 +172,16 @@ export type BudgetMonth = Awaited<ReturnType<typeof getBudgetMonth>>
 const linesOf = (householdId: string) =>
   prisma.budgetNode.findMany({
     where: { householdId },
-    select: { id: true, label: true, parentId: true, ownerId: true, isSavings: true },
-    orderBy: { position: 'asc' },
+    select: { id: true, label: true, icon: true, parentId: true, ownerId: true, isSavings: true },
+    orderBy: [{ position: 'asc' }, { createdAt: 'asc' }, { id: 'asc' }],
   })
+
+export async function getBudgetLines() {
+  const { householdId } = await requireHousehold()
+  return linesOf(householdId)
+}
+
+export type BudgetLine = Awaited<ReturnType<typeof getBudgetLines>>[number]
 
 export const fileableLeaves = async (householdId: string) => budgetLeaves(await linesOf(householdId))
 

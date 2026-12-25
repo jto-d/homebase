@@ -22,6 +22,10 @@ export function fmtNet(n: number): string {
   return (n < 0 ? '−' : '') + fmtDollars(n)
 }
 
+export function fmtPercent(n: number): string {
+  return `${n.toFixed(1)}%`
+}
+
 export function plural(n: number, noun: string): string {
   return `${n} ${noun}${n === 1 ? '' : 's'}`
 }

@@ -19,6 +19,7 @@ import { applyPerkEdit, type PerkEdit } from '@/lib/perkList'
 import { useHeld } from '@/lib/useHeld'
 import type { Account } from '@/server/accounts'
 import type { ActionResult } from '@/server/action'
+import type { BudgetLine } from '@/server/budget'
 import type { Card, Cards } from '@/server/cards'
 import { BankStatus } from '../BankStatus'
 import { DetailsSheet } from '../DetailsSheet'
@@ -39,6 +40,8 @@ import {
   setManualBalance,
 } from './actions'
 import { AddAccountDialog } from './AddAccountDialog'
+import { BestCard } from './BestCard'
+import { CardEarns } from './CardEarns'
 import { CardPerks } from './CardPerks'
 import type { LinkedCard } from './CardSection'
 import { ChooseCards } from './ChooseCards'
@@ -52,6 +55,7 @@ const HOUSEHOLD = 'household'
 const TABS = [
   { value: 'balances', label: 'Balances' },
   { value: 'perks', label: 'Perks' },
+  { value: 'best', label: 'Best card' },
 ]
 
 const focusRow = (id?: string) => id && document.getElementById(rowId(id))?.focus()
@@ -74,10 +78,12 @@ export function AccountsView({
   accounts: saved,
   cards,
   history,
+  lines,
 }: {
   accounts: Account[]
   cards: Record<string, Cards>
   history: BalanceHistory
+  lines: BudgetLine[]
 }) {
   const { me, partner, members, banks } = useHousehold()
   const [edited, showEdit] = useOptimistic(saved, applyEdit)
@@ -93,7 +99,10 @@ export function AccountsView({
   const [view, setView] = useState(HOUSEHOLD)
   const [range, setRange] = useState<string>(DEFAULT_RANGE)
   const [nicknames, setNicknames] = useState<Record<string, string>>({})
-  const showsPerks = useSearchParams().get('view') === 'perks' && cardAccounts.length > 0
+  const asked = useSearchParams().get('view')
+  const tab = cardAccounts.length > 0 ? (TABS.find((t) => t.value === asked)?.value ?? 'balances') : 'balances'
+  const isBalances = tab === 'balances'
+  const bestFor = members.find((m) => m.id === view) ?? me
   const unnamed = cardAccounts.filter((a) => a.cardId === null)
   const isPhone = useMediaQuery((theme: Theme) => theme.breakpoints.down('md'))
 
@@ -130,9 +139,9 @@ export function AccountsView({
     })
   }
 
-  function goTo(tab: string, accountId: string | null = null) {
+  function goTo(next: string, accountId: string | null = null) {
     setOpenId(accountId)
-    window.history.pushState(null, '', tab === 'perks' ? '?view=perks' : '/accounts')
+    window.history.pushState(null, '', next === 'balances' ? '/accounts' : `?view=${next}`)
   }
 
   const onBalance = (a: Account, amount: number) =>
@@ -203,7 +212,14 @@ export function AccountsView({
       onBalance={(amount) => onBalance(open, amount)}
       onDelete={() => setDeleting(open)}
       card={openCard}
-      perks={perkCard && <CardPerks card={perkCard} cards={shownCards} edits={perks} onOpened={onCardOpened} />}
+      perks={
+        perkCard && (
+          <>
+            <CardPerks card={perkCard} cards={shownCards} edits={perks} onOpened={onCardOpened} />
+            <CardEarns design={perkCard.design} />
+          </>
+        )
+      }
       onChoose={(design, ownerId) => onChooseCard(open.id, design, ownerId)}
       onOpened={onCardOpened}
       onClose={close}
@@ -216,7 +232,7 @@ export function AccountsView({
     <NetWorth key={view} accounts={accounts} history={{ ...history, accounts: history.accounts.filter(inView) }} range={range} onRange={setRange} />
   )
 
-  const tabs = <Segmented value={showsPerks ? 'perks' : 'balances'} onChange={(tab) => goTo(tab)} options={TABS} />
+  const tabs = <Segmented value={tab} onChange={(next) => goTo(next)} options={TABS} />
 
   return (
     <Stack gap={3}>
@@ -228,13 +244,20 @@ export function AccountsView({
               {cardAccounts.length > 0 && <Box sx={{ display: { xs: 'none', sm: 'block' } }}>{tabs}</Box>}
             </Row>
           }
-          people={partner && <PersonSwitch everyone={HOUSEHOLD} value={view} onChange={setView} />}
-          add={showsPerks ? undefined : { label: 'Add account', onClick: () => setAdding('account') }}
+          people={
+            partner &&
+            (tab === 'best' ? (
+              <PersonSwitch value={bestFor.id} onChange={setView} />
+            ) : (
+              <PersonSwitch everyone={HOUSEHOLD} value={view} onChange={setView} />
+            ))
+          }
+          add={isBalances ? { label: 'Add account', onClick: () => setAdding('account') } : undefined}
         />
         {cardAccounts.length > 0 && <Box sx={{ display: { sm: 'none' } }}>{tabs}</Box>}
       </Stack>
 
-      {showsPerks && unnamed.length > 0 && (
+      {!isBalances && unnamed.length > 0 && (
         <ChooseCards
           accounts={unnamed}
           started={savedCards.length > 0}
@@ -242,9 +265,11 @@ export function AccountsView({
         />
       )}
 
-      {!showsPerks && accounts.length === 0 && <BankStatus />}
+      {isBalances && accounts.length === 0 && <BankStatus />}
 
-      {showsPerks ? (
+      {tab === 'best' ? (
+        savedCards.length > 0 && <BestCard key={bestFor.id} cards={shownCards} lines={lines} person={bestFor} />
+      ) : tab === 'perks' ? (
         savedCards.length > 0 && (
           <PerksTab
             cards={shownCards}
@@ -279,7 +304,7 @@ export function AccountsView({
       )}
 
       <DetailsSheet label="Account details" onClose={close}>
-        {isPhone && !showsPerks ? details : null}
+        {isPhone && isBalances ? details : null}
       </DetailsSheet>
 
       {choosing && (

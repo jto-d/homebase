@@ -1,10 +1,47 @@
-import type { CardProduct, EarningKind, EarningRate, RewardsProgram } from './cardCatalog'
+import { CARD_CATALOG, type CardProduct, type EarningKind, type EarningRate, type RewardsProgram } from './cardCatalog'
 import { addDays, daysBetween } from './date'
 
 export const POINT_CENTS: Record<RewardsProgram, number> = {
   'chase-ultimate-rewards': 1.7,
   'united-mileageplus': 1.3,
   aeroplan: 1.4,
+}
+
+export const POINT_NAMES: Record<RewardsProgram, string> = {
+  'chase-ultimate-rewards': 'Chase points',
+  'united-mileageplus': 'United miles',
+  aeroplan: 'Aeroplan points',
+}
+
+export const KIND_NAMES: Record<EarningKind, string> = {
+  groceries: 'groceries',
+  household: 'household goods',
+  shopping: 'shopping',
+  restaurant: 'restaurants',
+  flight: 'flights',
+  hotel: 'hotels',
+  carRental: 'car rentals',
+  rideshare: 'rideshares',
+  transit: 'transit',
+  airportLounge: 'airport lounges',
+  airportSecurity: 'airport security',
+  streaming: 'streaming',
+  museum: 'museums',
+  onlineGroceries: 'online groceries',
+  wholeFoods: 'Whole Foods',
+  wholesaleClubs: 'wholesale clubs',
+  onlineShopping: 'online shopping',
+  amazon: 'Amazon',
+  officeSupplies: 'office supplies',
+  internet: 'internet and phone',
+  gas: 'gas',
+  lyft: 'Lyft',
+  travel: 'travel',
+  chaseTravel: 'Chase Travel',
+  renownedHotels: 'Renowned Hotels',
+  vacationHomes: 'vacation homes',
+  united: 'United',
+  other: 'everything else',
 }
 
 export interface Earned extends Pick<EarningRate, 'rate' | 'limit' | 'note'> {
@@ -63,6 +100,22 @@ export function earnedOn(product: CardProduct, kind: EarningKind, day: string): 
     centsBack: Math.round(rate * cents * 10) / 10,
     next: from ? { rate: earnedOn(product, kind, from).rate, from } : null,
   }
+}
+
+export const ownedProducts = (cards: readonly { design: string }[]): CardProduct[] =>
+  CARD_CATALOG.filter(({ slug }) => cards.some(({ design }) => design === slug))
+
+export const rateName = ({ rewardsProgram }: CardProduct, rate: number) => `${rate}${rewardsProgram ? 'x' : '%'}`
+
+export function earnedName({ product, rate }: Pick<Earned, 'product' | 'rate'>): string {
+  const unit = product.rewardsProgram ? POINT_NAMES[product.rewardsProgram].split(' ').at(-1) : 'cash back'
+  return `${rateName(product, rate)} ${unit}`
+}
+
+export function kindName(product: CardProduct, kind: EarningKind, day: string): string {
+  const { rate } = earnedOn(product, kind, day)
+  const hasBetter = ratesOn(product, day).some((r) => r.rate > rate && r.kinds.some((k) => broaderKinds(k).includes(kind)))
+  return `${hasBetter ? 'other ' : ''}${KIND_NAMES[kind]}`
 }
 
 export function rankCards(products: readonly CardProduct[], kind: EarningKind, day: string): Earned[] {

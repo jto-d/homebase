@@ -1,5 +1,6 @@
 import { toCents } from '@/lib/budget'
-import type { PurchaseKind } from '@/lib/cardCatalog'
+import type { EarningKind, PurchaseKind } from '@/lib/cardCatalog'
+import { earnedName, KIND_NAMES, ownedProducts, rankCards, rateName } from '@/lib/earning'
 import { firstName } from '@/lib/members'
 import { listCards, markPerkUsed, setPerkSetUp, undoPerkUse, type Card, type CardPerk, type Cards } from './cards'
 import { membersOf } from './household'
@@ -133,9 +134,49 @@ function accountsWithoutCard({ accounts }: Cards, members: readonly Member[]) {
   }))
 }
 
+const KINDS_BY_STORE: { words: RegExp; kind: EarningKind }[] = [
+  { words: /\bwhole ?foods\b/i, kind: 'wholeFoods' },
+  { words: /\bamazon\b/i, kind: 'amazon' },
+  { words: /\blyft\b/i, kind: 'lyft' },
+  { words: /\bchase travel\b/i, kind: 'chaseTravel' },
+  { words: /\b(costco|sam[’']?s club|bj[’']?s)\b/i, kind: 'wholesaleClubs' },
+  { words: /\b(target|walmart)\b/i, kind: 'shopping' },
+  { words: /^united( ?airlines|\.com)?$/i, kind: 'united' },
+]
+
+const ONLINE: Partial<Record<EarningKind, EarningKind>> = {
+  groceries: 'onlineGroceries',
+  household: 'onlineShopping',
+  shopping: 'onlineShopping',
+}
+
+function earningKindsOf(kinds: readonly PurchaseKind[], stores: readonly string[], inStore: boolean): EarningKind[] {
+  const byStore = stores.flatMap((store) => KINDS_BY_STORE.find(({ words }) => words.test(store))?.kind ?? kinds)
+  const bought = stores.length > 0 ? byStore : kinds
+  return [...new Set(inStore ? bought : bought.map((kind) => ONLINE[kind] ?? kind))]
+}
+
+function bestCardsFor(member: Member, cards: readonly Card[], kinds: readonly EarningKind[], today: string) {
+  const products = ownedProducts(cards.filter((c) => c.ownerId === member.id))
+  return kinds.flatMap((kind) =>
+    rankCards(products, kind, today)
+      .slice(0, 1)
+      .map((best) => ({
+        person: nameOf(member),
+        for: KIND_NAMES[kind],
+        card: best.product.name,
+        earns: earnedName(best),
+        terms:
+          [best.limit, best.note, best.next && `${rateName(best.product, best.next.rate)} from ${best.next.from}`]
+            .filter(Boolean)
+            .join('. ') || undefined,
+      }))
+  )
+}
+
 export async function checkPurchase(
   { householdId, userId }: Viewer,
-  { kinds, stores = [], today }: { kinds: PurchaseKind[]; stores?: string[]; today: string }
+  { kinds, stores = [], inStore, today }: { kinds: PurchaseKind[]; stores?: string[]; inStore: boolean; today: string }
 ) {
   const [cards, members] = await Promise.all([listCards(householdId, today), membersOf(householdId)])
   const all = cards.cards.flatMap((card) => card.perks.map((perk): Offer => ({ ...perk, card })))
@@ -144,10 +185,13 @@ export async function checkPurchase(
     offers.filter((o) => o.offer.card.ownerId === id).map((o) => offerFor(o.offer, o.alternatives, members))
   const other = members.find((m) => m.id !== userId)
   const otherPerks = other ? perksOf(other.id) : []
+  const earningKinds = earningKindsOf(kinds, stores, inStore)
+  const callerFirst = members.toSorted((a, b) => Number(b.id === userId) - Number(a.id === userId))
 
   return {
     perks: perksOf(userId),
     otherPerson: other && otherPerks.length > 0 ? { person: nameOf(other), perks: otherPerks } : undefined,
+    bestCards: callerFirst.flatMap((m) => bestCardsFor(m, cards.cards, earningKinds, today)),
     accountsWithoutCard: accountsWithoutCard(cards, members),
   }
 }

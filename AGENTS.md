@@ -431,6 +431,9 @@ still hold real old data, so never delete or rewrite old rows. Deleting a model 
   A change to one must not change the other.
 - A budget line can't tell Amazon from other online shopping. `rankKinds` lists Amazon apart only when the best card or its rate differs there, and never
   lists shopping in a store, where no card earns more than usual.
+- The Best card tab (`src/lib/bestCards.ts`) covers one person, the viewer when Everyone is selected. A budget line whose cards all earn the usual
+  rate falls under "Everything else", and a line under another is listed only if it adds a kind. It reads lines without seeding a budget.
+- Cards that tie stay in catalog order (`ownedProducts`), so the page and agents name the same one.
 
 ## MCP server
 
@@ -442,11 +445,13 @@ spending questions and set budgets. **Homebase itself never calls an LLM.**
   `fileTransactions` in `transactions.ts` and the perk writes in `agentCards.ts` for writes).
 - People say only "order more Celsius", so the server instructions and the `check_purchase` description are what make an
   agent look for perks at all. Keep both saying to call it before any order, and to wait for the person's choice.
-- `check_purchase` returns perks at stores nobody named, because that is its point. `stores` only breaks ties.
+- `check_purchase` returns perks at stores nobody named, because that is its point. For perks, `stores` only breaks ties.
 - It returns one perk per person for DoorDash or the same membership on several cards, and none once any of those
   cards has used it in the credit's current period. Instacart is one card per household: the card whose membership was turned on last, else the best one.
 - A membership can end after its on-date was saved, so its credits still come back with `needs` and `setUpOn`.
 - Keep the server instructions and each tool description under 2,000 characters: some clients cut them off at 2,048.
+- `bestCards` in its answer names each person's best card at the stores given, else for the kinds. It assumes an online order unless `inStore`,
+  because cards earn differently in a shop. A perks token gets it too, so it holds only card names and rates.
 - `use_perk` is only for an order that was placed, never one that is staged. Agents retry after a timeout, so a use with
   the same perk, day and amount is refused unless `another` is true. Two lounge passes in one day are real, so it can't be a flat no.
 - Agents must confirm a discount at checkout, except a `statement` credit, which never shows there.
