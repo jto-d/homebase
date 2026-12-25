@@ -77,7 +77,7 @@ export function PageHeader({ heading, people, menu, add }: PageHeaderProps) {
               height: { xs: 40, sm: 36 },
               minWidth: { xs: 40, sm: 64 },
               px: { xs: 0, sm: 2 },
-              '& .MuiButton-startIcon': { mr: { xs: 0, sm: 1 }, ml: { xs: 0, sm: -0.5 } },
+              '& .MuiButton-startIcon': { mr: { xs: 0, sm: 0.75 }, ml: { xs: 0, sm: -0.5 } },
             }}
           >
             <Box component="span" sx={{ display: { xs: 'none', sm: 'inline' } }}>

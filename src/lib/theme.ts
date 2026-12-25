@@ -52,6 +52,29 @@ const pressable = {
   '&.Mui-focusVisible': { outline: `2px solid ${palette.primary.main}`, outlineOffset: 2 },
 }
 
+const bordered = (['contained', 'outlined'] as const).flatMap((variant) => [
+  {
+    props: { variant },
+    style: {
+      fontWeight: 500,
+      letterSpacing: '-0.005em',
+      lineHeight: 1.4,
+      '& .MuiButton-startIcon': { marginLeft: -4, marginRight: 6 },
+    },
+  },
+  { props: { variant, size: 'small' as const }, style: { padding: '4px 12px' } },
+  { props: { variant, size: 'medium' as const }, style: { minHeight: 36, padding: '6px 16px', [COARSE]: { minHeight: TOUCH_SIZE } } },
+])
+
+const busy = '&.MuiButton-loading.Mui-disabled'
+const staysFilled = (['primary', 'error'] as const).map((color) => ({
+  props: { variant: 'contained' as const, color },
+  style: {
+    [busy]: { backgroundColor: palette[color].main },
+    [`${busy} .MuiButton-loadingIndicator`]: { color: palette.primary.contrastText },
+  },
+}))
+
 export const theme = createTheme({
   palette,
   motion: { reducedMotion: 'system' },
@@ -92,6 +115,26 @@ export const theme = createTheme({
         {
           props: { variant: 'subtle', size: 'small' },
           style: { padding: '4px 10px', fontSize: typography.body.fontSize },
+        },
+        { props: { size: 'small' }, style: { minHeight: 32, [COARSE]: { minHeight: TOUCH_SIZE } } },
+        ...bordered,
+        ...staysFilled,
+        {
+          props: { variant: 'outlined' },
+          style: {
+            backgroundColor: palette.background.paper,
+            [`${busy} .MuiButton-loadingIndicator`]: { color: palette.text.secondary },
+          },
+        },
+        {
+          props: { variant: 'outlined', color: 'primary' },
+          style: {
+            color: palette.text.primary,
+            borderColor: palette.outline,
+            '&:hover': { backgroundColor: palette.background.paper },
+            [HOVER]: { '&:hover': { backgroundColor: palette.hover.control } },
+            '&:active': { backgroundColor: palette.hover.pressed },
+          },
         },
       ],
     },
