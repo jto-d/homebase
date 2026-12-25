@@ -1,4 +1,7 @@
 import { toast } from 'sonner'
+import { RefundArrived } from '@/app/(app)/briefing/RefundArrived'
+import { RefundLate } from '@/app/(app)/briefing/RefundLate'
+import { RefundWaiting } from '@/app/(app)/briefing/RefundWaiting'
 import { LastMonth } from '@/app/(app)/briefing/updates/LastMonth'
 import { LastWeek } from '@/app/(app)/briefing/updates/LastWeek'
 import { MonthPace } from '@/app/(app)/briefing/updates/MonthPace'
@@ -7,7 +10,8 @@ import { PriceRise } from '@/app/(app)/briefing/updates/PriceRise'
 import { RenewsSoon } from '@/app/(app)/briefing/updates/RenewsSoon'
 import { RunningHigh } from '@/app/(app)/briefing/updates/RunningHigh'
 import { Cell, Section } from './Cell'
-import { alex, lastMonth, lastWeek, oldBalance, pace, paceNew, paceOver, priceRise, renewal, runningHigh } from './sample'
+import { SurfaceCard } from '@/components/ui'
+import { alex, awaitedRefund, lastMonth, lastWeek, matchedRefund, oldBalance, pace, paceNew, paceOver, priceRise, renewal, runningHigh, unclearRefund } from './sample'
 
 const none = { count: 0, total: 0 }
 const some = { count: 5, total: 172.4 }
@@ -42,6 +46,20 @@ export function UpdateSection() {
       </Cell>
       <Cell name="OldBalance" use="A hand-typed balance nobody has checked in 30 days.">
         <OldBalance update={oldBalance} onBalance={sample} />
+      </Cell>
+      <Cell name="RefundArrived" use="The bank reported a refund, and one charge fits best.">
+        <RefundArrived refund={matchedRefund} onApply={sample} onIgnore={sample} />
+      </Cell>
+      <Cell name="RefundArrived, unclear" use="A refund that could belong to several charges.">
+        <RefundArrived refund={unclearRefund} onApply={sample} onIgnore={sample} />
+      </Cell>
+      <Cell name="RefundLate" use="Nobody has seen an expected refund for 30 days.">
+        <RefundLate charge={awaitedRefund} onKeep={sample} onFinish={sample} />
+      </Cell>
+      <Cell name="RefundWaiting" use="A refund you expect. Listed at the bottom of Briefing.">
+        <SurfaceCard>
+          <RefundWaiting charge={awaitedRefund} last onFinish={sample} />
+        </SurfaceCard>
       </Cell>
     </Section>
   )

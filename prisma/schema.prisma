@@ -38,6 +38,7 @@ model Household {
   subscriptions Subscription[]
   settlements   Settlement[]
   purchaseNotes PurchaseNote[]
+  refunds       Refund[]
   creditCards   CreditCard[]
   pointsPrograms PointsProgram[]
 }
@@ -64,6 +65,7 @@ model User {
   incomeSources    IncomeSource[]
   paidTransactions Transaction[]
   purchaseNotes    PurchaseNote[]
+  refunds          Refund[]
   plaidItems       PlaidItem[]
   manualAccounts   ManualAccount[]
   accountBalances  AccountBalance[]
@@ -101,6 +103,9 @@ model PlaidItem {
   /// product (brokerages typically don't). Excluded from syncPlaidTransactions,
   /// which would otherwise throw for the whole household on this item.
   investmentsOnly Boolean   @default(false)
+  /// Its recent refunds have been read. False on banks linked before Homebase kept
+  /// refunds, whose cursor is already past them.
+  refundsRead     Boolean   @default(false)
 
   householdId String
   household   Household @relation(fields: [householdId], references: [id], onDelete: Cascade)
@@ -144,6 +149,7 @@ model PlaidAccount {
   item   PlaidItem @relation(fields: [itemId], references: [id], onDelete: Cascade)
 
   transactions Transaction[]
+  refunds      Refund[]
   creditCard   CreditCard?
 
   @@index([itemId])
@@ -368,8 +374,13 @@ model Transaction {
   /// Date-only. Always read and write through `monthRange` in src/lib/budget.ts:
   /// local date getters slip a month at the boundary.
   date      DateTime @db.Date
+  /// What counts: the bill less `refund`. Zero once all of it is refunded.
   amount    Decimal  @db.Decimal(10, 2)
-  /// Set after a manual edit so the row can revert. Null means `amount` is still
+  /// The part of the bill that came back or is expected back.
+  refund    Decimal  @default(0) @db.Decimal(10, 2)
+  /// The day someone last said a refund is still coming. Null = not waiting for one.
+  refundSince DateTime? @db.Date
+  /// Set after a manual edit so the row can revert. Null means the bill is still
   /// the imported/created figure.
   originalAmount Decimal? @db.Decimal(10, 2)
   note      String?
@@ -397,8 +408,38 @@ model Transaction {
 
   splits   TransactionSplit[]
   proposal AgentProposal?
+  refunds  Refund[]
 
   @@index([householdId, date])
+}
+
+/// Money a merchant sent back, as the bank reported it. It changes nothing until a
+/// person applies it to a charge, which moves it into `Transaction.refund`.
+model Refund {
+  id                 String   @id @default(cuid())
+  merchant           String
+  date               DateTime @db.Date
+  /// Positive, although banks report money in as negative.
+  amount             Decimal  @db.Decimal(10, 2)
+  /// Plaid's transaction_id.
+  plaidTransactionId String   @unique
+  /// A person said it belongs to no charge here.
+  ignored            Boolean  @default(false)
+  createdAt          DateTime @default(now())
+
+  householdId String
+  household   Household @relation(fields: [householdId], references: [id], onDelete: Cascade)
+  /// Whose account it went to. null = a joint account.
+  ownerId     String?
+  owner       User?     @relation(fields: [ownerId], references: [id], onDelete: SetNull)
+  accountId   String?
+  account     PlaidAccount? @relation(fields: [accountId], references: [id], onDelete: SetNull)
+  /// The charge it was applied to. Null = not applied yet.
+  chargeId    String?
+  charge      Transaction?  @relation(fields: [chargeId], references: [id], onDelete: SetNull)
+
+  @@index([householdId, date])
+  @@index([chargeId])
 }
 
 /// What an agent suggests for a charge nobody has approved yet. Ignored once the
@@ -472,6 +513,9 @@ model TransactionSplit {
   budgetId      String
   budget        BudgetNode  @relation(fields: [budgetId], references: [id], onDelete: Restrict)
   amount        Decimal     @db.Decimal(10, 2)
+  /// How much of this share was refunded. Kept so that a refund that never comes
+  /// can be put back exactly.
+  refunded      Decimal     @default(0) @db.Decimal(10, 2)
 
   @@index([transactionId])
   @@index([budgetId])

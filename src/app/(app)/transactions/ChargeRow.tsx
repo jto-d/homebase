@@ -29,7 +29,8 @@ export function ChargeRow({
   onSelect: () => void
 }) {
   const { me, partner } = useHousehold()
-  const { amount, partnerAmount, ownerId } = charge
+  const { amount, partnerAmount, ownerId, refund, refundSince } = charge
+  const back = refundSince ? 'due back' : 'refunded'
 
   function myShare(): string | null {
     if (!partner || !partnerAmount) return null
@@ -40,8 +41,10 @@ export function ChargeRow({
 
   const share = myShare()
   const category =
-    charge.filed && charge.category ? (
-      leafName(charge.category)
+    amount === 0 ? (
+      refundSince ? 'Refund expected' : 'Refunded'
+    ) : charge.filed && charge.category ? (
+      `${leafName(charge.category)}${refund > 0 ? `, ${fmtMoney(refund)} ${back}` : ''}`
     ) : (
       <Row inline gap={0.75}>
         <Dot size={6} color="chart.warning" />
@@ -100,7 +103,12 @@ export function ChargeRow({
       {!narrow && (
         <Box sx={{ ...wideOnly, textAlign: 'end', whiteSpace: 'nowrap', color: 'text.secondary', ...tabularNums }}>{share}</Box>
       )}
-      <Box sx={{ typography: 'bodyStrong', textAlign: 'end', ...tabularNums }}>{fmtMoney(amount)}</Box>
+      <Box
+        component={amount === 0 ? 's' : 'span'}
+        sx={{ typography: 'bodyStrong', textAlign: 'end', color: amount === 0 ? 'text.secondary' : undefined, ...tabularNums }}
+      >
+        {fmtMoney(amount || refund)}
+      </Box>
       <Row gap={0.75} sx={{ ...phoneOnly, minWidth: 0, typography: 'label', color: 'text.secondary' }}>
         <PayerAvatar ownerId={ownerId ?? (partner ? null : me.id)} size={16} />
         <Box component="span" sx={truncate}>

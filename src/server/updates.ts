@@ -30,6 +30,7 @@ export async function financialUpdates(householdId: string, memberIds: readonly 
         merchant: true,
         date: true,
         amount: true,
+        refund: true,
         ownerId: true,
         shared: true,
         splits: { select: { budgetId: true, amount: true, budget: { select: { ownerId: true } } } },
@@ -62,12 +63,12 @@ export async function financialUpdates(householdId: string, memberIds: readonly 
       paired && shared == null
         ? []
         : splits
-            .filter((s) => s.budget.ownerId === ownerId)
+            .filter((s) => s.budget.ownerId === ownerId && s.amount.gt(0))
             .map(({ budgetId, amount }) => ({ day: isoDay(date), merchant, budgetId, amount: amount.toNumber() }))
     ),
     payments: charges
       .filter((c) => c.ownerId === ownerId || c.ownerId == null)
-      .map(({ merchant, date, amount }) => ({ day: isoDay(date), merchant, amount: amount.toNumber() })),
+      .map(({ merchant, date, amount, refund }) => ({ day: isoDay(date), merchant, amount: amount.plus(refund).toNumber() })),
     accounts: accounts
       .filter((a) => a.ownerId === ownerId || a.ownerId == null)
       .map(({ id, name, balance, balanceAt }) => ({ id, name, balance: balance.toNumber(), checked: isoDay(balanceAt) })),

@@ -11,7 +11,7 @@ import TextField from '@mui/material/TextField'
 import Typography from '@mui/material/Typography'
 import CloseIcon from '@mui/icons-material/Close'
 import { EditableMoney, Row, Segmented, Stack } from '@/components/ui'
-import { shareCents, toCents } from '@/lib/budget'
+import { roundCents, shareCents, toCents } from '@/lib/budget'
 import { fmtLongDay, fmtMoney } from '@/lib/format'
 import { firstName, memberLabel } from '@/lib/members'
 import { inputText, tabularNums } from '@/lib/sx'
@@ -20,6 +20,7 @@ import { useHeld } from '@/lib/useHeld'
 import type { Charge } from '@/server/transactions'
 import { useHousehold } from '../HouseholdContext'
 import { PayerAvatar } from './PayerAvatar'
+import { RefundDialog } from './RefundDialog'
 import { SplitShareDialog } from './SplitShareDialog'
 
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
@@ -41,6 +42,9 @@ export function ChargeDetails({
   onSplit,
   onCustomSplit,
   onNote,
+  onExpectRefund,
+  onRefundDone,
+  onRemoveRefund,
   onDelete,
   onClose,
 }: {
@@ -51,14 +55,20 @@ export function ChargeDetails({
   onSplit: (partnerAmount: number) => void
   onCustomSplit: (partnerAmount: number) => Promise<string | null>
   onNote: (note: string) => void
+  onExpectRefund: (amount: number) => Promise<string | null>
+  onRefundDone: (arrived: boolean) => void
+  onRemoveRefund: () => void
   onDelete: () => void
   onClose: () => void
 }) {
   const { me, partner } = useHousehold()
-  const { merchant, amount, originalAmount, partnerAmount, category } = charge
+  const { merchant, amount, originalAmount, partnerAmount, category, refund, refundReceived, refundSince } = charge
   const [note, setNote] = useState(charge.note ?? '')
   const [splitOpen, setSplitOpen] = useState(false)
   const [splitting, doneSplitting] = useHeld(splitOpen || null)
+
+  const [refundOpen, setRefundOpen] = useState(false)
+  const [refunding, doneRefunding] = useHeld(refundOpen || null)
 
   const paidByPartner = partner != null && charge.ownerId === partner.id
   const payer = paidByPartner ? partner : me
@@ -80,14 +90,57 @@ export function ChargeDetails({
         </Row>
         <Field label="Amount">
           <Row gap={0.5} sx={{ mr: -1 }}>
-            {originalAmount != null && (
+            {originalAmount != null && refund === 0 && (
               <Button variant="subtle" size="small" onClick={() => onAmount(originalAmount)}>
                 Revert to {fmtMoney(originalAmount)}
               </Button>
             )}
-            <EditableMoney label={`Amount for ${merchant}`} value={amount} onChange={onAmount} precise weight={600} />
+            {refund > 0 ? (
+              <Typography variant="bodyStrong" sx={{ px: 1, ...tabularNums }}>
+                {fmtMoney(roundCents(amount + refund))}
+              </Typography>
+            ) : (
+              <EditableMoney label={`Amount for ${merchant}`} value={amount} onChange={onAmount} precise weight={600} />
+            )}
           </Row>
         </Field>
+        {refund > 0 && (
+          <>
+            <Field label={refundSince ? 'Refund expected' : 'Refunded'}>
+              <Typography variant="bodyStrong" sx={tabularNums}>
+                {fmtMoney(-refund)}
+              </Typography>
+            </Field>
+            {refundSince && refundReceived > 0 && (
+              <Field label="Arrived so far">
+                <Typography variant="body" sx={tabularNums}>
+                  {fmtMoney(refundReceived)}
+                </Typography>
+              </Field>
+            )}
+            <Field label="Counts as">
+              <Typography variant="bodyStrong" sx={tabularNums}>
+                {fmtMoney(amount)}
+              </Typography>
+            </Field>
+            <Row gap={0.5} wrap sx={{ ml: -1.25 }}>
+              {refundSince ? (
+                <>
+                  <Button variant="subtle" size="small" onClick={() => onRefundDone(true)}>
+                    It arrived
+                  </Button>
+                  <Button variant="subtle" size="small" onClick={() => onRefundDone(false)}>
+                    It isn’t coming
+                  </Button>
+                </>
+              ) : (
+                <Button variant="subtle" size="small" onClick={onRemoveRefund}>
+                  Remove refund
+                </Button>
+              )}
+            </Row>
+          </>
+        )}
         <Field label="Date">
           <Typography variant="body">{fmtLongDay(charge.date)}</Typography>
         </Field>
@@ -104,7 +157,7 @@ export function ChargeDetails({
         </Field>
       </Stack>
 
-      {charge.filed && category ? (
+      {amount === 0 ? null : charge.filed && category ? (
         <>
           <TextField
             select
@@ -164,9 +217,26 @@ export function ChargeDetails({
         slotProps={{ htmlInput: { maxLength: 500 } }}
         sx={inputText}
       />
-      <Button color="error" size="small" onClick={onDelete} sx={{ alignSelf: 'flex-start', ml: -0.75 }}>
-        Delete charge
-      </Button>
+      <Row justify="between" wrap>
+        <Button color="error" size="small" onClick={onDelete} sx={{ ml: -0.75 }}>
+          Delete charge
+        </Button>
+        {!refundSince && amount > 0 && (
+          <Button variant="subtle" size="small" onClick={() => setRefundOpen(true)} sx={{ mr: -1.25 }}>
+            Expecting a refund
+          </Button>
+        )}
+      </Row>
+
+      {refunding && (
+        <RefundDialog
+          open={refundOpen}
+          onExited={doneRefunding}
+          charge={charge}
+          onClose={() => setRefundOpen(false)}
+          onSubmit={onExpectRefund}
+        />
+      )}
 
       {splitting && other && (
         <SplitShareDialog

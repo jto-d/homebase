@@ -21,9 +21,6 @@ export function IdeasSection() {
       <Cell name="Upcoming bills" use="What’s still due, and what’s left after it." status={<Needs feature="recurring bill detection" />}>
         <ideas.UpcomingBills />
       </Cell>
-      <Cell name="Refund" use="Money came back for something you filed." status={<Needs feature="refunds in bank sync" />}>
-        <ideas.Refund />
-      </Cell>
       <Cell name="Payday" use="A paycheck landed, and it differs from your budget." status={<Needs feature="income in bank sync" />}>
         <ideas.Payday />
       </Cell>

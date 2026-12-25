@@ -100,9 +100,16 @@ export function BriefingQuestion({ group, desk }: { group: ChargeGroup; desk: De
       <Expander
         count={n}
         actions={
-          <Button variant="subtle" size="small" onClick={() => desk.tell(charges)}>
-            {first.note ? 'Change the note' : 'Tell your agent'}
-          </Button>
+          <>
+            <Button variant="subtle" size="small" onClick={() => desk.tell(charges)}>
+              {first.note ? 'Change the note' : 'Tell your agent'}
+            </Button>
+            {n === 1 && !first.refundExpected && (
+              <Button variant="subtle" size="small" onClick={() => desk.expectRefund(first)}>
+                Expecting a refund
+              </Button>
+            )}
+          </>
         }
       >
         {charges.map((c, i) => (

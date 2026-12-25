@@ -16,11 +16,12 @@ import { attempt } from '@/lib/attempt'
 import { roundCents, sumMoney } from '@/lib/budget'
 import type { MonthSel } from '@/lib/date'
 import { dayHeading, fmtMoney, monthLabel, plural } from '@/lib/format'
-import { clearError, showError } from '@/lib/notify'
+import { clearError, showDone, showError } from '@/lib/notify'
 import { tabularNums } from '@/lib/sx'
 import { motion, radius, shadow } from '@/lib/tokens'
 import { useHeld } from '@/lib/useHeld'
 import type { ActionResult } from '@/server/action'
+import type { RefundChange } from '@/server/refunds'
 import type { Charge, Transactions } from '@/server/transactions'
 import { BankStatus } from '../BankStatus'
 import { DetailsSheet } from '../DetailsSheet'
@@ -114,6 +115,21 @@ export function TransactionsView({ list, data }: { list: MonthSel & { ownerId: s
     )
   }
 
+  function refundDone(message: string, change: RefundChange) {
+    showDone(message, () => save(change.id, {}, () => actions.undoRefund(change)))
+  }
+
+  async function expectRefund({ id, merchant }: Charge, amount: number) {
+    const result = await attempt(actions.expectRefund({ id, amount }))
+    if (result.data) refundDone(`Waiting on ${fmtMoney(amount)} from ${merchant}.`, result.data)
+    return result.error ?? null
+  }
+
+  async function finishRefund({ id, merchant }: Charge, arrived: boolean) {
+    const { data: change } = await send(actions.finishRefund({ id, arrived }))
+    if (change) refundDone(arrived ? `Marked the ${merchant} refund as arrived.` : `${merchant} counts again.`, change)
+  }
+
   function remove({ id }: Charge) {
     const at = charges.findIndex((c) => c.id === id)
     const neighbor = (charges[at + 1] ?? charges[at - 1])?.id
@@ -144,6 +160,9 @@ export function TransactionsView({ list, data }: { list: MonthSel & { ownerId: s
       onSplit={(partnerAmount) => saveSplit(open, partnerAmount)}
       onCustomSplit={(partnerAmount) => saveSplit(open, partnerAmount, attempt)}
       onNote={(note) => save(open.id, { note: note || null }, () => actions.setNote({ id: open.id, note }))}
+      onExpectRefund={(amount) => expectRefund(open, amount)}
+      onRefundDone={(arrived) => finishRefund(open, arrived)}
+      onRemoveRefund={() => send(actions.removeRefund({ id: open.id }))}
       onDelete={() => setDeleting(open)}
       onClose={close}
     />

@@ -40,6 +40,7 @@ export function DemoDesk({
     customSplit: setSplitFor,
     tell: setNoteFor,
     setAmount: (c, amount) => change([c], { amount, originalAmount: amount === c.originalAmount ? null : (c.originalAmount ?? c.amount) }),
+    expectRefund: () => toast('Nothing was saved, this is a sample.'),
     remove: setDeleting,
   }
 

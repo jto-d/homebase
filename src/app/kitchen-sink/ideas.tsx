@@ -51,14 +51,6 @@ export function UpcomingBills() {
   )
 }
 
-export function Refund() {
-  return (
-    <Update why="It matches your $132.60 charge on Dec 20, which you split 50/50, so Sam gets half back too." action="Apply refund" onAction={sample}>
-      <strong>Hardware Store refunded {fmtMoney(132.6)}.</strong>
-    </Update>
-  )
-}
-
 export function Payday() {
   return (
     <Update why="That’s $140 more than the income in your budget." action="Update income" onAction={sample}>

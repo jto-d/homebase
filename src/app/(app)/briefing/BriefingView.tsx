@@ -9,7 +9,7 @@ import type { Member } from '@/components/MemberAvatar'
 import { ExitList, ListRow, Row, Stack, SurfaceCard } from '@/components/ui'
 import { attempt } from '@/lib/attempt'
 import { roundCents, sumMoney } from '@/lib/budget'
-import { today } from '@/lib/date'
+import { daysAgo, today } from '@/lib/date'
 import { fmtDay, fmtDollars, fmtMoney, plural, whenRan } from '@/lib/format'
 import { firstName } from '@/lib/members'
 import { clearError, showDone, showError } from '@/lib/notify'
@@ -19,11 +19,14 @@ import { useHeld } from '@/lib/useHeld'
 import type { ActionResult } from '@/server/action'
 import type { Digest, Undo } from '@/server/briefing'
 import type { WaitingNote } from '@/server/notes'
+import type { ArrivedRefund, ExpectedRefund, RefundChange } from '@/server/refunds'
 import { BankStatus } from '../BankStatus'
 import { useHousehold } from '../HouseholdContext'
 import { PersonSwitch } from '../PersonSwitch'
 import { cancel } from '../subscriptions/actions'
+import { expectRefund, finishRefund, undoRefund } from '../transactions/actions'
 import { DeleteTransactionDialog } from '../transactions/DeleteTransactionDialog'
+import { RefundDialog } from '../transactions/RefundDialog'
 import { SplitShareDialog } from '../transactions/SplitShareDialog'
 import * as actions from './actions'
 import { BriefingGroup } from './BriefingGroup'
@@ -31,7 +34,12 @@ import { BriefingQuestion } from './BriefingQuestion'
 import { partnerShare, sortDigest, total, type Charge, type Edit } from './digest'
 import { NoteDialog } from './NoteDialog'
 import { NoteQuestion } from './NoteQuestion'
+import { RefundArrived } from './RefundArrived'
+import { RefundLate } from './RefundLate'
+import { RefundWaiting } from './RefundWaiting'
 import { UpdateList } from './updates/UpdateList'
+
+const LATE_DAYS = 30
 
 interface CustomSplit {
   charges: Charge[]
@@ -48,6 +56,7 @@ export interface Desk {
   customSplit: (split: CustomSplit) => void
   tell: (charges: Charge[]) => void
   setAmount: (charge: Charge, amount: number) => void
+  expectRefund: (charge: Charge) => void
   remove: (charge: Charge) => void
 }
 
@@ -64,9 +73,11 @@ export function BriefingView({ data }: { data: Digest }) {
   const [deleting, setDeleting] = useState<Charge | null>(null)
   const [noteFor, setNoteFor] = useState<Charge[] | null>(null)
   const [splitFor, setSplitFor] = useState<CustomSplit | null>(null)
+  const [refundFor, setRefundFor] = useState<Charge | null>(null)
   const [toDelete, doneDeleting] = useHeld(deleting)
   const [toNote, doneNoting] = useHeld(noteFor)
   const [toSplit, doneSplitting] = useHeld(splitFor)
+  const [toRefund, doneRefunding] = useHeld(refundFor)
   const [, startTransition] = useTransition()
   const [gone, hide] = useOptimistic<string[], string[]>([], (prev, ids) => [...prev, ...ids])
   const [amounts, showAmount] = useOptimistic<Record<string, number>, Record<string, number>>({}, (prev, edit) => ({
@@ -93,7 +104,15 @@ export function BriefingView({ data }: { data: Digest }) {
   )
   const waitingNotes = asks.filter((a) => a.charges.length === 0 && a.note.ownerId === person).map((a) => a.note)
   const updates = (data.updates[today()]?.[person] ?? []).filter((u) => !gone.includes(u.id))
-  const questionCount = questions.length + noteQuestions.length
+  const isTheirs = (r: { id: string; ownerId: string | null }) =>
+    !gone.includes(r.id) && (r.ownerId === person || r.ownerId === null)
+  const arrived = data.refunds.arrived.filter(isTheirs)
+  const awaited = data.refunds.waiting.filter(isTheirs)
+  const lateRefunds = awaited.filter((c) => daysAgo(c.since!) >= LATE_DAYS)
+  const waitingRefunds = awaited.filter((c) => !lateRefunds.includes(c))
+  const questionCount =
+    questions.length + noteQuestions.length + lateRefunds.length + arrived.filter((r) => !r.sure).length
+  const hasNews = updates.length + arrived.length + lateRefunds.length > 0
 
   const nameOf = (member: Member) => (member.id === me.id ? 'you' : firstName(member))
   const payerOf = (c: Charge) => members.find((m) => m.id === c.ownerId) ?? me
@@ -156,6 +175,7 @@ export function BriefingView({ data }: { data: Digest }) {
         showAmount({ [id]: amount })
         await send(actions.setAmount({ id, amount }))
       }),
+    expectRefund: setRefundFor,
     remove: setDeleting,
   }
 
@@ -164,6 +184,51 @@ export function BriefingView({ data }: { data: Digest }) {
     startTransition(async () => {
       hide([id])
       await send(actions.remove({ id }))
+    })
+  }
+
+  function showRefund(message: string, change: RefundChange, refundId?: string) {
+    showDone(message, () =>
+      startTransition(async () => {
+        await send(undoRefund({ ...change, refundId }))
+      })
+    )
+  }
+
+  function changeRefund(id: string, run: () => Promise<ActionResult<RefundChange>>, message: string, refundId?: string) {
+    keepFocus()
+    startTransition(async () => {
+      hide([id])
+      const change = await send(run())
+      if (change) showRefund(message, change, refundId)
+    })
+  }
+
+  const applyRefund = ({ id, merchant }: ArrivedRefund, chargeId: string) =>
+    changeRefund(id, () => actions.applyRefund({ id, chargeId }), `Applied the ${merchant} refund.`, id)
+
+  const finish = ({ id, merchant }: ExpectedRefund, arrived: boolean) =>
+    changeRefund(
+      id,
+      () => finishRefund({ id, arrived }),
+      arrived ? `Marked the ${merchant} refund as arrived.` : `${merchant} counts again.`
+    )
+
+  const keepWaiting = ({ id, merchant }: ExpectedRefund) =>
+    changeRefund(id, () => actions.keepWaiting({ id }), `Still waiting on ${merchant}.`)
+
+  function ignoreRefund({ id, merchant }: ArrivedRefund) {
+    keepFocus()
+    startTransition(async () => {
+      hide([id])
+      const result = await attempt(actions.ignoreRefund({ id, ignored: true }))
+      if (result.error) return showError(result.error)
+      clearError()
+      showDone(`Left the ${merchant} refund out.`, () =>
+        startTransition(async () => {
+          await send(actions.ignoreRefund({ id, ignored: false }))
+        })
+      )
     })
   }
 
@@ -310,7 +375,20 @@ export function BriefingView({ data }: { data: Digest }) {
           </Box>
         )}
 
-        {ready.length > 0 && updates.length > 0 && (
+        {arrived.length + lateRefunds.length > 0 && (
+          <Box key="refunds" component="section" aria-label="Refunds" sx={{ pt: updates.length > 0 ? 0 : 3 }}>
+            <ExitList grow>
+              {arrived.map((r) => (
+                <RefundArrived key={r.id} refund={r} onApply={(chargeId) => applyRefund(r, chargeId)} onIgnore={() => ignoreRefund(r)} />
+              ))}
+              {lateRefunds.map((c) => (
+                <RefundLate key={c.id} charge={c} onKeep={() => keepWaiting(c)} onFinish={(arrived) => finish(c, arrived)} />
+              ))}
+            </ExitList>
+          </Box>
+        )}
+
+        {ready.length > 0 && hasNews && (
           <Typography key="ready" variant="title" component="h2" sx={{ pt: 5 }}>
             Ready to approve
           </Typography>
@@ -388,6 +466,26 @@ export function BriefingView({ data }: { data: Digest }) {
           </Stack>
         )}
 
+        {waitingRefunds.length > 0 && (
+          <Stack key="waiting-refunds" component="section" gap={2} aria-labelledby="waiting-refunds" sx={{ pt: 5 }}>
+            <Stack gap={0.5}>
+              <Typography id="waiting-refunds" variant="title" component="h2">
+                Waiting on refunds
+              </Typography>
+              <Typography variant="body" sx={{ color: 'text.secondary', ...tabularNums }}>
+                {fmtMoney(sumMoney(waitingRefunds, (c) => c.expected))} is left out of your budgets until it arrives.
+              </Typography>
+            </Stack>
+            <SurfaceCard>
+              <ExitList grow>
+                {waitingRefunds.map((c, i) => (
+                  <RefundWaiting key={c.id} charge={c} last={i === waitingRefunds.length - 1} onFinish={(arrived) => finish(c, arrived)} />
+                ))}
+              </ExitList>
+            </SurfaceCard>
+          </Stack>
+        )}
+
         {waitingNotes.length > 0 && (
           <Stack key="waiting-notes" component="section" gap={2} aria-labelledby="waiting-notes" sx={{ pt: 5 }}>
             <Typography id="waiting-notes" variant="title" component="h2">
@@ -430,6 +528,20 @@ export function BriefingView({ data }: { data: Digest }) {
           onClose={() => setDeleting(null)}
           onExited={doneDeleting}
           onConfirm={() => remove(toDelete)}
+        />
+      )}
+
+      {toRefund && (
+        <RefundDialog
+          open={refundFor != null}
+          onExited={doneRefunding}
+          charge={toRefund}
+          onClose={() => setRefundFor(null)}
+          onSubmit={async (amount) => {
+            const result = await attempt(expectRefund({ id: toRefund.id, amount }))
+            if (result.data) showRefund(`Waiting on ${fmtMoney(amount)} from ${toRefund.merchant}.`, result.data)
+            return result.error ?? null
+          }}
         />
       )}
 

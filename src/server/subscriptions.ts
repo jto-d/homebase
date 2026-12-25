@@ -38,7 +38,7 @@ export async function subscriptionData(householdId: string): Promise<Subscriptio
             OR: starts.map((word) => ({ merchant: { contains: word, mode: 'insensitive' as const } })),
           },
           orderBy: [{ date: 'asc' }, { id: 'asc' }],
-          select: { id: true, merchant: true, date: true, amount: true, originalAmount: true, ownerId: true },
+          select: { id: true, merchant: true, date: true, amount: true, refund: true, originalAmount: true, ownerId: true },
         })
 
   return {
@@ -57,11 +57,11 @@ export async function subscriptionData(householdId: string): Promise<Subscriptio
       ownerId,
       payerId: ownerId ?? members[0]!.id,
     })),
-    charges: charges.map(({ id, merchant, date, amount, originalAmount, ownerId }) => ({
+    charges: charges.map(({ id, merchant, date, amount, refund, originalAmount, ownerId }) => ({
       id,
       merchant,
       day: isoDay(date),
-      amount: (originalAmount ?? amount).toNumber(),
+      amount: (originalAmount ?? amount.plus(refund)).toNumber(),
       ownerId,
     })),
   }
