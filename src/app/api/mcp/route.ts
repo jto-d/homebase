@@ -38,7 +38,7 @@ When a person tells you about a purchase they made, save it with save_note. Use 
 
 # Subscriptions
 
-The Subscriptions page lists what a household could cancel, such as streaming, apps, a gym or an annual membership, not rent or utilities. To fill it in, find repeating charges with search_transactions, show the person the list, and call save_subscriptions only with what they agreed to in this chat. Ask about yearly ones, because the last charge may be older than the bank history.`
+The Subscriptions page lists what a household could cancel, such as streaming, apps, a gym or an annual membership, not rent or utilities. To fill it in, find repeating charges with search_transactions, show the person the list, and call save_subscriptions only with what they agreed to in this chat. Ask about yearly ones, because the last charge may be older than the bank history. File a subscription's charges on the budget line called Subscriptions, unless its inSubscriptionsBudget is false.`
 
 async function respond(ctx: { http?: { authInfo?: AuthInfo } }, run: (viewer: Viewer) => Promise<unknown>) {
   try {
@@ -271,7 +271,7 @@ const fullHandler = createMcpHandler(
       'get_subscriptions',
       {
         description:
-          'List every saved subscription with its price, next charge, payer and split. `price` null means not known yet. `chargeMissing` means the expected charge never came: it may be cancelled, or billed under another name. `partnerPercent` is the share of whoever does not pay.',
+          'List every saved subscription with its price, next charge, payer and split. `price` null means not known yet. `chargeMissing` means the expected charge never came: it may be cancelled, or billed under another name. `partnerPercent` is the share of whoever does not pay. `inSubscriptionsBudget` means its price is added to the Subscriptions budget line in each month it charges; false means another line covers it.',
         inputSchema: z.strictObject({}),
         annotations: { readOnlyHint: true },
       },
@@ -307,6 +307,10 @@ const fullHandler = createMcpHandler(
                   .optional()
                   .describe('Merchant names on its charges, from search_transactions. Homebase uses them to follow the price and date.'),
                 cancelled: z.boolean().optional(),
+                inSubscriptionsBudget: z
+                  .boolean()
+                  .optional()
+                  .describe('false when its charges are filed on another budget line, such as a gym under Fitness. Default: true.'),
               })
             )
             .min(1)
@@ -343,7 +347,7 @@ const fullHandler = createMcpHandler(
       'get_budget',
       {
         description:
-          "One person's budget for a month. A parent's figures already include its children. remaining = budget - spent, and nothing carries into the next month. On a line marked savings, spent is the amount contributed that month and contributedThisYear is January through that month. annualLimit is the most that line should get in a year. income is a standing monthly figure, the same for every month. Only filed charges count. `uncategorized` is that person's and joint charges with no category yet, and `splitUndecided` is charges whose split is not decided: neither is in these figures. If either is not zero, say the figures are incomplete.",
+          "One person's budget for a month. A parent's figures already include its children. remaining = budget - spent, and nothing carries into the next month. On a line marked savings, spent is the amount contributed that month and contributedThisYear is January through that month. annualLimit is the most that line should get in a year. A line with followsSubscriptions gets its budget from the saved subscriptions due that month: `expected` is that amount, and `replaced` means someone typed another one. income is a standing monthly figure, the same for every month. Only filed charges count. `uncategorized` is that person's and joint charges with no category yet, and `splitUndecided` is charges whose split is not decided: neither is in these figures. If either is not zero, say the figures are incomplete.",
         inputSchema: z.strictObject({
           month,
           person: person.optional().describe('First name or email. Default: the caller.'),
@@ -376,7 +380,7 @@ const fullHandler = createMcpHandler(
       'set_budget',
       {
         description:
-          "Set budget amounts for one person and one month. Only for amounts the person has agreed to in this chat. Other months and the other person's budget don't change. Set the lowest-level lines: a parent is the sum of its children. Each item succeeds or fails on its own, so check every result. `from` is the amount it replaced, for putting it back. To copy a month, read it with get_budget and set the same amounts.",
+          "Set budget amounts for one person and one month. Only for amounts the person has agreed to in this chat. Other months and the other person's budget don't change. Set the lowest-level lines: a parent is the sum of its children. Each item succeeds or fails on its own, so check every result. `from` is the amount it replaced, for putting it back. On a line with followsSubscriptions, an amount replaces the expected one for that month only, and null goes back to it. To copy a month, read it with get_budget and set the same amounts, except on a line with followsSubscriptions.",
         inputSchema: z.strictObject({
           month,
           person: person.optional().describe('Whose budget: first name or email. Default: the caller.'),
@@ -385,12 +389,12 @@ const fullHandler = createMcpHandler(
               z
                 .strictObject({
                   category: z.string().describe('Category path such as "Food › Groceries"'),
-                  budget: money.optional().describe('Budget for the month, in dollars'),
+                  budget: money.nullable().optional().describe('Budget for the month, in dollars'),
                   contributed: money
                     .optional()
                     .describe('Savings lines only: total moved to savings that month, in dollars. Replaces the saved total.'),
                 })
-                .refine((i) => i.budget != null || i.contributed != null, 'Give budget or contributed')
+                .refine((i) => i.budget !== undefined || i.contributed != null, 'Give budget or contributed')
             )
             .min(1)
             .max(100),

@@ -78,7 +78,7 @@ function monthPace({ months, spending }: Facts, today: string) {
   const roots = buildBudgetTree(data.nodes)
   const totals = budgetTotals(roots, data.income)
   const planned = roundCents(totals.budgeted - totals.savings)
-  if (planned <= 0) return null
+  if (totals.empty || planned <= 0) return null
 
   const day = dayOf(today)
   const length = daysInMonth(month)

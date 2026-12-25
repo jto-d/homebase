@@ -2,7 +2,7 @@ import { toCents } from '@/lib/budget'
 import type { PurchaseKind } from '@/lib/cardCatalog'
 import { firstName } from '@/lib/members'
 import { listCards, markPerkUsed, setPerkSetUp, undoPerkUse, type Card, type CardPerk, type Cards } from './cards'
-import { membersOf } from './inbox'
+import { membersOf } from './household'
 import type { Viewer } from './session'
 
 type Member = Awaited<ReturnType<typeof membersOf>>[number]

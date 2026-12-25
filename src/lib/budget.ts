@@ -18,6 +18,11 @@ export function sumMoney<T>(items: readonly T[], of: (item: T) => number): numbe
   return items.reduce((cents, item) => cents + toCents(of(item)), 0) / 100
 }
 
+export interface Expected {
+  total: number
+  count: number
+}
+
 export interface BudgetNodeData {
   id: string
   parentId: string | null
@@ -29,6 +34,7 @@ export interface BudgetNodeData {
   isSavings: boolean
   spent: number
   ytd: number
+  expected: Expected | null
 }
 
 export interface BudgetTreeNode extends BudgetNodeData {
@@ -65,7 +71,11 @@ export interface BudgetTotals {
   savings: number
   spendingRemaining: number
   surplus: number
+  empty: boolean
 }
+
+const isTyped = (node: BudgetTreeNode): boolean =>
+  node.children.length > 0 ? node.children.some(isTyped) : node.budget !== (node.expected?.total ?? 0)
 
 export function budgetTotals(
   roots: readonly BudgetTreeNode[],
@@ -84,6 +94,7 @@ export function budgetTotals(
     savings,
     spendingRemaining: roundCents(budgeted - savings - (spent - savingsSpent)),
     surplus: roundCents(total - budgeted),
+    empty: !roots.some(isTyped),
   }
 }
 
@@ -119,6 +130,14 @@ export function nodePaths(
 ): Map<string, string> {
   const byId = new Map(nodes.map((n) => [n.id, n]))
   return new Map(nodes.map((n) => [n.id, lineage(byId, n).map((l) => l.label).join(PATH_SEPARATOR)]))
+}
+
+export function subscriptionsLine<T extends { id: string; label: string; parentId: string | null; isSavings: boolean }>(
+  nodes: readonly T[]
+): T | undefined {
+  const savings = savingsNodeIds(nodes)
+  const parents = new Set(nodes.map((n) => n.parentId))
+  return nodes.find((n) => n.parentId != null && !parents.has(n.id) && !savings.has(n.id) && /\bsubscriptions\b/i.test(n.label))
 }
 
 type LineData = { id: string; label: string; parentId: string | null; ownerId: string; isSavings: boolean }
@@ -186,10 +205,12 @@ export async function moveToFirstChild(tx: Prisma.TransactionClient, parentId: s
     select: {
       parentId: true,
       annualLimit: true,
-      months: { select: { year: true, month: true, budget: true, contributed: true } },
+      months: { select: { year: true, month: true, budget: true, expected: true, contributed: true } },
     },
   })
-  await tx.budgetNodeMonth.createMany({ data: parent.months.map((m) => ({ ...m, nodeId: childId })) })
+  await tx.budgetNodeMonth.createMany({
+    data: parent.months.map(({ expected, ...m }) => ({ ...m, budget: m.budget ?? expected, nodeId: childId })),
+  })
   await tx.budgetNodeMonth.updateMany({ where: { nodeId: parentId }, data: { contributed: null } })
   if (parent.parentId == null) return
   await tx.budgetNode.update({ where: { id: childId }, data: { annualLimit: parent.annualLimit } })
