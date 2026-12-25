@@ -325,7 +325,7 @@ const fullHandler = createMcpHandler(
       'search_transactions',
       {
         description:
-          'Find charges, filed or not, newest first. `total` and `totalAmount` cover every match, including those past `limit`: use them rather than adding up rows. `totalAmount` is full bills, before any split. `partnerAmount` is the share of whoever did not pay; null means undecided.',
+          'Find charges, filed or not, newest first. `total` and `totalAmount` cover every match, including those past `limit`: use them rather than adding up rows. `totalAmount` is full bills, before any split. `partnerAmount` is the share of whoever did not pay; null means undecided. `amount` leaves out `refund`, the part that came back or, with `refundExpected`, is expected back.',
         inputSchema: z.strictObject({
           merchant: z.string().optional().describe('Text the merchant name contains'),
           note: z.string().optional().describe('Text the note contains'),

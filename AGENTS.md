@@ -270,6 +270,19 @@ split rows instead of building another badge.
 - Last week shows until Wednesday because weekend charges post late.
 - `/kitchen-sink` shows every Briefing component in development and is a 404 in production. Add new ones there.
 
+**Refunds**
+
+- `Transaction.amount` is what counts: the bill less `refund`. A refund counts in the month of the purchase, so it can change a
+  past month. Use `amount + refund` when you need the price, as subscriptions do.
+- Marking a refund as expected takes the money out at once. `refundSince` says it is still coming, and what is awaited is
+  `refund` less the refunds applied. Briefing asks after 30 days.
+- A fully refunded charge has an `amount` of 0 and counts as filed even with no splits. Its splits stay at 0, with the shares in
+  `refunded`, so that a refund that never comes can be put back exactly. Skip splits of 0 when counting charges.
+- A bank refund changes nothing until a person applies it on Briefing. `matchesFor` only offers charges by the same payer, and
+  a refund that fits no charge, such as a card's statement credit, is saved but never shown.
+- Banks linked before refunds were kept have a cursor past them. `readRefunds` reads the last 60 days once, and takes
+  only refunds, because reading charges again would bring back deleted ones.
+
 **Transactions**
 
 - The page is for reading. Approving a charge happens on Briefing or through an agent, never here; the details
@@ -279,7 +292,8 @@ split rows instead of building another badge.
 **Accounts page**
 
 - Everything about an account opens in one place: the side panel, or a bottom sheet on a phone. Nothing opens inside the list.
-- The panel shows the overview until an account is picked, then only that account.
+- The panel shows net worth over time until an account is picked, then only that account. It leaves out whose accounts they are,
+  because the person switch shows that, and when each bank last synced, because a bank that fails says so above the list.
 - The list shows whole dollars and says when a balance was updated only if it is old. The details show cents.
 
 **Accounts entered by hand**
@@ -294,8 +308,11 @@ split rows instead of building another badge.
 - `saveBalances` (`src/server/balances.ts`) saves the whole household's balances for the day, replacing any saved
   earlier that day. It runs after a sync and after any edit to an account entered by hand, so the last one of the day wins.
 - Days are UTC, because the server doesn't know the reader's time zone. An evening in the US counts as the next day.
-- `AccountBalance` rows outlive their account, so deleting one doesn't change past net worth. Net worth over time
+- `AccountBalance` rows outlive their account, so the days it was counted on stay known. Net worth over time
   must leave out the same types `getAccounts` does: loans are saved but not counted.
+- Adding or deleting an account isn't a gain or a loss, so `src/lib/netWorth.ts` shifts the earlier days by its balance and the page
+  says so. The saved rows don't change. Deleting an account entered by hand after linking the same one therefore counts it once.
+- The last day on the chart is always the balances on the page, not the saved row, and a saved day after the reader's today is left out.
 - A day nobody opens the app has no rows. Don't sync from a timer inside the server: Cloud Run can stop its CPU between
   requests, which leaves a bank claimed but not synced. A scheduled sync has to arrive as a request.
 
@@ -323,7 +340,8 @@ split rows instead of building another badge.
 
 **Plaid**
 
-- A positive amount is money out. Zero or less is a refund or deposit, and is skipped.
+- A positive amount is money out. Money in is kept as a `Refund` unless Plaid files it under pay, transfers or loan payments
+  (`NOT_REFUNDS`).
 - Pending charges are skipped: their amount and id change before they post.
 - Save a sync cursor only after its writes commit, or a failed sync loses charges.
 - No page calls Plaid. Accounts reads the balances and holdings the last sync saved, so nothing else needs caching

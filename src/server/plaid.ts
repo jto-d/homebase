@@ -8,11 +8,13 @@ import {
 import { z } from 'zod'
 import type { PlaidItem } from '@prisma/client'
 import { prisma } from '@/lib/prisma'
+import { roundCents } from '@/lib/budget'
 import { publicMessage, UserFacingError } from '@/lib/errors'
 import { plaidClient, plaid, SIGN_IN_AGAIN, upsertPlaidAccounts } from '@/lib/plaid'
-import { budgetStartOf, monthRange, parseDateOnly } from '@/lib/date'
+import { addDays, budgetStartOf, isoDay, monthRange, parseDateOnly, utcToday } from '@/lib/date'
 import { saveBalances } from './balances'
 import { saveExpected } from './expected'
+import { reopenRefunded } from './refunds'
 import { assertMember } from './household'
 import { requireHousehold } from './session'
 import { lockCharges } from './transactions'
@@ -21,6 +23,9 @@ const MINUTE = 60_000
 const FRESH_FOR = 60 * MINUTE
 const RETRY_AFTER = 10 * MINUTE
 const NEW_BANK_RETRY = 2 * MINUTE
+
+const OLD_REFUND_DAYS = 60
+const NOT_REFUNDS = new Set(['INCOME', 'TRANSFER_IN', 'TRANSFER_OUT', 'LOAN_PAYMENTS', 'LOAN_DISBURSEMENTS'])
 
 const SHARE_TYPES = new Set(['equity', 'etf', 'mutual fund'])
 
@@ -141,6 +146,23 @@ async function holdingsByAccount(accessToken: string): Promise<Map<string, Holdi
   }
 }
 
+async function readRefunds(accessToken: string): Promise<PlaidTransaction[]> {
+  const from = addDays(isoDay(utcToday()), -OLD_REFUND_DAYS)
+  const found: PlaidTransaction[] = []
+  let cursor: string | undefined
+  let hasMore = true
+  while (hasMore) {
+    const { data } = await plaid(() => plaidClient.transactionsSync({ access_token: accessToken, cursor }))
+    found.push(...data.added.filter((txn) => isRefund(txn) && txn.date >= from))
+    cursor = data.next_cursor
+    hasMore = data.has_more
+  }
+  return found
+}
+
+const isRefund = (txn: PlaidTransaction) =>
+  !txn.pending && txn.amount < 0 && !NOT_REFUNDS.has(txn.personal_finance_category?.primary ?? '')
+
 async function syncTransactions(item: PlaidItem, cutoff: Date | null): Promise<boolean> {
   const { householdId } = item
   let cursor = item.cursor ?? undefined
@@ -162,8 +184,10 @@ async function syncTransactions(item: PlaidItem, cutoff: Date | null): Promise<b
     hasMore = res.data.has_more
   }
 
-  const inScope = (txn: PlaidTransaction) =>
-    !txn.pending && txn.amount > 0 && (cutoff == null || parseDateOnly(txn.date) >= cutoff)
+  const started = (txn: PlaidTransaction) => cutoff == null || parseDateOnly(txn.date) >= cutoff
+  const inScope = (txn: PlaidTransaction) => !txn.pending && txn.amount > 0 && started(txn)
+  const oldRefunds = item.cursor != null && !item.refundsRead ? await readRefunds(item.accessToken) : []
+  const refunds = [...oldRefunds, ...added.filter(isRefund)].filter(started)
 
   const toAdd = added.filter(inScope)
   const toUpdate = modified.filter(inScope)
@@ -186,6 +210,19 @@ async function syncTransactions(item: PlaidItem, cutoff: Date | null): Promise<b
       })
     }
 
+    await tx.refund.createMany({
+      data: refunds.map((txn) => ({
+        householdId,
+        merchant: txn.merchant_name ?? txn.name,
+        date: parseDateOnly(txn.date),
+        amount: -txn.amount,
+        ownerId: item.ownerId,
+        plaidTransactionId: txn.transaction_id,
+        accountId: accountMap.get(txn.account_id) ?? null,
+      })),
+      skipDuplicates: true,
+    })
+
     const updated = await tx.transaction.findMany({
       where: { householdId, plaidTransactionId: { in: toUpdate.map((txn) => txn.transaction_id) } },
       select: { id: true },
@@ -199,7 +236,9 @@ async function syncTransactions(item: PlaidItem, cutoff: Date | null): Promise<b
       if (!existing) continue
 
       const overridden = existing.originalAmount != null
-      const amountChanged = !existing.amount.equals(txn.amount)
+      const bill = existing.amount.plus(existing.refund)
+      const amountChanged = !bill.equals(txn.amount)
+      const refund = Math.min(existing.refund.toNumber(), txn.amount)
       if (!overridden && amountChanged) {
         await tx.transactionSplit.deleteMany({ where: { transactionId: existing.id } })
       }
@@ -210,22 +249,34 @@ async function syncTransactions(item: PlaidItem, cutoff: Date | null): Promise<b
           date: parseDateOnly(txn.date),
           accountId: accountMap.get(txn.account_id) ?? existing.accountId,
           ...(overridden
-            ? { originalAmount: existing.amount.equals(txn.amount) ? null : txn.amount }
+            ? { originalAmount: bill.equals(txn.amount) ? null : txn.amount }
             : {
-                amount: txn.amount,
+                amount: roundCents(txn.amount - refund),
+                refund,
                 ...(amountChanged ? { shared: null } : {}),
               }),
         },
       })
     }
 
+    for (const txn of modified.filter((txn) => !txn.pending && txn.amount < 0)) {
+      const changed = { plaidTransactionId: txn.transaction_id, NOT: { amount: -txn.amount } }
+      await reopenRefunded(tx, householdId, changed)
+      await tx.refund.updateMany({
+        where: { householdId, plaidTransactionId: txn.transaction_id },
+        data: { merchant: txn.merchant_name ?? txn.name, date: parseDateOnly(txn.date), amount: -txn.amount },
+      })
+    }
+
     if (removedIds.length > 0) {
+      await reopenRefunded(tx, householdId, { plaidTransactionId: { in: removedIds } })
+      await tx.refund.deleteMany({ where: { householdId, plaidTransactionId: { in: removedIds } } })
       await tx.transaction.deleteMany({
         where: { householdId, plaidTransactionId: { in: removedIds } },
       })
     }
 
-    await tx.plaidItem.update({ where: { id: item.id }, data: { cursor } })
+    await tx.plaidItem.update({ where: { id: item.id }, data: { cursor, refundsRead: true } })
   })
 
   return status !== TransactionsUpdateStatus.NotReady && status !== TransactionsUpdateStatus.InitialUpdateComplete

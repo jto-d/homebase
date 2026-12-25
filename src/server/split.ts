@@ -38,6 +38,7 @@ export async function splitMonth(householdId: string, { year, month }: MonthSel)
     paidBy(b.id),
     prisma.transactionSplit.findMany({
       where: {
+        amount: { gt: 0 },
         transaction: { householdId, date: monthRange({ year, month }) },
         OR: [
           { transaction: { ownerId: a.id }, budget: { ownerId: b.id } },

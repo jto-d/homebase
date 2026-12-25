@@ -10,7 +10,7 @@ import {
   type BudgetLeaf,
   type SplitInput,
 } from '@/lib/budget'
-import { monthRange, parseDateOnly, type MonthSel } from '@/lib/date'
+import { isoDay, monthRange, parseDateOnly, type MonthSel } from '@/lib/date'
 import { publicMessage, UserFacingError } from '@/lib/errors'
 import { fmtMoney } from '@/lib/format'
 import { fileableLeaves, filedWhere, spendingLines } from './budget'
@@ -30,7 +30,7 @@ export const FILING_SELECT = {
   splits: { select: { budgetId: true, amount: true, budget: { select: { ownerId: true, label: true } } } },
 } satisfies Prisma.TransactionSelect
 
-const LOCKED_SELECT = { ...FILING_SELECT, merchant: true, originalAmount: true } satisfies Prisma.TransactionSelect
+const LOCKED_SELECT = { ...FILING_SELECT, merchant: true, originalAmount: true, refund: true } satisfies Prisma.TransactionSelect
 
 type LockedCharge = Prisma.TransactionGetPayload<{ select: typeof LOCKED_SELECT }>
 
@@ -77,6 +77,8 @@ export function matchCategory<T extends { path: string }>(leaves: readonly T[], 
   return matches
 }
 
+export const NOTHING_LEFT = 'All of this charge is refunded, so there is nothing to file'
+
 const SEARCH_LIMIT = 200
 
 function matching(query: string): Prisma.TransactionWhereInput {
@@ -85,6 +87,7 @@ function matching(query: string): Prisma.TransactionWhereInput {
   const typed = query.replace(/[$,]/g, '')
   const [, cents = ''] = typed.split('.')
   const amount = /^\d{1,7}(\.\d{0,2})?$/.test(typed) ? Number(typed) : null
+  const range = amount == null ? null : { gte: amount, lt: (toCents(amount) + 10 ** (2 - cents.length)) / 100 }
   return {
     OR: [
       ...contains.flatMap((text) => [
@@ -92,7 +95,7 @@ function matching(query: string): Prisma.TransactionWhereInput {
         { note: text },
         { splits: { some: { budget: { OR: [{ label: text }, { parent: { label: text } }] } } } },
       ]),
-      ...(amount == null ? [] : [{ amount: { gte: amount, lt: (toCents(amount) + 10 ** (2 - cents.length)) / 100 } }]),
+      ...(range ? [{ amount: range }, { refund: range }] : []),
     ],
   }
 }
@@ -118,6 +121,9 @@ export async function getTransactions({ year, month, ownerId, q }: MonthSel & { 
         merchant: true,
         date: true,
         originalAmount: true,
+        refund: true,
+        refundSince: true,
+        refunds: { select: { amount: true } },
         note: true,
         account: { select: { name: true, nickname: true, mask: true } },
       },
@@ -128,13 +134,16 @@ export async function getTransactions({ year, month, ownerId, q }: MonthSel & { 
     prisma.user.count({ where: { householdId } }),
   ])
   return {
-    charges: rows.map(({ splits, shared, account, ...row }) => ({
+    charges: rows.map(({ splits, shared, account, refundSince, refunds, ...row }) => ({
       ...row,
       date: row.date.toISOString(),
       amount: row.amount.toNumber(),
       originalAmount: row.originalAmount?.toNumber() ?? null,
+      refund: row.refund.toNumber(),
+      refundReceived: sumMoney(refunds, (r) => r.amount.toNumber()),
+      refundSince: refundSince && isoDay(refundSince),
       account: account && [account.nickname || account.name, account.mask && `•${account.mask}`].filter(Boolean).join(' '),
-      filed: splits.length > 0 && (members === 1 || shared != null),
+      filed: row.amount.isZero() || (splits.length > 0 && (members === 1 || shared != null)),
       ...filingOf({ ...row, splits, shared }, userId, leaves),
     })),
     count: all._count,
@@ -180,6 +189,7 @@ async function refile(
   path: string | null,
   partnerCents: number | null
 ): Promise<void> {
+  if (amount === 0) throw new UserFacingError(NOTHING_LEFT)
   const splits = path == null ? [] : splitsFor(lines, payerId, amount, path, partnerCents)
   const shared = path == null || partnerCents == null ? null : partnerCents > 0
 
@@ -223,6 +233,7 @@ export async function setTransactionAmount(
 
   await changeCharge(householdId, id, async (tx, existing) => {
     if (existing.amount.equals(amount)) return
+    if (existing.refund.gt(0)) throw new UserFacingError('This charge has a refund. Remove the refund before changing the amount.')
 
     const imported = existing.originalAmount ?? existing.amount
     const scaled = scaleSplits(
@@ -351,8 +362,9 @@ export async function fileTransactions(viewer: Viewer, items: readonly FileInput
 }
 
 export async function deleteTransaction(householdId: string, { id }: { id: string }): Promise<void> {
-  const { count } = await prisma.transaction.deleteMany({
-    where: { id, householdId },
-  })
+  const [, { count }] = await prisma.$transaction([
+    prisma.refund.updateMany({ where: { chargeId: id, householdId }, data: { ignored: true } }),
+    prisma.transaction.deleteMany({ where: { id, householdId } }),
+  ])
   if (count === 0) throw new UserFacingError('Charge not found')
 }

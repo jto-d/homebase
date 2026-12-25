@@ -12,6 +12,7 @@ import { Stack } from '@/components/ui'
 import { attempt } from '@/lib/attempt'
 import { today } from '@/lib/date'
 import { firstName } from '@/lib/members'
+import { DEFAULT_RANGE, type BalanceHistory } from '@/lib/netWorth'
 import { clearError, showDone, showError } from '@/lib/notify'
 import { radius, shadow } from '@/lib/tokens'
 import { useHeld } from '@/lib/useHeld'
@@ -39,7 +40,7 @@ import {
 import { AddAccountDialog } from './AddAccountDialog'
 import type { LinkedCard } from './CardSection'
 import { DeleteAccountDialog } from './DeleteAccountDialog'
-import { Banks, NetWorth, Owners } from './Overview'
+import { NetWorth } from './Overview'
 
 const HOUSEHOLD = 'household'
 
@@ -59,7 +60,15 @@ function applyCardEdit(cards: LinkedCard[], { accountId, card }: CardEdit): Link
   return [...cards.filter((c) => c.accountId !== accountId), ...(card ? [card] : [])]
 }
 
-export function AccountsView({ accounts: saved, cards }: { accounts: Account[]; cards: Record<string, Cards> }) {
+export function AccountsView({
+  accounts: saved,
+  cards,
+  history,
+}: {
+  accounts: Account[]
+  cards: Record<string, Cards>
+  history: BalanceHistory
+}) {
   const { me, partner, members, banks } = useHousehold()
   const [edited, showEdit] = useOptimistic(saved, applyEdit)
   const { cards: savedCards } = cards[today()] ?? Object.values(cards).at(-1)!
@@ -71,11 +80,13 @@ export function AccountsView({ accounts: saved, cards }: { accounts: Account[]; 
   const [toDelete, doneDeleting] = useHeld(deleting)
   const [openId, setOpenId] = useState<string | null>(null)
   const [view, setView] = useState(HOUSEHOLD)
+  const [range, setRange] = useState<string>(DEFAULT_RANGE)
   const [nicknames, setNicknames] = useState<Record<string, string>>({})
   const isPhone = useMediaQuery((theme: Theme) => theme.breakpoints.down('md'))
 
   const all = edited.map((a) => ({ ...a, name: nicknames[a.id] ?? a.name }))
-  const accounts = view === HOUSEHOLD ? all : all.filter((a) => a.ownerId === view || a.ownerId === null)
+  const inView = (a: { ownerId: string | null }) => view === HOUSEHOLD || a.ownerId === view || a.ownerId === null
+  const accounts = all.filter(inView)
   const listed = groupByKind(accounts).flatMap((g) => g.items)
   const open = listed.find((a) => a.id === openId)
   const loading = all.length === 0 && banks.length > 0
@@ -176,13 +187,13 @@ export function AccountsView({ accounts: saved, cards }: { accounts: Account[]; 
       onChoose={(design, ownerId) => onChooseCard(open.id, design, ownerId)}
       onOpened={onCardOpened}
       onClose={close}
+      history={history}
+      range={range}
+      onRange={setRange}
     />
   ) : null
-  const more = (
-    <>
-      {view === HOUSEHOLD && <Owners accounts={all} />}
-      <Banks />
-    </>
+  const netWorth = (
+    <NetWorth key={view} accounts={accounts} history={{ ...history, accounts: history.accounts.filter(inView) }} range={range} onRange={setRange} />
   )
 
   return (
@@ -225,26 +236,17 @@ export function AccountsView({ accounts: saved, cards }: { accounts: Account[]; 
           }}
         >
           {isPhone && (
-            <Box sx={{ minWidth: 0, borderBottom: '1px solid', borderColor: 'divider' }}>
-              <NetWorth accounts={accounts} />
-            </Box>
+            <Box sx={{ minWidth: 0, borderBottom: '1px solid', borderColor: 'divider' }}>{netWorth}</Box>
           )}
           <AccountList accounts={accounts} selectedId={open?.id} onSelect={(id) => setOpenId(id === openId ? null : id)} />
-          {isPhone ? (
-            <Box sx={{ minWidth: 0 }}>{more}</Box>
-          ) : (
+          {!isPhone && (
             <Box
               component="aside"
               aria-label={open ? 'Account details' : 'Net worth'}
               sx={{ minWidth: 0, borderLeft: '1px solid', borderColor: 'divider' }}
             >
               <Box sx={{ position: 'sticky', top: 60, maxHeight: 'calc(100dvh - 60px)', overflowY: 'auto' }}>
-                {details ?? (
-                  <>
-                    <NetWorth accounts={accounts} />
-                    {more}
-                  </>
-                )}
+                {details ?? netWorth}
               </Box>
             </Box>
           )}

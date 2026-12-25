@@ -62,7 +62,7 @@ export async function seedIfEmpty(householdId: string, ownerId: string): Promise
 
 export async function filedWhere(householdId: string): Promise<Prisma.TransactionWhereInput> {
   const paired = (await prisma.user.count({ where: { householdId } })) > 1
-  return { splits: { some: {} }, ...(paired ? { shared: { not: null } } : {}) }
+  return { OR: [{ amount: 0 }, { splits: { some: {} }, ...(paired ? { shared: { not: null } } : {}) }] }
 }
 
 export async function uncountedCharges(householdId: string, ownerId: string, date: ReturnType<typeof monthRange>) {
@@ -75,7 +75,7 @@ export async function uncountedCharges(householdId: string, ownerId: string, dat
     return { count: _count, total: _sum.amount?.toNumber() ?? 0 }
   }
   const [uncategorized, splitUndecided] = await Promise.all([
-    sum({ splits: { none: {} }, OR: [{ ownerId }, { ownerId: null }] }),
+    sum({ amount: { gt: 0 }, splits: { none: {} }, OR: [{ ownerId }, { ownerId: null }] }),
     filedWhere(householdId).then((filed) => sum({ splits: { some: { budget: { ownerId } } }, NOT: filed })),
   ])
   return { uncategorized, splitUndecided }

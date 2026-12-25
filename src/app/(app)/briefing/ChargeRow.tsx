@@ -9,6 +9,7 @@ import Typography from '@mui/material/Typography'
 import MoreHorizIcon from '@mui/icons-material/MoreHoriz'
 import { EditableMoney, ListRow, Row, Stack } from '@/components/ui'
 import { fmtDay, fmtMoney } from '@/lib/format'
+import { tabularNums } from '@/lib/sx'
 import type { Desk } from './BriefingView'
 import type { Charge } from './digest'
 
@@ -28,11 +29,12 @@ export function ChargeRow({
   below?: React.ReactNode
 }) {
   const [anchor, setAnchor] = useState<HTMLElement | null>(null)
-  const { account, originalAmount } = charge
+  const { account, originalAmount, refund, refundExpected } = charge
   const where = [
     fmtDay(charge.date),
     charge.ownerId ? null : 'Joint',
     account && (account.lastFour ? `${account.name} •${account.lastFour}` : account.name),
+    refund > 0 ? `${fmtMoney(refund)} ${refundExpected ? 'refund expected' : 'refunded'}` : null,
   ]
   const choose = (run: () => void) => () => {
     setAnchor(null)
@@ -55,7 +57,13 @@ export function ChargeRow({
       </Stack>
       {children && <Box sx={{ typography: 'body' }}>{children}</Box>}
       <Row gap={0.5} sx={{ ml: 'auto', mr: -1 }}>
-        <EditableMoney label={`Amount for ${charge.merchant}`} value={charge.amount} onChange={(amount) => desk.setAmount(charge, amount)} precise weight={600} />
+        {refund > 0 ? (
+          <Typography variant="bodyStrong" sx={{ px: 1, ...tabularNums }}>
+            {fmtMoney(charge.amount)}
+          </Typography>
+        ) : (
+          <EditableMoney label={`Amount for ${charge.merchant}`} value={charge.amount} onChange={(amount) => desk.setAmount(charge, amount)} precise weight={600} />
+        )}
         <IconButton size="small" aria-label={`More actions for ${charge.merchant}`} aria-haspopup="menu" aria-expanded={anchor != null} onClick={(e) => setAnchor(e.currentTarget)}>
           <MoreHorizIcon fontSize="small" />
         </IconButton>
@@ -69,7 +77,8 @@ export function ChargeRow({
         transformOrigin={{ vertical: 'top', horizontal: 'right' }}
       >
         <MenuItem onClick={choose(() => desk.tell([charge]))}>{charge.note ? 'Change the note' : 'Tell your agent'}</MenuItem>
-        {originalAmount != null && (
+        {!refundExpected && <MenuItem onClick={choose(() => desk.expectRefund(charge))}>Expecting a refund</MenuItem>}
+        {originalAmount != null && refund === 0 && (
           <MenuItem onClick={choose(() => desk.setAmount(charge, originalAmount))}>Revert to {fmtMoney(originalAmount)}</MenuItem>
         )}
         <MenuItem onClick={choose(() => desk.remove(charge))} sx={{ color: 'error.main' }}>

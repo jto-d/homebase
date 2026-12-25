@@ -6,8 +6,9 @@ import { fileableLeaves, filedWhere, seedIfEmpty } from './budget'
 import { membersOf } from './household'
 import { chargesWithHistory, convertPercent, type Answer } from './inbox'
 import { waitingNotes } from './notes'
+import { refundDesk } from './refunds'
 import { requireHousehold, type Viewer } from './session'
-import { FILING_SELECT, filingOf, lockCharges, matchCategory, splitsFor } from './transactions'
+import { FILING_SELECT, filingOf, lockCharges, matchCategory, NOTHING_LEFT, splitsFor } from './transactions'
 import { financialUpdates } from './updates'
 
 export interface ProposalInput {
@@ -23,16 +24,18 @@ export async function getDigest() {
   const { householdId, userId } = viewer
   const memberIds = (await membersOf(householdId)).map((m) => m.id)
   for (const id of memberIds) await seedIfEmpty(householdId, id)
-  const [found, leaves, lastRun, notes, updates] = await Promise.all([
+  const [found, leaves, lastRun, notes, updates, refunds] = await Promise.all([
     filedWhere(householdId).then((filed) => chargesWithHistory(viewer, { NOT: filed })),
     fileableLeaves(householdId),
     prisma.user.aggregate({ where: { householdId }, _max: { agentRanAt: true } }),
     waitingNotes(householdId),
     financialUpdates(householdId, memberIds),
+    refundDesk(householdId, memberIds.length > 1),
   ])
 
   return {
     updates,
+    refunds,
     agentRanAt: lastRun._max.agentRanAt?.toISOString() ?? null,
     leaves: leaves.map(({ ownerId, path }) => ({ ownerId, path })),
     notes,
@@ -88,6 +91,7 @@ async function propose(
   if (!txn) throw new UserFacingError('Charge not found')
 
   const amount = txn.amount.toNumber()
+  if (amount === 0) throw new UserFacingError(NOTHING_LEFT)
   const payerId = txn.ownerId ?? userId
   const payable = leaves.filter((l) => l.ownerId === payerId)
   const check = (answer: Answer) => {
