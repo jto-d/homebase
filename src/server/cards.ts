@@ -230,7 +230,7 @@ async function linkCard(
 export async function chooseCards(householdId: string, choices: readonly CardChoice[]): Promise<void> {
   await prisma.$transaction(
     async (tx) => {
-        await lockHousehold(tx, householdId)
+      await lockHousehold(tx, householdId)
       for (const choice of choices) await linkCard(tx, householdId, choice)
     },
     { timeout: 20_000 }

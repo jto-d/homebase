@@ -440,8 +440,9 @@ still hold real old data, so never delete or rewrite old rows. Deleting a model 
   higher than the typed one.
 - An old program has no `balanceAt`. Its balance shows as "date unknown" and no redemption comes off until someone types it again: the first
   version already took its redemptions off. With a `catalogKey`, no `balanceAt` means no balance was typed yet.
-- Points programs come from the cards someone has. The row is saved on first use, and until then its id is `<ownerId>:<catalogKey>`. An old row
-  counts as a known program only if its name is exactly one of that program's names (`programKey`), and it keeps its own name.
+- Points programs come from the cards someone has. The row is saved on first use with the id the page already gave it,
+  `<ownerId>:<catalogKey>`, so nothing on screen loses its program. An old row counts as a known program only if its name is exactly one of
+  that program's names (`programKey`), and it keeps its own name.
 - Editing a redemption leaves its `cashPrice` and `ownerId` alone, and Undo after a delete brings them back. The page shows neither.
 
 ## MCP server
