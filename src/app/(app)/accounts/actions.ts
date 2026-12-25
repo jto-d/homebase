@@ -38,10 +38,8 @@ export const linkInvestmentAccount = action(
   ({ householdId }, input) => linkPlaidItem(householdId, { ...input, investmentsOnly: true })
 )
 
-export const renameAccount = action(
-  z.object({ id: z.string(), name: z.string() }),
-  ({ householdId }, input) => rename(householdId, input),
-  { refreshPage: false }
+export const renameAccount = action(z.object({ id: z.string(), name: z.string() }), ({ householdId }, input) =>
+  rename(householdId, input)
 )
 
 export const addManualAccount = action(

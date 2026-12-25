@@ -126,13 +126,18 @@ when they need `userId` for attribution). Those do no auth of their own, so the 
   server actions.
 - **Writes** are server actions built with `action(schema, run)` (`src/server/action.ts`), which
   gates, validates with zod, refreshes the page's data and returns `{ data }` or `{ error }`. Never
-  export a bare `'use server'` write: it is a public POST endpoint. Pass `{ refreshPage: false }` when
-  nothing on screen changes.
+  export a bare `'use server'` write: it is a public POST endpoint. Pass `{ refreshPage: false }` only when
+  it changes nothing any page shows.
 - **Route handlers** use `viewerFrom(request)`, not `requireHousehold()`: `auth()` calls `headers()`,
   which throws in a route handler under `next dev`.
 
 On the client:
 
+- The browser keeps every page it has opened until something changes (`staleTimes` in `next.config.ts`), so going back to one is
+  instant. `static` has to be as long as `dynamic`, or links expire after 5 minutes and wait for the server again.
+  Any refresh, from an action or a bank sync, clears every kept page. That is why a failed action refreshes too: the page may
+  be old. Never refresh on every navigation, or no page is ever kept. What the other person or an agent changes shows after
+  the next refresh or a reload, which is accepted.
 - The Briefing count in the nav is read in `(app)/layout.tsx`. It must use the same filter as `getDigest`.
   The layout doesn't re-run on navigation, so Briefing refreshes when it loads a different number.
 - Wrap action calls in `attempt()` (`src/lib/attempt.ts`), so a dropped connection becomes an
