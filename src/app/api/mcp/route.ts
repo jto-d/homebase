@@ -4,7 +4,9 @@ import { z } from 'zod'
 import { PURCHASE_KINDS } from '@/lib/cardCatalog'
 import { publicMessage } from '@/lib/errors'
 import { cardsByPerson, checkPurchase, recordPerkUse, removePerkUse, savePerkSetUp } from '@/server/agentCards'
+import { MAX_POINTS } from '@/lib/points'
 import { MAX_PRICE, SUBSCRIPTION_TYPES } from '@/lib/subscriptions'
+import { logRedemption, pointsSummary, removeRedemption, savePointsBalance } from '@/server/agentPoints'
 import { addTransaction, savePurchaseNote, setBudgets } from '@/server/agentWrites'
 import { proposeTransactions } from '@/server/briefing'
 import { inbox, personBudget, searchTransactions, spending, splitSummary } from '@/server/inbox'
@@ -57,6 +59,7 @@ const date = z.iso.date().describe('YYYY-MM-DD, inclusive')
 const money = z.number().min(0).max(99_999_999)
 const cardId = z.string().describe('From check_purchase or get_cards')
 const perkKey = z.string().describe('From check_purchase or get_cards')
+const programId = z.string().describe('From get_points')
 const today = z.iso.date().describe("Today's date where the person is, YYYY-MM-DD")
 
 const serverInfo = { name: 'homebase', version: '1.0.0' }
@@ -431,6 +434,62 @@ const fullHandler = createMcpHandler(
         annotations: { readOnlyHint: true },
       },
       (input, ctx) => respond(ctx, (viewer) => splitSummary(viewer, input))
+    )
+
+    server.registerTool(
+      'get_points',
+      {
+        description:
+          "Each person's points and miles programs, and what they redeemed, newest first. `balance` is the last balance saved, less the redemptions dated that day or later. It leaves out points earned since, so say how old it is. `balance` null means nobody saved one yet. `balanceSavedOn` null beside a balance means its date is unknown. `totalUsed` and `usedByYear` cover every redemption, including those past `limit`. A program is listed once a card that earns its points is named on the Accounts page.",
+        inputSchema: z.strictObject({
+          person: person.optional().describe('Whose programs: first name or email. Default: everyone.'),
+          limit,
+        }),
+        annotations: { readOnlyHint: true },
+      },
+      (input, ctx) => respond(ctx, (viewer) => pointsSummary(viewer, input))
+    )
+
+    server.registerTool(
+      'set_points_balance',
+      {
+        description:
+          "Save a program's balance as it is today. Only a number the person gave you or you read in the program's account today, never an estimate or your own sum. If points were just redeemed, log that first with log_redemption, then save the balance the account shows: a redemption logged afterwards with today's date comes off again. `from` in the result is the balance it replaced.",
+        inputSchema: z.strictObject({ programId, balance: z.number().int().min(0).max(MAX_POINTS), today }),
+        annotations: { readOnlyHint: false, destructiveHint: true },
+      },
+      (input, ctx) => respond(ctx, (viewer) => savePointsBalance(viewer, input))
+    )
+
+    server.registerTool(
+      'log_redemption',
+      {
+        description:
+          "Record points that were really used. Call it once the booking is made or the points have left the account, or when a person says they used them. Never call it for a redemption that is only being considered or planned. It redeems nothing with the program. It comes off the balance if it is from the day that balance was saved or later. With `balanceSavedOn` null, nothing comes off. If the balance was saved earlier the same day and already had these points off, save it again with set_points_balance. After a timeout, look at `redemptions` in get_points before trying again. `balance` in the result is what is left, or null if none was saved.",
+        inputSchema: z.strictObject({
+          programId: programId.describe('From get_points: the program the points came from, whoever the booking was for'),
+          points: z.number().int().min(1).max(MAX_POINTS),
+          date: z.iso.date().describe('Day the points were used where the person is, not the day of travel, YYYY-MM-DD'),
+          description: z.string().trim().min(1).max(200).describe('What they were used for, such as "Flight to Lisbon"'),
+          another: z
+            .boolean()
+            .default(false)
+            .describe('Needed to log a second redemption with the same program, day and points. Only when it really is a different one.'),
+        }),
+        annotations: { readOnlyHint: false, destructiveHint: false },
+      },
+      (input, ctx) => respond(ctx, (viewer) => logRedemption(viewer, input))
+    )
+
+    server.registerTool(
+      'delete_redemption',
+      {
+        description:
+          "Delete a logged redemption for good. Only when the person says the booking was cancelled and the points came back, or that it was logged by mistake. To fix a detail, ask the person to edit it on the Points tab of the Accounts page instead. The balance goes back up only if `balanceSavedOn` is the redemption's day or earlier. Otherwise save the new one with set_points_balance.",
+        inputSchema: z.strictObject({ redemptionId: z.string().describe('From `redemptions` in get_points, or log_redemption') }),
+        annotations: { readOnlyHint: false, destructiveHint: true },
+      },
+      (input, ctx) => respond(ctx, (viewer) => removeRedemption(viewer, input))
     )
   },
   { serverInfo, instructions: FULL_INSTRUCTIONS }

@@ -549,8 +549,8 @@ model Settlement {
 }
 
 // ---------------------------------------------------------------------------
-// Cards and Points: the first version was removed and these tables, with their
-// old rows, are being put back into use. When a row has a `catalogKey`, its terms
+// Cards and Points: these tables also hold old rows from the first version,
+// which was removed. When a row has a `catalogKey`, its terms
 // (amounts, periods, rules) come from the catalog in code, src/lib/cardCatalog.ts,
 // never from the row. Rows without one are old or typed by hand.
 // ---------------------------------------------------------------------------

@@ -134,9 +134,20 @@ export async function restorePointsBalance(
   })
 }
 
+async function assertNotLogged(
+  tx: Prisma.TransactionClient,
+  { programId, points, date }: { programId: string; points: number; date: Date }
+): Promise<void> {
+  const same = await tx.pointsRedemption.findFirst({ where: { programId, points, date }, select: { id: true, description: true } })
+  if (!same) return
+  throw new UserFacingError(
+    `The same redemption is already logged for ${isoDay(date)}: "${same.description}" (redemptionId ${same.id}). If this is a different one, set another to true`
+  )
+}
+
 export async function saveRedemption(
   householdId: string,
-  { id, programId, what, points, day }: Omit<Redemption, 'id'> & { id?: string }
+  { id, programId, what, points, day, refuseRepeat = false }: Omit<Redemption, 'id'> & { id?: string; refuseRepeat?: boolean }
 ): Promise<{ id: string }> {
   const description = what.trim()
   if (!description) throw new UserFacingError('Say what the points were for')
@@ -144,6 +155,7 @@ export async function saveRedemption(
   assertPastDay(day)
   return changePoints(householdId, async (tx) => {
     const data = { programId: await savedProgramId(tx, householdId, programId), description, points, date: parseDateOnly(day) }
+    if (refuseRepeat) await assertNotLogged(tx, data)
     if (!id) return tx.pointsRedemption.create({ data, select: { id: true } })
     const { count } = await tx.pointsRedemption.updateMany({ where: { id, program: { householdId } }, data })
     if (count === 0) throw new UserFacingError('That redemption was deleted')
@@ -154,7 +166,7 @@ export async function saveRedemption(
 export async function deleteRedemption(householdId: string, { id }: { id: string }): Promise<DeletedRedemption> {
   return changePoints(householdId, async (tx) => {
     const row = await tx.pointsRedemption.findFirst({ where: { id, program: { householdId } } })
-    if (!row) throw new UserFacingError('That redemption is already deleted')
+    if (!row) throw new UserFacingError('No redemption has that id. It may already be deleted')
     await tx.pointsRedemption.delete({ where: { id } })
     const { date, description, cashPrice, createdAt, ...rest } = row
     return {

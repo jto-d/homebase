@@ -379,11 +379,12 @@ split rows instead of building another badge.
 - A joint charge files to whoever clicked.
 - A synced charge that later goes pending or drops to zero is left as it was, not removed.
 
-## Cards and Points (being rebuilt)
+## Cards and Points
 
-The first version was deleted; its code is in git history before the commit "Remove Cards and Points".
-Its tables (`CreditCard`, `Perk`, `PerkCredit`, `PointsProgram`, `PointsRedemption`) are coming back into use and
-still hold real old data, so never delete or rewrite old rows. Deleting a model makes the next
+Cards, perks and points are the Perks, Best card and Points tabs on Accounts, the expiring credits on Briefing, and the card and points
+tools for agents. This is the second version. The first was deleted; its code is in git history before the commit "Remove Cards and Points".
+Both use the same tables (`CreditCard`, `Perk`, `PerkCredit`, `PointsProgram`, `PointsRedemption`), which still hold real
+data from the first, so never delete or rewrite old rows. Deleting a model makes the next
 `prisma migrate dev` drop its table: only do that when asked to.
 
 - A perk's terms live in code, in `src/lib/cardCatalog.ts`. When a row has a `catalogKey`, read its terms
@@ -448,11 +449,11 @@ still hold real old data, so never delete or rewrite old rows. Deleting a model 
 ## MCP server
 
 `/api/mcp` lets an outside AI agent check card perks before buying something, clear the transaction inbox, answer
-spending questions and set budgets. **Homebase itself never calls an LLM.**
+spending questions, set budgets and keep points up to date. **Homebase itself never calls an LLM.**
 
 - `src/app/api/mcp/route.ts` holds tool definitions only. The work happens in `src/server/`
-  (`inbox.ts` and `agentCards.ts` for reads; `briefing.ts`, `agentWrites.ts`, `notes.ts`, `subscriptions.ts`,
-  `fileTransactions` in `transactions.ts` and the perk writes in `agentCards.ts` for writes).
+  (`inbox.ts`, `agentCards.ts` and `agentPoints.ts` for reads; `briefing.ts`, `agentWrites.ts`, `notes.ts`, `subscriptions.ts`,
+  `fileTransactions` in `transactions.ts`, and the writes in `agentCards.ts` and `agentPoints.ts`).
 - People say only "order more Celsius", so the server instructions and the `check_purchase` description are what make an
   agent look for perks at all. Keep both saying to call it before any order, and to wait for the person's choice.
 - `check_purchase` returns perks at stores nobody named, because that is its point. For perks, `stores` only breaks ties.
@@ -464,6 +465,11 @@ spending questions and set budgets. **Homebase itself never calls an LLM.**
   because cards earn differently in a shop. A perks token gets it too, so it holds only card names and rates.
 - `use_perk` is only for an order that was placed, never one that is staged. Agents retry after a timeout, so a use with
   the same perk, day and amount is refused unless `another` is true. Two lounge passes in one day are real, so it can't be a flat no.
+- `log_redemption` is only for points really used, never ones being considered. A retry is refused as for `use_perk`: same program, day and
+  points, unless `another` is true. The page has no such check, because a person sees the list.
+- After a redemption, agents log it first and then save the balance. The other way round, one dated that day comes off twice.
+- `delete_redemption` has no undo, and logging it again would lose an old row's `cashPrice` and `ownerId`. So agents send people to the page
+  to correct one.
 - Agents must confirm a discount at checkout, except a `statement` credit, which never shows there.
 - `propose_transactions` saves suggestions without asking; a person approves them on Briefing. It must
   never file a charge. `file_transactions`, `set_budget` and `save_subscriptions` are only for
@@ -479,7 +485,7 @@ spending questions and set budgets. **Homebase itself never calls an LLM.**
 - `MCP_TOKENS` holds `<token>=<email>` entries separated by commas, each with full access. `<token>=<email>:perks` limits
   one to card perks, for a shopping agent run by someone else. Any other ending rejects that token. Empty rejects everything.
 - A tool is in `registerPerkTools` only if a perks token may call it; put every other tool in `fullHandler`. A perks
-  token must never get back an email, a charge, or the description of a recorded use.
+  token must never get back an email, a charge, points, or the description of a recorded use.
 - Tool inputs are `z.strictObject`: a misspelled `partnerPercent` must fail, not be ignored.
 - Never return `PlaidItem` fields; the row holds the bank access token.
 
