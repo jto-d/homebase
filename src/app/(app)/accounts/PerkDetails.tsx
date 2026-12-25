@@ -1,3 +1,4 @@
+import { useRef } from 'react'
 import Button from '@mui/material/Button'
 import Box from '@mui/material/Box'
 import Link from '@mui/material/Link'
@@ -24,8 +25,15 @@ export function PerkDetails({
 }) {
   const { partner } = useHousehold()
   const { terms, status, uses, sameOn } = perk
+  const panel = useRef<HTMLDivElement>(null)
+
+  function undo(useId: string) {
+    panel.current?.focus({ preventScroll: true })
+    onUndo(useId)
+  }
+
   return (
-    <Box>
+    <Box ref={panel} tabIndex={-1} sx={{ outline: 'none' }}>
       <PanelHead label={perkName(perk)} value={perkValue(perk)} onClose={onClose}>
         {perkWhen(perk, today())}
       </PanelHead>
@@ -65,7 +73,7 @@ export function PerkDetails({
                   {viaAgent && ', by your agent'}
                 </Box>
               </Box>
-              <Button variant="subtle" size="small" disabled={!id} onClick={() => onUndo(id)} sx={{ mr: -1.25 }}>
+              <Button variant="subtle" size="small" disabled={!id} onClick={() => undo(id)} sx={{ mr: -1.25 }}>
                 Undo
               </Button>
             </Row>
