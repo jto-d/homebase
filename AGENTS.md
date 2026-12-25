@@ -359,10 +359,19 @@ still hold real old data, so never delete or rewrite old rows. Deleting a model 
 
 ## MCP server
 
-`/api/mcp` lets an outside AI agent clear the transaction inbox, answer spending questions and set budgets. **Homebase itself never calls an LLM.**
+`/api/mcp` lets an outside AI agent check card perks before buying something, clear the transaction inbox, answer
+spending questions and set budgets. **Homebase itself never calls an LLM.**
 
 - `src/app/api/mcp/route.ts` holds tool definitions only. The work happens in `src/server/`
-  (`inbox.ts` for reads; `briefing.ts`, `agentWrites.ts`, `notes.ts` and `fileTransactions` in `transactions.ts` for writes).
+  (`inbox.ts` and `agentCards.ts` for reads; `briefing.ts`, `agentWrites.ts`, `notes.ts` and `fileTransactions` in `transactions.ts` for writes).
+- People say only "order more Celsius", so the server instructions and the `check_purchase` description are what make an
+  agent look for perks at all. Keep both saying to call it before any order, and to wait for the person's choice.
+- `check_purchase` returns perks at stores nobody named, because that is its point. `stores` only breaks ties.
+- It returns one perk per person for DoorDash or the same membership on several cards, and none once any of those
+  cards has used it. Instacart is one card per household: the card whose membership was turned on last, else the best one.
+- A membership can end after its on-date was saved, so its credits still come back with `needs` and `setUpOn`.
+- Keep the server instructions and each tool description under 2,000 characters: some clients cut them off at 2,048.
+- Agents must confirm a discount at checkout, except a `statement` credit, which never shows there.
 - `propose_transactions` saves suggestions without asking; a person approves them on Briefing. It must
   never file a charge. `file_transactions` and `set_budget` are only for
   what the person approved in chat.
