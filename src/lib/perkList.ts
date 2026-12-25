@@ -104,9 +104,11 @@ export function perksOf(card: Card, cards: readonly Card[]): { left: ListedPerk[
   const own = card.perks.map((perk): ListedPerk => ({ ...perk, id: perk.terms.key, card, sameOn: [card] }))
   const listed = listPerks(cards).filter((perk) => isLeft(perk) && perk.sameOn.some(({ id }) => id === card.id))
   const isListedLeft = ({ terms }: ListedPerk) => listed.some((perk) => perk.terms.key === terms.key)
+  const isRepeat = ({ terms }: ListedPerk, at: number) =>
+    terms.setUpBetween && own.slice(at + 1).some((perk) => perk.terms.setUpWith === terms.setUpWith && perk.terms.setUpBetween && perk.uses.length > 0)
   return {
     left: own.filter(isListedLeft),
-    done: own.filter((perk) => !isListedLeft(perk) && (!isLeft(perk) || perk.uses.length > 0)),
+    done: own.filter((perk, i) => !isListedLeft(perk) && !isRepeat(perk, i) && (!isLeft(perk) || perk.uses.length > 0)),
   }
 }
 
