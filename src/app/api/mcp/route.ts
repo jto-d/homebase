@@ -440,7 +440,7 @@ const fullHandler = createMcpHandler(
       'get_points',
       {
         description:
-          "Each person's points and miles programs, and what they redeemed, newest first. `balance` is the last balance saved, less the redemptions dated that day or later. It leaves out points earned since, so say how old it is. `balance` null means nobody saved one yet. `balanceSavedOn` null beside a balance means its date is unknown. `totalUsed` and `usedByYear` cover every redemption, including those past `limit`. A program is listed once a card that earns its points is named on the Accounts page.",
+          "Each person's points and miles programs, and what they redeemed, newest first. `balance` is the last balance saved, less any redemption logged since that is dated that day or later. It leaves out points earned since, so say how old it is. `balance` null means nobody saved one yet. `balanceSavedOn` null beside a balance means its date is unknown. `totalUsed` and `usedByYear` cover every redemption, including those past `limit`. A program is listed once a card that earns its points is named on the Accounts page.",
         inputSchema: z.strictObject({
           person: person.optional().describe('Whose programs: first name or email. Default: everyone.'),
           limit,
