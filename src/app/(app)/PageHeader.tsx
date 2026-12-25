@@ -9,7 +9,7 @@ import MenuItem from '@mui/material/MenuItem'
 import AddIcon from '@mui/icons-material/AddOutlined'
 import MoreHorizIcon from '@mui/icons-material/MoreHoriz'
 import { Row } from '@/components/ui'
-import { COARSE, TOUCH_SIZE } from '@/lib/sx'
+import { COARSE, glassBlur, TOUCH_SIZE } from '@/lib/sx'
 import { icon, radius } from '@/lib/tokens'
 import { TOGGLE_ID, useSidebar } from './SidebarContext'
 import { SidebarToggle } from './SidebarToggle'
@@ -44,7 +44,7 @@ export function PageHeader({ heading, people, menu, add }: PageHeaderProps) {
         py: { xs: 0.5, md: 0 },
         pl: 2.5,
         pr: { xs: 2.5, md: 1.5 },
-        bgcolor: 'background.paper',
+        '[data-scrolled] &': glassBlur,
         borderBottom: '1px solid',
         borderColor: 'divider',
       }}

@@ -2,6 +2,7 @@
 
 import Box from '@mui/material/Box'
 import { capitalize } from '@/lib/format'
+import { SOLID } from '@/lib/sx'
 import { gradient } from '@/lib/tokens'
 import { useStored } from '@/lib/useStored'
 import { Segmented } from './ui'
@@ -21,7 +22,8 @@ export function Backdrop() {
         zIndex: -1,
         bgcolor: 'background.control',
         backgroundImage: gradient[color],
-        '@media (forced-colors: active), (prefers-contrast: more)': { backgroundImage: 'none' },
+        backgroundSize: 'max(100%, 1000px) 100%',
+        [SOLID]: { backgroundImage: 'none' },
       }}
     />
   )

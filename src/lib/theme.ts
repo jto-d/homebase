@@ -122,7 +122,7 @@ export const theme = createTheme({
         {
           props: { variant: 'outlined' },
           style: {
-            backgroundColor: palette.background.paper,
+            backgroundColor: palette.background.glass,
             [`${busy} .MuiButton-loadingIndicator`]: { color: palette.text.secondary },
           },
         },
@@ -131,7 +131,7 @@ export const theme = createTheme({
           style: {
             color: palette.text.primary,
             borderColor: palette.outline,
-            '&:hover': { backgroundColor: palette.background.paper },
+            '&:hover': { backgroundColor: palette.background.glass },
             [HOVER]: { '&:hover': { backgroundColor: palette.hover.control } },
             '&:active': { backgroundColor: palette.hover.pressed },
           },

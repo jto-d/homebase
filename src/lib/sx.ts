@@ -17,7 +17,14 @@ export const focusOutline = {
 export const HOVER = '@media (hover: hover)'
 export const COARSE = '@media (pointer: coarse)'
 export const MOVES = '@media (prefers-reduced-motion: no-preference)'
+export const SOLID = '@media (prefers-reduced-transparency: reduce), (prefers-contrast: more), (forced-colors: active)'
 export const TOUCH_SIZE = 44
+
+export const glassBlur = {
+  bgcolor: 'background.bar',
+  backdropFilter: 'blur(20px) saturate(1.4)',
+  [SOLID]: { bgcolor: 'background.paper', backdropFilter: 'none' },
+} satisfies SxProps<Theme>
 
 export const press = {
   [MOVES]: { '&:active': { transform: 'scale(0.97)' } },

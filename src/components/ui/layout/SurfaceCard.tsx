@@ -6,7 +6,7 @@ export function SurfaceCard({ children, sx }: { children: React.ReactNode; sx?: 
   return (
     <Box
       sx={{
-        bgcolor: 'background.paper',
+        bgcolor: 'background.glass',
         border: '1px solid',
         borderColor: 'divider',
         borderRadius: radius.card,

@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useRef, useSyncExternalStore } from 'react'
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import Box from '@mui/material/Box'
@@ -8,6 +8,7 @@ import { Backdrop } from '@/components/Backdrop'
 import { PageSpinner } from '@/components/PageSpinner'
 import { Row } from '@/components/ui'
 import { budgetStartOf } from '@/lib/date'
+import { SOLID } from '@/lib/sx'
 import { radius, shadow } from '@/lib/tokens'
 import type { HouseholdData } from '@/server/household'
 import type { Bank } from '@/server/plaid'
@@ -40,6 +41,13 @@ function Sheet({ children }: { children: React.ReactNode }) {
   const { open, floating } = useSidebar()
   const pathname = usePathname()
   const sheet = useRef<HTMLElement>(null)
+  const [scrolled, setScrolled] = useState(false)
+
+  useEffect(() => {
+    const update = () => setScrolled((sheet.current?.scrollTop ?? 0) + window.scrollY > 0)
+    window.addEventListener('scroll', update, { capture: true, passive: true })
+    return () => window.removeEventListener('scroll', update, { capture: true })
+  }, [])
 
   useEffect(() => {
     sheet.current?.scrollTo(0, 0)
@@ -51,13 +59,15 @@ function Sheet({ children }: { children: React.ReactNode }) {
       ref={sheet}
       component="main"
       tabIndex={-1}
+      data-scrolled={scrolled || undefined}
       sx={{
         display: 'flex',
         flexDirection: 'column',
         flex: 1,
         minWidth: 0,
         ml: { md: open && !floating ? 0 : 1 },
-        bgcolor: 'background.paper',
+        bgcolor: 'background.sheet',
+        [SOLID]: { bgcolor: 'background.paper' },
         borderBottomLeftRadius: { md: radius.card },
         borderBottomRightRadius: { md: radius.card },
         borderTopLeftRadius: { xs: radius.sheet, md: radius.card },
