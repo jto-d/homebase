@@ -9,7 +9,7 @@ import {
   type CatalogPerk,
   type RewardsProgram,
 } from '@/lib/cardCatalog'
-import { isoDay, parseDateOnly, possibleToday } from '@/lib/date'
+import { isoDay, parseDateOnly, possibleToday, shiftMonths } from '@/lib/date'
 import { UserFacingError } from '@/lib/errors'
 import { fmtMoney } from '@/lib/format'
 import { perkStatus, readPerk, type PerkStatus, type PerkUse } from '@/lib/perks'
@@ -57,6 +57,7 @@ export interface Card {
   rewardsProgram: RewardsProgram | null
   openedOn: string | null
   perks: CardPerk[]
+  recentUses: Pick<SavedUse, 'id' | 'day' | 'amount'>[]
 }
 
 export interface CreditAccount {
@@ -139,6 +140,10 @@ async function readCards(householdId: string) {
         rewardsProgram: product.rewardsProgram,
         openedOn: openedDate && isoDay(openedDate),
         perks: product.perks.map((terms) => readPerk(terms, historyOf(product, terms, perks, openedDate), today)),
+        recentUses: perks
+          .flatMap(({ perkCredits }) => perkCredits)
+          .map(({ id, date, amount }) => ({ id, day: isoDay(date), amount: amount.toNumber() }))
+          .filter(({ day }) => day >= shiftMonths(today, -12)),
       }
     }),
   })

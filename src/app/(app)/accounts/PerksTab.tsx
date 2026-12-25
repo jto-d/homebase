@@ -6,7 +6,7 @@ import type { Theme } from '@mui/material/styles'
 import { ExitList, Row, Stack } from '@/components/ui'
 import type { Member } from '@/components/MemberAvatar'
 import { moveMonths, today } from '@/lib/date'
-import { fmtNearDay, fmtShortMoney, plural } from '@/lib/format'
+import { fmtNearDay, fmtShortMoney } from '@/lib/format'
 import { firstName } from '@/lib/members'
 import { showDone } from '@/lib/notify'
 import { groupPerks, isLeft, listPerks, perkName, totalLeft, type ListedPerk, type PerkEdit } from '@/lib/perkList'
@@ -19,7 +19,7 @@ import { useHousehold } from '../HouseholdContext'
 import { PayerAvatar } from '../transactions/PayerAvatar'
 import type { PerkActions } from '../UseButton'
 import { markPerkUsed, setPerkSetUp, undoPerkUse } from './actions'
-import { PanelHead } from './PanelHead'
+import { CardFees } from './CardFees'
 import { PanelLayout } from './PanelLayout'
 import { PerkDetails } from './PerkDetails'
 import { ACTION_WIDTH, PerkRow, perkRowId } from './PerkRow'
@@ -129,14 +129,10 @@ export function PerksTab({
   const details = open ? (
     <PerkDetails key={open.id} perk={open} onUndo={undoUse} onOpenAccount={onOpenAccount} onClose={close} />
   ) : null
-  const summary = (
-    <PanelHead label="Left to use" value={fmtShortMoney(totalLeft(left))}>
-      {plural(left.length, 'perk')}
-    </PanelHead>
-  )
+  const fees = <CardFees cards={cards.filter(isShown)} person={person} />
 
   return (
-    <PanelLayout onKeyDown={onKeyDown} label={open ? 'Perk details' : 'Left to use'} panel={details ?? summary}>
+    <PanelLayout onKeyDown={onKeyDown} label={open ? 'Perk details' : 'Fees'} panel={details ?? fees}>
       <Box sx={{ minWidth: 0 }}>
         {groups.length === 0 && <NothingToUse cards={cards.filter(isShown)} perks={perks} person={person} />}
         <ExitList key={person?.id} grow>
@@ -189,6 +185,7 @@ export function PerksTab({
           ))}
         </ExitList>
       </Box>
+      {isPhone && <Box sx={{ minWidth: 0, borderTop: '1px solid', borderColor: 'divider' }}>{fees}</Box>}
       <DetailsSheet label="Perk details" onClose={close}>
         {isPhone ? details : null}
       </DetailsSheet>

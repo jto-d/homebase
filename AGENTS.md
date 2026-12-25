@@ -408,6 +408,8 @@ still hold real old data, so never delete or rewrite old rows. Deleting a model 
   the one worth most. For DoorDash, a card whose credit was used this period comes first.
 - The Global Entry fee is one row per person, whichever of their cards has it. "Use" saves it on the first of them, and one use on
   any card hides the row.
+- What a card gave back (`cardFee`) is every dollar recorded since its last yearly fee, old rows included, or over the past 12 months when
+  nobody saved its opening date. A Global Entry use counts for the card it was saved on, which may not be the one that paid.
 - Cards are named on the Perks tab from a guess (`guessProduct`). Nothing is saved until the person confirms it.
 - `CreditCard.plaidAccountId` is `PlaidAccount.id`, not Plaid's own `account_id` that `PlaidAccount.plaidAccountId` holds.
 

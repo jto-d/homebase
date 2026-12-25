@@ -34,7 +34,10 @@ export function applyPerkEdit(cards: Card[], edit: PerkEdit, today: string): Car
       }
       return readPerk(terms, history, today)
     })
-    return { ...card, openedOn, perks }
+    let { recentUses } = card
+    if ('undone' in edit) recentUses = recentUses.filter(({ id }) => id !== edit.undone)
+    if ('use' in edit) recentUses = [edit.use, ...recentUses]
+    return { ...card, openedOn, perks, recentUses }
   })
 }
 
