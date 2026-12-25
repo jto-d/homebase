@@ -23,6 +23,7 @@ function AskButton({
   onSave,
   slotProps,
   type,
+  outlined,
 }: {
   text: string
   about: string
@@ -31,6 +32,7 @@ function AskButton({
   start: () => string
   isValid: (value: string) => boolean
   onSave: (value: string) => void
+  outlined?: boolean
 } & Pick<React.ComponentProps<typeof TextField>, 'slotProps' | 'type'>) {
   const [anchor, setAnchor] = useState<HTMLElement | null>(null)
   const [value, setValue] = useState('')
@@ -48,13 +50,14 @@ function AskButton({
     <>
       <Button
         size="small"
+        variant={outlined ? 'outlined' : 'text'}
         aria-label={`${text}, ${about}`}
         aria-haspopup="dialog"
         onClick={(e) => {
           setValue(start())
           setAnchor(e.currentTarget)
         }}
-        sx={{ flex: 'none', minWidth: 0, px: 1, mr: -1, whiteSpace: 'nowrap' }}
+        sx={{ flex: 'none', whiteSpace: 'nowrap', ...(!outlined && { minWidth: 0, px: 1, mr: -1 }) }}
       >
         {text}
       </Button>
@@ -102,6 +105,7 @@ interface AskProps {
   text: string
   about: string
   question: string
+  outlined?: boolean
 }
 
 export function AskDate({ saved, onSave, ...words }: AskProps & { saved?: string | null; onSave: (day: string) => void }) {

@@ -119,7 +119,7 @@ export function perkBack({ terms, status }: ListedPerk): string | null {
 
 export const totalLeft = (perks: readonly ListedPerk[]) => sumMoney(perks, ({ status }) => status.left ?? 0)
 
-export const perkName = ({ terms }: ListedPerk) => terms.name.replace(/^\$\d+ /, '')
+export const perkName = ({ terms }: Pick<ListedPerk, 'terms'>) => terms.name.replace(/^\$\d+ /, '')
 
 export const perkCard = ({ card, sameOn }: ListedPerk) => (sameOn.length > 1 ? `Any of ${sameOn.length} cards` : card.name)
 
