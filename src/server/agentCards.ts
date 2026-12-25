@@ -1,7 +1,7 @@
 import { toCents } from '@/lib/budget'
 import type { PurchaseKind } from '@/lib/cardCatalog'
 import { memberLabel } from '@/lib/members'
-import { listCards, type Card, type CardPerk, type Cards } from './cards'
+import { listCards, markPerkUsed, setPerkSetUp, undoPerkUse, type Card, type CardPerk, type Cards } from './cards'
 import { membersOf } from './inbox'
 import type { Viewer } from './session'
 
@@ -34,7 +34,13 @@ function isRuledOut(offer: Offer, all: readonly Offer[]): boolean {
   const limit = limitOf(offer)
   if (limit === null) return false
   const same = all.filter((o) => limitOf(o) === limit)
-  if (!isOneCardPerHousehold(offer)) return same.some((o) => o.status.state === 'used')
+  const { countedFrom } = offer.status
+  if (!isOneCardPerHousehold(offer)) {
+    return same.some(
+      (o) =>
+        o.status.state === 'used' && (isMembership(o) || o.uses.some(({ day }) => !countedFrom || day >= countedFrom))
+    )
+  }
   const lastTurnedOn = same.filter((o) => o.setUpOn).toSorted((a, b) => b.setUpOn!.localeCompare(a.setUpOn!))[0]
   return lastTurnedOn !== undefined && lastTurnedOn.card.id !== offer.card.id
 }
@@ -144,7 +150,7 @@ export async function checkPurchase(
   }
 }
 
-function listedPerk({ terms, status, setUpOn }: CardPerk) {
+function listedPerk({ terms, status, setUpOn, uses }: CardPerk) {
   const isOn = terms.period === 'ONCE' && status.state === 'used'
   const isOpen = status.state !== 'used' && status.state !== 'unavailable'
   return {
@@ -157,6 +163,15 @@ function listedPerk({ terms, status, setUpOn }: CardPerk) {
     periodEnds: isOn ? undefined : (status.lastDay ?? undefined),
     onSince: isOn ? (setUpOn ?? undefined) : undefined,
     needs: status.state === 'needsSetup' ? (terms.needs ?? undefined) : undefined,
+    uses:
+      uses.length > 0
+        ? uses.map(({ id, day, amount, description }) => ({
+            useId: id,
+            date: day,
+            amount: amount || undefined,
+            description: description ?? undefined,
+          }))
+        : undefined,
   }
 }
 
@@ -178,4 +193,32 @@ export async function cardsByPerson({ householdId }: Viewer, { today }: { today:
     })),
     accountsWithoutCard: accountsWithoutCard(cards, members),
   }
+}
+
+export async function recordPerkUse(
+  viewer: Viewer,
+  { date, ...use }: { cardId: string; perkKey: string; date: string; amount?: number; description?: string; another: boolean }
+) {
+  const { useId, amount, perk, status } = await markPerkUsed(viewer, { ...use, day: date, viaAgent: true })
+  return {
+    useId,
+    perk: perk.name,
+    amount: perk.amount === null ? undefined : amount,
+    left: status.left ?? undefined,
+    usesLeft: status.usesLeft ?? undefined,
+    periodEnds: status.lastDay ?? undefined,
+  }
+}
+
+export async function removePerkUse({ householdId }: Viewer, { useId }: { useId: string }) {
+  await undoPerkUse(householdId, { useId })
+  return { undone: useId }
+}
+
+export async function savePerkSetUp(
+  { householdId }: Viewer,
+  { cardId, perkKey, date }: { cardId: string; perkKey: string; date: string | null }
+) {
+  const { credits, ...saved } = await setPerkSetUp(householdId, { cardId, perkKey, day: date })
+  return { ...saved, credits: credits.length > 0 ? credits : undefined }
 }
