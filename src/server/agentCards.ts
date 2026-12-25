@@ -1,6 +1,6 @@
 import { toCents } from '@/lib/budget'
 import type { PurchaseKind } from '@/lib/cardCatalog'
-import { memberLabel } from '@/lib/members'
+import { firstName } from '@/lib/members'
 import { listCards, markPerkUsed, setPerkSetUp, undoPerkUse, type Card, type CardPerk, type Cards } from './cards'
 import { membersOf } from './inbox'
 import type { Viewer } from './session'
@@ -116,9 +116,11 @@ function fittingOffers(all: readonly Offer[], userId: string, kinds: readonly Pu
   })
 }
 
+const nameOf = (member: Member) => (member.name?.trim() ? firstName(member) : 'No name saved')
+
 function personOf(ownerId: string | null, members: readonly Member[]): string {
   const owner = members.find((m) => m.id === ownerId)
-  return owner ? memberLabel(owner) : 'joint'
+  return owner ? nameOf(owner) : 'joint'
 }
 
 function accountsWithoutCard({ accounts }: Cards, members: readonly Member[]) {
@@ -145,12 +147,12 @@ export async function checkPurchase(
 
   return {
     perks: perksOf(userId),
-    otherPerson: other && otherPerks.length > 0 ? { person: memberLabel(other), perks: otherPerks } : undefined,
+    otherPerson: other && otherPerks.length > 0 ? { person: nameOf(other), perks: otherPerks } : undefined,
     accountsWithoutCard: accountsWithoutCard(cards, members),
   }
 }
 
-function listedPerk({ terms, status, setUpOn, uses }: CardPerk) {
+function listedPerk({ terms, status, setUpOn, uses }: CardPerk, withDescriptions: boolean) {
   const isOn = terms.period === 'ONCE' && status.state === 'used'
   const isOpen = status.state !== 'used' && status.state !== 'unavailable'
   return {
@@ -169,17 +171,20 @@ function listedPerk({ terms, status, setUpOn, uses }: CardPerk) {
             useId: id,
             date: day,
             amount: amount || undefined,
-            description: description ?? undefined,
+            description: withDescriptions ? (description ?? undefined) : undefined,
           }))
         : undefined,
   }
 }
 
-export async function cardsByPerson({ householdId }: Viewer, { today }: { today: string }) {
+export async function cardsByPerson(
+  { householdId }: Viewer,
+  { today, withDescriptions }: { today: string; withDescriptions: boolean }
+) {
   const [cards, members] = await Promise.all([listCards(householdId, today), membersOf(householdId)])
   return {
     people: members.map((member) => ({
-      person: memberLabel(member),
+      person: nameOf(member),
       cards: cards.cards
         .filter((c) => c.ownerId === member.id)
         .map((c) => ({
@@ -188,7 +193,7 @@ export async function cardsByPerson({ householdId }: Viewer, { today }: { today:
           lastFour: c.lastFour ?? undefined,
           annualFee: c.annualFee,
           opened: c.openedOn ?? undefined,
-          perks: c.perks.map(listedPerk),
+          perks: c.perks.map((perk) => listedPerk(perk, withDescriptions)),
         })),
     })),
     accountsWithoutCard: accountsWithoutCard(cards, members),
