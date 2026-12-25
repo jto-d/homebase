@@ -7,10 +7,12 @@ import useMediaQuery from '@mui/material/useMediaQuery'
 import type { Theme } from '@mui/material/styles'
 import { Row, Segmented, Stack } from '@/components/ui'
 import { setUpKey } from '@/lib/cardCatalog'
+import { fmtNet } from '@/lib/format'
 import { showDone } from '@/lib/notify'
 import { radius, shadow } from '@/lib/tokens'
 import { AccountList } from '../../(app)/accounts/AccountList'
-import { NetWorth } from '../../(app)/accounts/Overview'
+import { totalOf } from '../../(app)/accounts/accounts'
+import { PanelHead } from '../../(app)/accounts/PanelHead'
 import { HouseholdProvider } from '../../(app)/HouseholdContext'
 import { PageHeader } from '../../(app)/PageHeader'
 import { PersonSwitch } from '../../(app)/PersonSwitch'
@@ -158,7 +160,7 @@ function Balances({ view }: { view: string }) {
     >
       <AccountList accounts={accounts} selectedId={selected} onSelect={setSelected} />
       <Box sx={{ borderLeft: { md: '1px solid' }, borderColor: { md: 'divider' } }}>
-        <NetWorth accounts={accounts} />
+        <PanelHead label="Net worth" value={fmtNet(totalOf(accounts))}>After what you owe</PanelHead>
       </Box>
     </Box>
   )
