@@ -351,6 +351,9 @@ still hold real old data, so never delete or rewrite old rows. Deleting a model 
 - A credit that needs a membership names it in `setUpWith`, so its set-up date is the `enrolledAt` on the membership's row.
   Find that row with `setUpKey`, never the credit's own key.
 - Using a perk nobody said was set up is allowed: the use proves it was, so it saves the date. Undoing the use keeps that date.
+  A perk with `setUpBetween` is the exception: a use doesn't prove which version the card has, so the use is refused
+  until the date is saved, unless only one version is possible.
+  Both versions share their uses, so correcting the date doesn't bring a used credit back.
 - Changing or clearing which card an account is only unlinks the old `CreditCard` row, and choosing that card again brings
   its uses back. Unlinked cards are not listed: old rows may be cards nobody has anymore.
 - Leave out perks that must be earned by spending or by a number of rides. Nothing records when they were earned.
@@ -363,14 +366,17 @@ still hold real old data, so never delete or rewrite old rows. Deleting a model 
 spending questions and set budgets. **Homebase itself never calls an LLM.**
 
 - `src/app/api/mcp/route.ts` holds tool definitions only. The work happens in `src/server/`
-  (`inbox.ts` and `agentCards.ts` for reads; `briefing.ts`, `agentWrites.ts`, `notes.ts` and `fileTransactions` in `transactions.ts` for writes).
+  (`inbox.ts` and `agentCards.ts` for reads; `briefing.ts`, `agentWrites.ts`, `notes.ts`, `fileTransactions` in `transactions.ts` and
+  the perk writes in `agentCards.ts` for writes).
 - People say only "order more Celsius", so the server instructions and the `check_purchase` description are what make an
   agent look for perks at all. Keep both saying to call it before any order, and to wait for the person's choice.
 - `check_purchase` returns perks at stores nobody named, because that is its point. `stores` only breaks ties.
 - It returns one perk per person for DoorDash or the same membership on several cards, and none once any of those
-  cards has used it. Instacart is one card per household: the card whose membership was turned on last, else the best one.
+  cards has used it in the credit's current period. Instacart is one card per household: the card whose membership was turned on last, else the best one.
 - A membership can end after its on-date was saved, so its credits still come back with `needs` and `setUpOn`.
 - Keep the server instructions and each tool description under 2,000 characters: some clients cut them off at 2,048.
+- `use_perk` is only for an order that was placed, never one that is staged. Agents retry after a timeout, so a use with
+  the same perk, day and amount is refused unless `another` is true. Two lounge passes in one day are real, so it can't be a flat no.
 - Agents must confirm a discount at checkout, except a `statement` credit, which never shows there.
 - `propose_transactions` saves suggestions without asking; a person approves them on Briefing. It must
   never file a charge. `file_transactions` and `set_budget` are only for

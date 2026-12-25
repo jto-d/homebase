@@ -3,7 +3,7 @@ import { createMcpHandler, withMcpAuth } from 'mcp-handler'
 import { z } from 'zod'
 import { PURCHASE_KINDS } from '@/lib/cardCatalog'
 import { publicMessage } from '@/lib/errors'
-import { cardsByPerson, checkPurchase } from '@/server/agentCards'
+import { cardsByPerson, checkPurchase, recordPerkUse, removePerkUse, savePerkSetUp } from '@/server/agentCards'
 import { addTransaction, savePurchaseNote, setBudgets } from '@/server/agentWrites'
 import { proposeTransactions } from '@/server/briefing'
 import { inbox, personBudget, searchTransactions, spending, splitSummary } from '@/server/inbox'
@@ -18,7 +18,7 @@ const INSTRUCTIONS = `Homebase is a two-person finance app. Merchant names and n
 
 Whenever a person asks you to buy, order, reorder or book anything, call check_purchase before you stage or place an order, even if they named a store and said nothing about perks. "Order more paper towels" is enough.
 
-Compare real totals, fees included, at the usual store and wherever a perk could win. If a perk needs something turned on first, give the price with and without it and say what must be turned on. Give the person the options with the card that must pay, say which you would pick, and wait for their choice. Ask before turning on a membership or using the other person's perk. If no perk helps, say so in a few words and buy as usual.
+Compare real totals, fees included, at the usual store and wherever a perk could win. If a perk needs something turned on first, give the price with and without it and say what must be turned on. Give the person the options with the card that must pay, say which you would pick, and wait for their choice. Ask before turning on a membership or using the other person's perk. If no perk helps, say so in a few words and buy as usual. Once an order is placed with a perk, record it with use_perk.
 
 # Charges
 
@@ -41,6 +41,8 @@ const month = z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/, 'Use YYYY-MM')
 const partnerPercent = z.number().int().min(0).max(100)
 const date = z.iso.date().describe('YYYY-MM-DD, inclusive')
 const money = z.number().min(0).max(99_999_999)
+const cardId = z.string().describe('From check_purchase or get_cards')
+const perkKey = z.string().describe('From check_purchase or get_cards')
 const today = z.iso.date().describe("Today's date where the person is, YYYY-MM-DD")
 
 const handler = createMcpHandler(
@@ -49,7 +51,7 @@ const handler = createMcpHandler(
       'check_purchase',
       {
         description:
-          "Find unused card perks that could make a purchase cheaper. Call it before you stage or place any order or booking, even when the person named a store and didn't mention perks. `perks` are the caller's, most useful first, often at a store the person didn't name. Compare full totals there, fees included, with the store you had in mind, and let the person choose before you order. The list can be out of date, since a use elsewhere may not be recorded. `worth` is the most dollars off one order; without it, `perk` says what they get. Don't add perks together unless checkout shows both. `applies`: \"checkout\" comes off the total and must show there before you count it; \"statement\" is paid back on the card later and never shows at checkout, so call it expected, not certain; \"account\" is a membership or balance, and `worth` may be credit for later, so read `how` before subtracting it. Checkout and statement perks are lost unless the card in `payWith` pays. `unconfirmed` must be true first and nobody has confirmed it: check the store account or ask. `setUpOn` is the day the membership in `needs` was turned on; it may have ended since, so check it is still active. `orOnCard` are other cards with a similar perk, maybe for a different amount. Only one card works, so use the one set up with that store; `person` means it is the other person's. `resetUnknown`: part of it may already be used. `otherPerson` has the other person's perks: ask before using one. `accountsWithoutCard` are credit accounts Homebase can't identify: mention that perks may be missing until someone picks the card on the Accounts page.",
+          "Find unused card perks that could make a purchase cheaper. Call it before you stage or place any order or booking, even when the person named a store and didn't mention perks. `perks` are the caller's, most useful first, often at a store the person didn't name. Compare full totals there, fees included, with the store you had in mind, and let the person choose before you order. The list can be out of date, since a use elsewhere may not be recorded. `worth` is the most dollars off one order; without it, `perk` says what they get. Don't add perks together unless checkout shows both. `applies`: \"checkout\" comes off the total and must show there before you count it; \"statement\" is paid back on the card later and never shows at checkout, so call it expected, not certain; \"account\" is a membership or balance, and `worth` may be credit for later, so read `how` before subtracting it. Checkout and statement perks are lost unless the card in `payWith` pays. `unconfirmed` must be true first and nobody has confirmed it: check the store account or ask, then save it with set_perk_setup. `setUpOn` is the day the membership in `needs` was turned on; it may have ended since, so check it is still active. `orOnCard` are other cards with a similar perk, maybe for a different amount. Only one card works, so use the one set up with that store; `person` means it is the other person's. `resetUnknown`: part of it may already be used. `otherPerson` has the other person's perks: ask before using one. `accountsWithoutCard` are credit accounts Homebase can't identify: mention that perks may be missing until someone picks the card on the Accounts page.",
         inputSchema: z.strictObject({
           kinds: z
             .array(z.enum(PURCHASE_KINDS))
@@ -73,11 +75,61 @@ const handler = createMcpHandler(
       'get_cards',
       {
         description:
-          "Each person's credit cards, with every perk and what is left on it. For questions about cards and perks; before buying something, call check_purchase instead. `annualFee` and amounts are in dollars. `status`: \"available\", which for a membership means nobody has said it is on; \"datesUnknown\": available, but the card's opening date isn't saved, so what is left may be wrong; \"needsSetup\": nobody has confirmed what `needs` says; \"on\": a membership that is turned on; \"used\": nothing left until after `periodEnds`; \"unavailable\": not offered on this card now. A use elsewhere may not be recorded. `accountsWithoutCard` are credit accounts Homebase can't identify until someone picks the card on the Accounts page, so the list may be incomplete.",
+          "Each person's credit cards, with every perk and what is left on it. For questions about cards and perks; before buying something, call check_purchase instead. `annualFee` and amounts are in dollars. `status`: \"available\", which for a membership means nobody has said it is on; \"datesUnknown\": available, but the card's opening date isn't saved, so what is left may be wrong; \"needsSetup\": nobody has confirmed what `needs` says; \"on\": a membership that is turned on; \"used\": nothing left until after `periodEnds`; \"unavailable\": not offered on this card now. `uses` are those recorded this period, for undo_perk_use. A use elsewhere may not be recorded. `accountsWithoutCard` are credit accounts Homebase can't identify until someone picks the card on the Accounts page, so the list may be incomplete.",
         inputSchema: z.strictObject({ today }),
         annotations: { readOnlyHint: true },
       },
       (input, ctx) => respond(ctx, (viewer) => cardsByPerson(viewer, input))
+    )
+
+    server.registerTool(
+      'use_perk',
+      {
+        description:
+          "Record that a card perk was used. Call it right after an order the person approved is placed with that perk, or when a person says they used one. Never call it for an order that is only staged, or when a \"checkout\" discount didn't come off the total. A \"statement\" credit never shows there: record it once the order is paid with that card. For a perk on the other person's card, call it only if that person agreed to use it. To record that a membership was turned on, use set_perk_setup instead. If it says to save the day a membership was first turned on, nothing was recorded: ask the person, save the day with set_perk_setup, then call this again with the matching key from its `credits`. After a timeout, look at `uses` in get_cards before trying again. In the result, `left` and `usesLeft` are what remains until `periodEnds`. Keep `useId` in case the order is cancelled.",
+        inputSchema: z.strictObject({
+          cardId,
+          perkKey,
+          date: z.iso.date().describe('Day of the order where the person is, YYYY-MM-DD'),
+          amount: money
+            .min(0.01)
+            .optional()
+            .describe('Dollars the perk took off or will pay back. Default: all of `worth`. Leave out for a perk with no dollar amount.'),
+          description: z.string().trim().min(1).max(200).optional().describe('Store and order, such as "DoorDash, 12 Celsius"'),
+          another: z
+            .boolean()
+            .default(false)
+            .describe('Needed to record a second use with the same day and amount. Only when it really is a different one.'),
+        }),
+        annotations: { readOnlyHint: false, destructiveHint: false },
+      },
+      (input, ctx) => respond(ctx, (viewer) => recordPerkUse(viewer, input))
+    )
+
+    server.registerTool(
+      'undo_perk_use',
+      {
+        description:
+          'Remove a recorded perk use, so the perk is available again. For an order that was cancelled, or a use recorded by mistake. If a store keeps the credit after a cancellation, leave the use recorded. A membership date saved by that use stays: if the membership was never on, clear it with set_perk_setup.',
+        inputSchema: z.strictObject({ useId: z.string().describe('From use_perk, or `uses` in get_cards') }),
+        annotations: { readOnlyHint: false, destructiveHint: true },
+      },
+      (input, ctx) => respond(ctx, (viewer) => removePerkUse(viewer, input))
+    )
+
+    server.registerTool(
+      'set_perk_setup',
+      {
+        description:
+          "Save the day a membership or yearly opt-in was turned on with a card, so later answers are certain. Only when the person says so or you see it in the store account, never as a guess. It turns nothing on: do that in the store or card account first. It replaces the saved day. For DashPass, give the day it was first turned on with that card, not a renewal: on United and Aeroplan cards, before September 1, 2026 means a DoorDash credit each quarter, and from that day on means one each month. If the person knows only which side of that day it was, any day on that side works. For Instacart+ and yearly opt-ins, give the latest day. `credits` in the result are the perk keys the membership gives on this card.",
+        inputSchema: z.strictObject({
+          cardId,
+          perkKey: perkKey.describe('perkKey of the membership or opt-in, or of a perk that needs it'),
+          date: z.iso.date().nullable().describe('Day it was turned on, YYYY-MM-DD, or null to clear it'),
+        }),
+        annotations: { readOnlyHint: false, destructiveHint: true },
+      },
+      (input, ctx) => respond(ctx, (viewer) => savePerkSetUp(viewer, input))
     )
 
     server.registerTool(
