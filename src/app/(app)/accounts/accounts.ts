@@ -1,9 +1,7 @@
 import { sumMoney } from '@/lib/budget'
 import { daysBetween, isoDay, today } from '@/lib/date'
 import { capitalize, whenUpdated } from '@/lib/format'
-import { firstName } from '@/lib/members'
 import { BALANCE_OLD_DAYS } from '@/lib/updates'
-import type { Member } from '@/components/MemberAvatar'
 import type { Account } from '@/server/accounts'
 import type { Bank } from '@/server/plaid'
 
@@ -17,13 +15,6 @@ export const totalOf = (accounts: Account[]) => sumMoney(accounts, (a) => a.bala
 
 export function groupByKind(accounts: Account[]) {
   return KINDS.map((k) => ({ ...k, items: accounts.filter((a) => a.kind === k.kind) })).filter((g) => g.items.length > 0)
-}
-
-export function groupByOwner(accounts: Account[], members: Member[], meId: string) {
-  return [
-    ...members.map((m) => ({ label: m.id === meId ? 'You' : firstName(m), items: accounts.filter((a) => a.ownerId === m.id) })),
-    { label: 'Joint', items: accounts.filter((a) => a.ownerId === null) },
-  ].filter((g) => g.items.length > 0)
 }
 
 export function whereHeld({ name, kind, subtype, institutionName, mask }: Account): string {

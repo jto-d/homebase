@@ -13,13 +13,14 @@ interface SegmentedProps {
   value: string
   onChange: (v: string) => void
   options: SegmentedOption[]
+  fullWidth?: boolean
 }
 
-export function Segmented({ value, onChange, options }: SegmentedProps) {
+export function Segmented({ value, onChange, options, fullWidth }: SegmentedProps) {
   return (
     <Box
       sx={{
-        display: 'inline-flex',
+        display: fullWidth ? 'flex' : 'inline-flex',
         p: space.trackInset,
         gap: 0.25,
         bgcolor: 'background.control',
@@ -40,6 +41,8 @@ export function Segmented({ value, onChange, options }: SegmentedProps) {
             sx={{
               display: 'inline-flex',
               alignItems: 'center',
+              justifyContent: 'center',
+              flex: fullWidth ? 1 : 'none',
               gap: 0.75,
               height: 28,
               [COARSE]: { height: TOUCH_SIZE },
