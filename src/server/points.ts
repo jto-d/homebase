@@ -88,8 +88,9 @@ async function savedProgramId(tx: Prisma.TransactionClient, householdId: string,
   const { ownerId, key } = wanted
   const known = (await findPrograms(tx, { householdId, ownerId })).find((row) => programKey(row) === key)
   if (known) return known.id
-  const added = await tx.pointsProgram.create({
+  await tx.pointsProgram.create({
     data: {
+      id,
       householdId,
       ownerId,
       catalogKey: key,
@@ -97,9 +98,8 @@ async function savedProgramId(tx: Prisma.TransactionClient, householdId: string,
       kind: key === 'chase-ultimate-rewards' ? 'TRANSFERABLE' : 'AIRLINE',
       balance: 0,
     },
-    select: { id: true },
   })
-  return added.id
+  return id
 }
 
 function assertPoints(points: number, least: number): void {
