@@ -134,7 +134,7 @@ export function UseButton({ credit, onUse, wide }: { credit: Credit; onUse: Edit
         variant={wide ? 'contained' : 'text'}
         size={wide ? 'medium' : 'small'}
         fullWidth={wide}
-        aria-label={wide ? undefined : `Use, ${terms.name}`}
+        aria-label={wide ? undefined : `${text}, ${terms.name}`}
         onClick={(e) => e.detail < 2 && onUse(credit, status.nextUse ?? 0)}
         sx={wide ? undefined : inline}
       >
@@ -179,8 +179,8 @@ export function OpenedPrompt({ onOpened, why }: { onOpened: Edits['onOpened']; w
   )
 }
 
-export function Expander({ title, count, children }: { title: string; count?: number; children: React.ReactNode }) {
-  const [open, setOpen] = useState(false)
+export function Expander({ title, count, value, startOpen = false, children }: { title: string; count?: number; value?: string; startOpen?: boolean; children: React.ReactNode }) {
+  const [open, setOpen] = useState(startOpen)
   return (
     <Box component="section" aria-label={title} sx={{ borderTop: '1px solid', borderColor: 'divider' }}>
       <Box
@@ -202,8 +202,8 @@ export function Expander({ title, count, children }: { title: string; count?: nu
         }}
       >
         {title}
-        {count != null && <Box component="span" sx={tabularNums}>{count}</Box>}
-        <Box component="span" sx={{ display: 'flex', ml: 'auto' }}>
+        <Box component="span" sx={{ display: 'flex', alignItems: 'center', gap: 1, ml: 'auto', ...tabularNums }}>
+          {value ?? count}
           <Chevron open={open} />
         </Box>
       </Box>
@@ -310,6 +310,22 @@ export function FeeBar({ year }: { year: FeeYear }) {
     <Box aria-hidden sx={{ height: 6, borderRadius: radius.pill, bgcolor: 'background.control', overflow: 'hidden' }}>
       <Box sx={{ height: 1, width: `${Math.min(100, (year.back / year.fee) * 100)}%`, borderRadius: radius.pill, bgcolor: 'chart.spent' }} />
     </Box>
+  )
+}
+
+export function FeeSection({ year }: { year: FeeYear }) {
+  return (
+    <PanelSection title="Annual fee">
+      <Stack gap={1}>
+        <Row justify="between" align="baseline" gap={1} sx={tabularNums}>
+          <Typography variant="bodyStrong">{year.fee ? `${fmtCredit(year.back)} back of ${fmtCredit(year.fee)}` : 'No fee'}</Typography>
+          <Typography variant="label" sx={quiet}>
+            {year.fee || year.back ? sinceText(year) : ''}
+          </Typography>
+        </Row>
+        <FeeBar year={year} />
+      </Stack>
+    </PanelSection>
   )
 }
 

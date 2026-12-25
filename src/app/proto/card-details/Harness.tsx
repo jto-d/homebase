@@ -22,14 +22,15 @@ import { fmtMoney } from '@/lib/format'
 import { showDone } from '@/lib/notify'
 import { radius, shadow } from '@/lib/tokens'
 import { ByDate } from './ByDate'
+import { Calendar } from './Calendar'
 import { accounts as sample, alex, banks, DAY, sam, startingCards, type CardState } from './data'
+import { Folded } from './Folded'
 import { fmtCredit, viewOf, type Credit, type Edits } from './model'
 import { AccountSettings } from './parts'
 import { Picker } from './Picker'
-import { ShortList } from './ShortList'
-import { Statement } from './Statement'
 
-const NAMES = ['Today', 'Deadlines', 'Statement', 'Shortlist']
+const NAMES = ['Deadlines', 'Folded', 'Calendar']
+const VERSIONS = [ByDate, Folded, Calendar]
 const noChanges = () => () => {}
 const household = { me: alex, partner: sam, members: [alex, sam], budgetStart: null, waitingCount: 4, banks, syncing: false }
 
@@ -94,7 +95,8 @@ function Screen() {
     if (!open) return null
     const close = () => setOpenId(null)
     const onRename = (name: string) => setNames((now) => ({ ...now, [open.id]: name }))
-    if (variant === 0 || open.kind !== 'credit') {
+    const Version = VERSIONS[variant]!
+    if (open.kind !== 'credit') {
       return (
         <AccountDetails key={open.id} account={open} card={linked} onRename={onRename} onBalance={() => {}} onDelete={() => {}} onClose={close} {...cardEdits} />
       )
@@ -105,12 +107,10 @@ function Screen() {
       </PanelHead>
     )
     const settings = <AccountSettings account={open} card={linked} onRename={onRename} {...cardEdits} />
-    if (variant === 3 && view) return <ShortList key={open.id} view={view} head={head} settings={settings} {...edits} />
     return (
       <Box key={`${variant}-${open.id}`}>
         {head}
-        {view && variant === 1 && <ByDate view={view} {...edits} />}
-        {view && variant === 2 && <Statement view={view} {...edits} />}
+        {view && <Version view={view} {...edits} />}
         {settings}
       </Box>
     )

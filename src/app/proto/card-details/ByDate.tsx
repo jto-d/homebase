@@ -1,33 +1,22 @@
 import Typography from '@mui/material/Typography'
 import { PanelSection } from '@/app/(app)/PanelSection'
-import { ExitList, Row, Stack } from '@/components/ui'
-import { tabularNums } from '@/lib/sx'
-import { byDate, daysLeft, dayWithYear, endsSoon, fmtCredit, leftOf, progress, unlocksText, type CardView, type Edits } from './model'
-import { Done, FeeBar, HowTo, NoPerks, OpenedPrompt, PerkRow, quiet, SetUpButton, sinceText, UseButton } from './parts'
+import { ExitList } from '@/components/ui'
+import { byDate, daysLeft, endsSoon, groupTitle, leftOf, progress, unlocksText, type CardView, type Edits } from './model'
+import { Done, FeeSection, HowTo, NoPerks, OpenedPrompt, PerkRow, SetUpButton, UseButton } from './parts'
 
 export function ByDate({ view, onUse, onSetUp, onOpened }: { view: CardView } & Edits) {
   const { open, setUps, done, year } = view
   const isEmpty = open.length + setUps.length + done.length === 0
   return (
     <>
-      <PanelSection title="Annual fee">
-        <Stack gap={1}>
-          <Row justify="between" align="baseline" gap={1} sx={tabularNums}>
-            <Typography variant="bodyStrong">{year.fee ? `${fmtCredit(year.back)} back of ${fmtCredit(year.fee)}` : 'No fee'}</Typography>
-            <Typography variant="label" sx={quiet}>
-              {year.fee || year.back ? sinceText(year) : ''}
-            </Typography>
-          </Row>
-          <FeeBar year={year} />
-        </Stack>
-      </PanelSection>
+      <FeeSection year={year} />
 
       {isEmpty && <NoPerks />}
 
       {byDate(open).map(({ day, known, credits }) => (
         <PanelSection
           key={day ?? String(known)}
-          title={day ? `Use by ${dayWithYear(day)}` : known ? 'Use any time' : 'Use once a year'}
+          title={groupTitle(day, known)}
           action={
             day && endsSoon(day) ? (
               <Typography variant="label" sx={{ color: 'warning.main' }}>

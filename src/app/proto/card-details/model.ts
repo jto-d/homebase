@@ -112,6 +112,9 @@ export function byDate(open: Credit[]): { day: string | null; known: boolean; cr
   }))
 }
 
+export const groupTitle = (day: string | null, known: boolean) =>
+  day ? `Use by ${dayWithYear(day)}` : known ? 'Use any time' : 'Use once a year'
+
 const startsNow = ({ setUpBetween }: CatalogPerk) => !setUpBetween || (DAY >= setUpBetween.from && DAY <= setUpBetween.to)
 
 function feeYear(state: CardState): FeeYear {
