@@ -453,7 +453,7 @@ data from the first, so never delete or rewrite old rows. Deleting a model makes
 spending questions, set budgets and keep points up to date. **Homebase itself never calls an LLM.**
 
 - `src/app/api/mcp/route.ts` holds tool definitions only. The work happens in `src/server/`
-  (`inbox.ts`, `agentCards.ts` and `agentPoints.ts` for reads; `briefing.ts`, `agentWrites.ts`, `notes.ts`, `subscriptions.ts`,
+  (`inbox.ts`, `agentCards.ts` and `agentPoints.ts` for reads; `briefing.ts`, `agentWrites.ts`, `bills.ts`, `notes.ts`, `subscriptions.ts`,
   `fileTransactions` in `transactions.ts`, and the writes in `agentCards.ts` and `agentPoints.ts`).
 - People say only "order more Celsius", so the server instructions and the `check_purchase` description are what make an
   agent look for perks at all. Keep both saying to call it before any order, and to wait for the person's choice.
@@ -477,6 +477,10 @@ spending questions, set budgets and keep points up to date. **Homebase itself ne
   what the person approved in chat.
 - `get_subscriptions` gives each share for whoever does not pay, which is also how `save_subscriptions` takes it.
 - `add_transaction` is only for charges no bank reports. It leaves the charge waiting on Briefing.
+- `save_bill` is for a utility bill no bank reports, such as one from a building. The agent reads the bill; Homebase gets the numbers, never the
+  image. Each line is its own charge, because approving and editing assume a charge has one category.
+- `save_bill` saves all lines or none. It refuses a second bill for the same budget lines in one month, unless `another` is true, and any
+  company whose charges a bank reported in the past 6 months.
 - `save_note` keeps what someone said about a purchase until the bank reports it (`src/server/notes.ts`). The
   agent does the matching; Homebase has no matching rules. A matched note moves to `Transaction.note` and its
   `PurchaseNote` row is deleted.
