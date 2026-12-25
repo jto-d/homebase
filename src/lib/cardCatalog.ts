@@ -1,19 +1,22 @@
 import type { PerkPeriod, ResetType } from '@prisma/client'
 
-export type PurchaseKind =
-  | 'groceries'
-  | 'household'
-  | 'shopping'
-  | 'restaurant'
-  | 'flight'
-  | 'hotel'
-  | 'carRental'
-  | 'rideshare'
-  | 'transit'
-  | 'airportLounge'
-  | 'airportSecurity'
-  | 'streaming'
-  | 'museum'
+export const PURCHASE_KINDS = [
+  'groceries',
+  'household',
+  'shopping',
+  'restaurant',
+  'flight',
+  'hotel',
+  'carRental',
+  'rideshare',
+  'transit',
+  'airportLounge',
+  'airportSecurity',
+  'streaming',
+  'museum',
+] as const
+
+export type PurchaseKind = (typeof PURCHASE_KINDS)[number]
 
 export type RewardsProgram = 'chase-ultimate-rewards' | 'united-mileageplus' | 'aeroplan'
 
@@ -30,7 +33,7 @@ export type CatalogPerk = PerkCycle & {
   amount: number | null
   amountByMonth?: Partial<Record<number, number>>
   uses?: number
-  sharedLimit?: 'doordash'
+  sharedLimit?: 'doordash' | 'instacart'
   kinds: PurchaseKind[]
   where: string[]
   delivery: PerkDelivery
@@ -97,6 +100,9 @@ const DOORDASH_ORDER = {
   how: 'Pick the $10 off offer at checkout on one grocery, convenience or other non-restaurant order, and pay with this card, set as your DoorDash default. One DoorDash account can use only one Chase card’s DashPass and credits at a time. If the order uses less than $10, the rest is lost.',
 } satisfies Partial<CatalogPerk>
 
+const COBRAND_DOORDASH_NEEDS =
+  'Active DashPass, turned on with this card. It gives $10 a month if DashPass was first turned on with this card on or after September 1, 2026. If it was before that, it gives $10 a quarter instead, so it may already be used.'
+
 const COBRAND_DOORDASH: CatalogPerk[] = [
   {
     key: 'dashpass',
@@ -119,7 +125,7 @@ const COBRAND_DOORDASH: CatalogPerk[] = [
     key: 'doordash-monthly',
     period: 'MONTHLY',
     reset: 'CALENDAR',
-    needs: 'Active DashPass, first turned on with this card on or after September 1, 2026.',
+    needs: COBRAND_DOORDASH_NEEDS,
     setUpWith: 'dashpass',
     setUpBetween: { from: '2026-09-01', to: '2027-12-31' },
     source: COBRAND_DOORDASH_TERMS,
@@ -130,7 +136,7 @@ const COBRAND_DOORDASH: CatalogPerk[] = [
     key: 'doordash-quarterly',
     period: 'QUARTERLY',
     reset: 'CALENDAR',
-    needs: 'Active DashPass, first turned on with this card between February 1, 2025 and August 31, 2026.',
+    needs: COBRAND_DOORDASH_NEEDS,
     setUpWith: 'dashpass',
     setUpBetween: { from: '2025-02-01', to: '2026-08-31' },
     source: COBRAND_DOORDASH_TERMS,
@@ -145,6 +151,7 @@ function instacartMembership(how: string, startsOn: string, source: string): Cat
     amount: null,
     period: 'ONCE',
     reset: null,
+    sharedLimit: 'instacart',
     kinds: INSTACART_KINDS,
     where: ['Instacart'],
     delivery: 'account',
@@ -165,6 +172,7 @@ function instacartCredit(amount: number, startsOn: string, source: string): Cata
     period: 'MONTHLY',
     reset: 'CALENDAR',
     uses: 1,
+    sharedLimit: 'instacart',
     kinds: INSTACART_KINDS,
     where: ['Instacart'],
     delivery: 'checkout',
@@ -482,6 +490,7 @@ export const CARD_CATALOG: CardProduct[] = [
         period: 'MONTHLY',
         reset: 'CALENDAR',
         uses: 1,
+        sharedLimit: 'instacart',
         kinds: INSTACART_KINDS,
         where: ['Instacart'],
         delivery: 'checkout',
