@@ -172,7 +172,7 @@ export function MonthPanel({
           )
         )}
       </Stack>
-      {totals.budgeted > 0 && (
+      {!totals.empty && (
         <PanelSection title="Over and under">
           <OverUnderBars roots={roots} monthOver={monthOver} overBy={overBy} slack={roundCents(left + overBy)} />
         </PanelSection>

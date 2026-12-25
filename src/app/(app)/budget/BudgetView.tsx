@@ -93,7 +93,7 @@ export function BudgetView({
   const roots = buildBudgetTree(nodes)
   const totals = budgetTotals(roots, income)
   const monthOver = Math.round(totals.spendingRemaining) < 0
-  const empty = totals.budgeted === 0
+  const { empty } = totals
   const waiting = waitingIn(data)
   const last = addMonths(month, -1)
   const ahead = monthOrdinal(month) - monthOrdinal(currentMonth())
@@ -250,8 +250,10 @@ export function BudgetView({
               onDelete={({ id, label, children }) =>
                 setPendingDelete({ id, label, childCount: children.reduce((sum, c) => sum + 1 + c.children.length, 0) })
               }
-              onBudget={(id, budget) =>
-                run(() => actions.setNodeBudget({ id, ...month, budget }), { show: () => override({ [inMonth('budget', id)]: budget }) })
+              onBudget={({ id, expected }, budget) =>
+                run(() => actions.setNodeBudget({ id, ...month, budget }), {
+                  show: () => override({ [inMonth('budget', id)]: budget ?? expected?.total ?? 0 }),
+                })
               }
               onSpent={(id, amount) => contribute([{ id, amount }])}
               onLimit={setLimit}

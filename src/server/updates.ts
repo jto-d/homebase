@@ -3,7 +3,7 @@ import { sumMoney } from '@/lib/budget'
 import { addMonths, budgetStartOf, dayOf, isoDay, monthOf, monthOrdinal, monthRange, possibleToday, type MonthSel } from '@/lib/date'
 import { CLOSE_UNTIL_DAY, FACT_MONTHS, updatesFor, type Facts, type Update } from '@/lib/updates'
 import { readMonth } from './budget'
-import { subscriptionData } from './subscriptions'
+import { subscriptionData } from './expected'
 
 export type Updates = Record<string, Record<string, Update[]>>
 

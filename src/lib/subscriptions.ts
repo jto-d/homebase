@@ -1,4 +1,4 @@
-import { roundCents, shareCents, sumMoney } from './budget'
+import { roundCents, shareCents, sumMoney, type Expected } from './budget'
 import { addDays, daysBetween, monthOf, monthOrdinal, moveMonths, type MonthSel } from './date'
 
 export const SUBSCRIPTION_TYPES = [
@@ -35,6 +35,8 @@ export interface Subscription {
   names: string[]
   unseen: boolean
   cancelledOn: string | null
+  since: string
+  inBudget: boolean
   ownerId: string | null
   payerId: string
 }
@@ -109,18 +111,19 @@ function track(sub: Subscription, charges: Charge[], taken: Set<string>, today: 
 
   const last = paid.at(-1) ?? null
   const other = paid.findLastIndex((c) => c.amount !== last?.amount)
-  const since = other < 0 ? null : paid[other + 1]!
+  const changed = other < 0 ? null : paid[other + 1]!
   const next = dueAt(at)
   const late = sub.cancelledOn == null && next < today
   price ??= last?.amount ?? null
   return {
     ...sub,
+    since: paid[0] && paid[0].day < sub.since ? paid[0].day : sub.since,
     price,
     next,
     last,
     change:
-      since && price === last?.amount && daysBetween(since.day, today) < CHANGE_SHOWN_DAYS
-        ? { from: paid[other]!.amount, day: since.day }
+      changed && price === last?.amount && daysBetween(changed.day, today) < CHANGE_SHOWN_DAYS
+        ? { from: paid[other]!.amount, day: changed.day }
         : null,
     late,
     missing: late && daysBetween(next, today) > LATE_DAYS,
@@ -158,16 +161,23 @@ export const yearlyShare = (sub: Shared & { yearly: boolean }, person: string) =
 
 export const yearlyTotal = (list: readonly TrackedSubscription[], person: string) => sumMoney(list, (s) => yearlyShare(s, person))
 
-export function isDueIn({ yearly, next, last }: TrackedSubscription, month: MonthSel): boolean {
-  const at = monthOrdinal(month)
-  const first = monthOrdinal(monthOf(next))
-  const paid = last ? monthOrdinal(monthOf(last.day)) : first
-  return yearly ? at === paid || (at >= first && (at - first) % 12 === 0) : at >= Math.min(first, paid)
-}
-
 export function dayInMonth({ next, billDay }: TrackedSubscription, month: MonthSel): string {
   return moveMonths(next, monthOrdinal(month) - monthOrdinal(monthOf(next)), billDay)
 }
 
+export function isDueIn(sub: TrackedSubscription, month: MonthSel): boolean {
+  const { yearly, next, last, since, cancelledOn, names, unseen } = sub
+  const at = monthOrdinal(month)
+  const paid = last != null && monthOrdinal(monthOf(last.day)) === at
+  const followed = names.length > 0 && !unseen
+  if (paid || (cancelledOn && (followed || dayInMonth(sub, month) > cancelledOn))) return paid
+  return at >= monthOrdinal(monthOf(since)) && (!yearly || (at - monthOrdinal(monthOf(next))) % 12 === 0)
+}
+
 export const monthTotal = (list: readonly TrackedSubscription[], person: string, month: MonthSel) =>
   sumMoney(list.filter((s) => isDueIn(s, month)), (s) => shareOf(s, person))
+
+export function expectedIn(list: readonly TrackedSubscription[], person: string, month: MonthSel): Expected {
+  const due = list.filter((s) => s.inBudget && hasShare(s, person) && isDueIn(s, month))
+  return { total: sumMoney(due, (s) => shareOf(s, person)), count: due.length }
+}
