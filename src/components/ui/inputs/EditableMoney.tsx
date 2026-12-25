@@ -11,6 +11,7 @@ import { COARSE, focusOutline, HOVER, TOUCH_SIZE } from '@/lib/sx'
 interface EditableMoneyProps {
   value: number
   onChange: (v: number) => void
+  onClear?: () => void
   label?: string
   precise?: boolean
   color?: string
@@ -18,7 +19,7 @@ interface EditableMoneyProps {
   weight?: number
 }
 
-export function EditableMoney({ value, onChange, label, precise, color = 'text.primary', size = 14, weight = 500 }: EditableMoneyProps) {
+export function EditableMoney({ value, onChange, onClear, label, precise, color = 'text.primary', size = 14, weight = 500 }: EditableMoneyProps) {
   const [editing, setEditing] = useState(false)
   const [draft, setDraft] = useState('')
   const [byKeyboard, setByKeyboard] = useState(false)
@@ -27,6 +28,7 @@ export function EditableMoney({ value, onChange, label, precise, color = 'text.p
     const cleaned = draft.replace(/[^0-9.]/g, '')
     const n = cleaned === '' ? 0 : roundCents(parseFloat(cleaned))
     setEditing(false)
+    if (cleaned === '' && onClear) return value === 0 ? undefined : onClear()
     if (!Number.isNaN(n) && n !== value) onChange(n)
   }
 

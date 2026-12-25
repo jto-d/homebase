@@ -311,7 +311,13 @@ split rows instead of building another badge.
 - A price typed by hand is not a price change. Only two different charges are.
 - Marking one cancelled changes nothing at the company. The app never claims it does.
 - Briefing warns 5 days before a yearly renewal, to the payer and to whoever shares it. "Show more" never hides these.
-- Subscriptions change no budget. Budget's line is that person's share of the month.
+- A budget line whose name has the word "Subscriptions" follows them (`subscriptionsLine`): its budget is that person's share of
+  what is due that month. A typed amount replaces it for one month, and clearing it (`budget: null`) goes back.
+- `inBudget: false` keeps a subscription out of that line because another line covers it. Budget's side panel still counts it.
+- `saveExpected` saves the current month's amount after a sync and after any edit to a subscription, so past months don't change
+  with later prices. "Current" is UTC, as for balances.
+- Copying another month's or person's amounts skips that line. A month where nothing else is planned still counts as `empty`.
+- `since` is when a subscription first charged. Without it, one with no statement name would leave the current month once its date passes.
 
 **Plaid**
 

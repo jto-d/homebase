@@ -16,6 +16,7 @@ import { DEFAULT_GROUPS, DEFAULT_INCOME } from '@/lib/budgetDefaults'
 import { addMonths, budgetStartOf, daysInMonth, maybeCurrentMonth, monthOrdinal, monthRange, utcDayOfMonth, type MonthSel } from '@/lib/date'
 import { UserFacingError } from '@/lib/errors'
 import { plural } from '@/lib/format'
+import { expectedOn, followingLine } from './expected'
 import { assertMember, getHousehold } from './household'
 
 export async function seedIfEmpty(householdId: string, ownerId: string): Promise<void> {
@@ -113,6 +114,7 @@ export async function readMonth(householdId: string, { year, month, ownerId }: B
   ])
 
   const contributedYtdBy = new Map(ytdContributed.map((row) => [row.nodeId, row._sum.contributed]))
+  const following = await expectedOn(householdId, nodes, { year, month, ownerId })
   const savings = savingsNodeIds(nodes)
   const spentBy = new Map<string, number>()
   const dailySpend: number[] = Array(daysInMonth({ year, month })).fill(0)
@@ -126,16 +128,20 @@ export async function readMonth(householdId: string, { year, month, ownerId }: B
   return {
     nodes: nodes.map((node) => {
       const isSavings = savings.has(node.id)
+      const saved = node.months[0]
+      const past = saved?.expected == null ? null : { total: saved.expected.toNumber(), count: 0 }
+      const expected = following?.id === node.id ? following.expected : past
       return {
         id: node.id,
         parentId: node.parentId,
         label: node.label,
         icon: node.icon,
         position: node.position,
-        budget: node.months[0]?.budget?.toNumber() ?? 0,
+        budget: saved?.budget?.toNumber() ?? expected?.total ?? 0,
+        expected,
         annualLimit: node.annualLimit?.toNumber() ?? null,
         isSavings,
-        spent: isSavings ? (node.months[0]?.contributed?.toNumber() ?? 0) : (spentBy.get(node.id) ?? 0),
+        spent: isSavings ? (saved?.contributed?.toNumber() ?? 0) : (spentBy.get(node.id) ?? 0),
         ytd: isSavings ? (contributedYtdBy.get(node.id)?.toNumber() ?? 0) : 0,
       }
     }),
@@ -274,9 +280,9 @@ export async function deleteBudgetNode(householdId: string, { id }: { id: string
 
 export async function setNodeBudget(
   householdId: string,
-  { id, year, month, budget }: { id: string; year: number; month: number; budget: number }
+  { id, year, month, budget }: { id: string; year: number; month: number; budget: number | null }
 ): Promise<void> {
-  if (budget < 0) throw new UserFacingError('A budget cannot be negative')
+  if (budget != null && budget < 0) throw new UserFacingError('A budget cannot be negative')
 
   const node = await prisma.budgetNode.findFirst({
     where: { id, householdId },
@@ -390,18 +396,20 @@ export async function removeIncomeSource(householdId: string, { id }: { id: stri
 async function copyAmounts(householdId: string, from: BudgetOf, to: BudgetOf): Promise<void> {
   const nodes = await prisma.budgetNode.findMany({
     where: { householdId },
+    orderBy: { position: 'asc' },
     include: { months: { where: { year: from.year, month: from.month } } },
   })
+  const following = await followingLine(householdId, nodes.filter((n) => n.ownerId === to.ownerId))
   const paths = nodePaths(nodes)
   const amounts = new Map(
     nodes
       .filter((n) => n.ownerId === from.ownerId)
-      .map((n) => [paths.get(n.id), n.months[0]?.budget?.toNumber() ?? 0])
+      .map((n) => [paths.get(n.id), (n.months[0]?.budget ?? n.months[0]?.expected)?.toNumber() ?? 0])
   )
 
   await prisma.$transaction(
     nodes
-      .filter((n) => n.ownerId === to.ownerId)
+      .filter((n) => n.ownerId === to.ownerId && n.id !== following?.id)
       .map(({ id: nodeId }) => {
         const { year, month } = to
         const budget = amounts.get(paths.get(nodeId)) ?? 0

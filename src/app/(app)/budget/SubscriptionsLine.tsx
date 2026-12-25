@@ -37,7 +37,7 @@ export function SubscriptionsLine({ data, month, ownerId }: { data: Subscription
       }}
     >
       <Box component="span" sx={{ color: 'text.secondary' }}>
-        {none ? 'Subscriptions' : `${monthName(month)} subscriptions`}
+        {none ? 'Subscriptions' : `All ${monthName(month)} subscriptions`}
       </Box>
       <Row component="span" gap={0.25}>
         {none ? 'Add yours' : fmtDollars(monthTotal(active, ownerId, month))}

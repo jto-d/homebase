@@ -16,7 +16,7 @@ export function leavesOf(n: BudgetTreeNode): BudgetTreeNode[] {
 
 export function closeMonth(roots: BudgetTreeNode[], income: readonly { amount: number }[], waiting: Waiting) {
   const totals = budgetTotals(roots, income)
-  if (totals.budgeted === 0) return null
+  if (totals.empty) return null
 
   const lines = roots.flatMap(leavesOf).filter((n) => n.isSavings && n.parentId != null)
   const planned = roundCents(totals.budgeted - totals.savings)

@@ -4,6 +4,7 @@ import { parseDateOnly, parseMonth } from '@/lib/date'
 import { publicMessage, UserFacingError } from '@/lib/errors'
 import { memberLabel } from '@/lib/members'
 import { setNodeBudget, setNodeContributed } from './budget'
+import { followingLine } from './expected'
 import { personOrMe } from './inbox'
 import { saveNote } from './notes'
 import type { Viewer } from './session'
@@ -14,7 +15,7 @@ export async function setBudgets(
   { month: input, person, items }: {
     month: string
     person?: string
-    items: readonly { category: string; budget?: number; contributed?: number }[]
+    items: readonly { category: string; budget?: number | null; contributed?: number }[]
   }
 ) {
   const { householdId } = viewer
@@ -25,6 +26,7 @@ export async function setBudgets(
     orderBy: { position: 'asc' },
     include: { months: { where: { year, month } } },
   })
+  const following = await followingLine(householdId, nodes)
   const paths = nodePaths(nodes)
   const lines = nodes.map((n) => ({ id: n.id, path: paths.get(n.id)!, saved: n.months[0] }))
 
@@ -32,14 +34,16 @@ export async function setBudgets(
   for (const { category, budget, contributed } of items) {
     try {
       const { id, path, saved } = matchCategory(lines, category)[0]
-      const changes: Record<string, { from: number; to: number }> = {}
+      const changes: Record<string, { from: number | null; to: number | null }> = {}
       if (contributed != null) {
         await setNodeContributed(householdId, { year, month, items: [{ id, amount: contributed }] })
         changes.contributed = { from: saved?.contributed?.toNumber() ?? 0, to: roundCents(contributed) }
       }
-      if (budget != null) {
+      if (budget !== undefined) {
+        const follows = id === following?.id
+        if (budget === null && !follows) throw new UserFacingError('This line does not follow subscriptions, so it needs an amount')
         await setNodeBudget(householdId, { id, year, month, budget })
-        changes.budget = { from: saved?.budget?.toNumber() ?? 0, to: roundCents(budget) }
+        changes.budget = { from: saved?.budget?.toNumber() ?? (follows ? null : 0), to: budget && roundCents(budget) }
       }
       results.push({ category: path, ok: true, ...changes })
     } catch (error) {

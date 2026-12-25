@@ -15,18 +15,12 @@ import { dateRange, isoDay, isoMonth, parseDateOnly, parseMonth } from '@/lib/da
 import { UserFacingError } from '@/lib/errors'
 import { memberLabel } from '@/lib/members'
 import { fileableLeaves, filedWhere, readMonth, uncountedCharges } from './budget'
+import { membersOf } from './household'
 import { waitingNotes } from './notes'
 import { syncBanks } from './plaid'
 import type { Viewer } from './session'
 import { splitMonth } from './split'
 import { FILING_SELECT, filingOf, matchCategory, TRANSACTION_ORDER } from './transactions'
-
-export const membersOf = (householdId: string) =>
-  prisma.user.findMany({
-    where: { householdId },
-    orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
-    select: { id: true, name: true, email: true },
-  })
 
 async function findPerson(householdId: string, person: string) {
   const members = await membersOf(householdId)
@@ -242,10 +236,11 @@ interface BudgetLine {
   savings?: true
   contributedThisYear?: number
   annualLimit?: number
+  followsSubscriptions?: { expected: number; replaced: boolean }
   children?: BudgetLine[]
 }
 
-function budgetLine({ label, budget, spent, isSavings, ytd, annualLimit, children }: BudgetTreeNode): BudgetLine {
+function budgetLine({ label, budget, spent, isSavings, ytd, annualLimit, expected, children }: BudgetTreeNode): BudgetLine {
   return {
     name: label,
     budget,
@@ -253,6 +248,7 @@ function budgetLine({ label, budget, spent, isSavings, ytd, annualLimit, childre
     remaining: roundCents(budget - spent),
     ...(isSavings ? { savings: true, contributedThisYear: ytd } : {}),
     ...(annualLimit != null ? { annualLimit } : {}),
+    ...(expected && children.length === 0 ? { followsSubscriptions: { expected: expected.total, replaced: budget !== expected.total } } : {}),
     ...(children.length > 0 ? { children: children.map(budgetLine) } : {}),
   }
 }
