@@ -1,9 +1,13 @@
-import { daysAgo, type MonthSel } from './date'
+import { daysAgo, monthOf, today, type MonthSel } from './date'
 
 const money = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' })
 
 export function fmtMoney(amount: number): string {
   return (amount < 0 ? '−' : '') + money.format(Math.abs(amount))
+}
+
+export function typedMoney(amount: number): string {
+  return amount.toFixed(2)
 }
 
 export function fmtDollars(amount: number): string {
@@ -44,6 +48,13 @@ export function fmtDay(iso: string): string {
     day: 'numeric',
     timeZone: 'UTC',
   })
+}
+
+const NEAR_DAYS = 60
+
+export function fmtNearDay(day: string): string {
+  const near = monthOf(day).year === monthOf(today()).year || Math.abs(daysAgo(day)) < NEAR_DAYS
+  return near ? fmtDay(day) : `${fmtDay(day)}, ${monthOf(day).year}`
 }
 
 export function fmtLongDay(iso: string): string {
