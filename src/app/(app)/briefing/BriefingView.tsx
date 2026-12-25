@@ -24,6 +24,8 @@ import type { ArrivedRefund, ExpectedRefund, RefundChange } from '@/server/refun
 import { markPerkUsed, undoPerkUse } from '../accounts/actions'
 import { BankStatus } from '../BankStatus'
 import { useHousehold } from '../HouseholdContext'
+import { PageColumn } from '../PageColumn'
+import { PageHeader } from '../PageHeader'
 import { PersonSwitch } from '../PersonSwitch'
 import { cancel } from '../subscriptions/actions'
 import { expectRefund, finishRefund, undoRefund } from '../transactions/actions'
@@ -353,19 +355,18 @@ export function BriefingView({ data }: { data: Digest }) {
         : 'That’s everything for now.'
 
   return (
-    <Stack sx={{ maxWidth: 720 }}>
-      <Stack gap={2}>
-        {partner && (
-          <PersonSwitch
-            value={person}
-            onChange={(id) => window.history.pushState(null, '', `?ownerId=${id}`)}
-            count={(id) => theirs(id).length}
-            sx={{ ml: -1.25 }}
-          />
-        )}
-
+    <>
+      <PageHeader
+        heading={<Typography variant="pageTitle">Briefing</Typography>}
+        people={
+          partner && (
+            <PersonSwitch value={person} onChange={(id) => window.history.pushState(null, '', `?ownerId=${id}`)} count={(id) => theirs(id).length} />
+          )
+        }
+      />
+      <PageColumn>
         <Stack gap={0.5}>
-          <Typography variant="pageTitle" ref={headline} tabIndex={-1} sx={{ textWrap: 'pretty', ...focusOutline }}>
+          <Typography variant="headline" component="h2" ref={headline} tabIndex={-1} sx={{ textWrap: 'pretty', ...focusOutline }}>
             {lead}{' '}
             {questionCount > 0 && (
               <Box component="span" sx={{ color: ready.length > 0 ? 'text.tertiary' : 'text.primary' }}>
@@ -382,7 +383,6 @@ export function BriefingView({ data }: { data: Digest }) {
           )}
           <BankStatus />
         </Stack>
-      </Stack>
 
       <ExitList key={person} grow>
         {updates.length > 0 && (
@@ -593,6 +593,7 @@ export function BriefingView({ data }: { data: Digest }) {
           }}
         />
       )}
-    </Stack>
+      </PageColumn>
+    </>
   )
 }

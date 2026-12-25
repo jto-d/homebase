@@ -3,7 +3,7 @@ import Box from '@mui/material/Box'
 import Typography from '@mui/material/Typography'
 import useMediaQuery from '@mui/material/useMediaQuery'
 import type { Theme } from '@mui/material/styles'
-import { CatGlyph, Dot, Row, Stack } from '@/components/ui'
+import { CatGlyph, Dot, EmptyState, Row, Stack } from '@/components/ui'
 import type { Member } from '@/components/MemberAvatar'
 import { bestCardRows, type BestCardRow } from '@/lib/bestCards'
 import type { RewardsProgram } from '@/lib/cardCatalog'
@@ -18,9 +18,9 @@ import type { Card } from '@/server/cards'
 import { DetailsSheet } from '../DetailsSheet'
 import { useHousehold } from '../HouseholdContext'
 import { focusRing } from '../navItems'
+import { PanelLayout } from '../PanelLayout'
 import { PanelSection } from '../PanelSection'
 import { PanelHead } from './PanelHead'
-import { PanelLayout } from './PanelLayout'
 
 const PROGRAMS = Object.keys(POINT_CENTS) as RewardsProgram[]
 
@@ -169,9 +169,9 @@ export function BestCard({ cards, lines, person }: { cards: Card[]; lines: Budge
 
   if (products.length === 0) {
     return (
-      <Typography variant="paragraph" sx={{ color: 'text.secondary' }}>
+      <EmptyState>
         The best card for each budget line shows up once {person.id === me.id ? 'your' : `${firstName(person)}’s`} cards are connected and named.
-      </Typography>
+      </EmptyState>
     )
   }
 

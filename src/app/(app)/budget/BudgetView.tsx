@@ -15,13 +15,14 @@ import { fmtDollars, monthName } from '@/lib/format'
 import { firstName } from '@/lib/members'
 import { clearError, showDone, showError } from '@/lib/notify'
 import type { SubscriptionData } from '@/lib/subscriptions'
-import { radius, shadow, space } from '@/lib/tokens'
+import { space } from '@/lib/tokens'
 import { useHeld } from '@/lib/useHeld'
 import type { ActionResult } from '@/server/action'
 import type { BudgetMonth } from '@/server/budget'
 import { useHousehold } from '../HouseholdContext'
 import { LoadingArea } from '../LoadingArea'
 import { PageHeader } from '../PageHeader'
+import { PanelLayout } from '../PanelLayout'
 import { PersonSwitch } from '../PersonSwitch'
 import { useUrlState } from '../useUrlState'
 import { BudgetList } from './BudgetList'
@@ -198,7 +199,7 @@ export function BudgetView({
   const briefingHref = `/briefing?ownerId=${ownerId}`
 
   return (
-    <Stack gap={3}>
+    <Stack sx={{ flex: 1 }}>
       <PageHeader
         heading={<MonthStepper title="Budget" value={shown} onChange={go} min={budgetStart} />}
         people={other && <PersonSwitch value={shown.ownerId} onChange={(id) => go({ ownerId: id })} />}
@@ -217,73 +218,66 @@ export function BudgetView({
       />
 
       <LoadingArea loading={loading}>
-        <Box
-          sx={{
-            bgcolor: 'background.paper',
-            border: '1px solid',
-            borderColor: 'divider',
-            borderRadius: radius.card,
-            boxShadow: shadow.raised,
-            display: 'grid',
-            gridTemplateColumns: { xs: 'minmax(0, 1fr)', md: 'minmax(0, 1fr) 336px' },
-          }}
-        >
-          <Box sx={{ order: { xs: 2, md: 1 }, minWidth: 0 }}>
-            <MonthNotices
+        <PanelLayout
+          above
+          label="Month summary"
+          panel={
+            <MonthPanel
               month={month}
-              empty={empty}
-              onCopy={canCopy && !lastEmpty ? copyFromNotice : undefined}
-              lastClose={ahead === 0 ? lastClose : null}
-              onOpenLast={() => go(last)}
-              waiting={close ? null : waiting}
-              briefingHref={briefingHref}
-            />
-            <BudgetList
-              ownerId={ownerId}
               roots={roots}
+              totals={totals}
               monthOver={monthOver}
+              close={close}
+              waitingCount={waiting.count}
+              dailySpend={data.dailySpend}
+              subscriptions={subscriptions}
+              ownerId={ownerId}
+              income={income}
               adding={adding}
               naming={naming}
               onNaming={() => setNaming(null)}
-              onAdd={add}
-              onRename={(id, label) => run(() => actions.renameNode({ id, label }), { show: () => showName({ [id]: label }) })}
-              onDelete={({ id, label, children }) =>
-                setPendingDelete({ id, label, childCount: children.reduce((sum, c) => sum + 1 + c.children.length, 0) })
+              briefingHref={briefingHref}
+              summaryRef={summary}
+              onSettle={settle}
+              onAddIncome={addIncome}
+              onRenameIncome={(id, label) => run(() => actions.renameIncome({ id, label }), { show: () => showName({ [id]: label }) })}
+              onSetIncome={(id, amount) =>
+                run(() => actions.setIncomeAmount({ id, amount }), { show: () => override({ [`income:${id}`]: amount }) })
               }
-              onBudget={({ id, expected }, budget) =>
-                run(() => actions.setNodeBudget({ id, ...month, budget }), {
-                  show: () => override({ [inMonth('budget', id)]: budget ?? expected?.total ?? 0 }),
-                })
-              }
-              onSpent={(id, amount) => contribute([{ id, amount }])}
-              onLimit={setLimit}
+              onRemoveIncome={removeIncome}
             />
-          </Box>
-          <MonthPanel
+          }
+        >
+          <MonthNotices
             month={month}
-            roots={roots}
-            totals={totals}
-            monthOver={monthOver}
-            close={close}
-            waitingCount={waiting.count}
-            dailySpend={data.dailySpend}
-            subscriptions={subscriptions}
+            empty={empty}
+            onCopy={canCopy && !lastEmpty ? copyFromNotice : undefined}
+            lastClose={ahead === 0 ? lastClose : null}
+            onOpenLast={() => go(last)}
+            waiting={close ? null : waiting}
+            briefingHref={briefingHref}
+          />
+          <BudgetList
             ownerId={ownerId}
-            income={income}
+            roots={roots}
+            monthOver={monthOver}
             adding={adding}
             naming={naming}
             onNaming={() => setNaming(null)}
-            briefingHref={briefingHref}
-            summaryRef={summary}
-            onSettle={settle}
-            onAddIncome={addIncome}
-            onRenameIncome={(id, label) => run(() => actions.renameIncome({ id, label }), { show: () => showName({ [id]: label }) })}
-            onSetIncome={(id, amount) =>
-              run(() => actions.setIncomeAmount({ id, amount }), { show: () => override({ [`income:${id}`]: amount }) })
+            onAdd={add}
+            onRename={(id, label) => run(() => actions.renameNode({ id, label }), { show: () => showName({ [id]: label }) })}
+            onDelete={({ id, label, children }) =>
+              setPendingDelete({ id, label, childCount: children.reduce((sum, c) => sum + 1 + c.children.length, 0) })
             }
-            onRemoveIncome={removeIncome}
+            onBudget={({ id, expected }, budget) =>
+              run(() => actions.setNodeBudget({ id, ...month, budget }), {
+                show: () => override({ [inMonth('budget', id)]: budget ?? expected?.total ?? 0 }),
+              })
+            }
+            onSpent={(id, amount) => contribute([{ id, amount }])}
+            onLimit={setLimit}
           />
-        </Box>
+        </PanelLayout>
       </LoadingArea>
 
       {toDelete && (

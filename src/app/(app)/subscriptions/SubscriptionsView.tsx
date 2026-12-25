@@ -6,7 +6,7 @@ import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
 import Typography from '@mui/material/Typography'
 import AddIcon from '@mui/icons-material/AddOutlined'
-import { Row, Stack, SurfaceCard } from '@/components/ui'
+import { Band, EmptyState, Row, Stack } from '@/components/ui'
 import { attempt } from '@/lib/attempt'
 import { sumMoney } from '@/lib/budget'
 import { today, type MonthSel } from '@/lib/date'
@@ -143,7 +143,7 @@ export function SubscriptionsView({ data, budgetLine }: { data: SubscriptionData
 
   const nothing = mine.length === 0
   return (
-    <Stack gap={3}>
+    <Stack>
       <PageHeader
         heading={
           <Typography id={HEADING} tabIndex={-1} variant="pageTitle" sx={focusOutline}>
@@ -155,125 +155,107 @@ export function SubscriptionsView({ data, budgetLine }: { data: SubscriptionData
       />
 
       {nothing && all.length > 0 && partner && (
-        <Typography variant="paragraph" sx={{ py: 3, color: 'text.secondary' }}>
+        <EmptyState>
           {view === me.id ? 'You don’t' : `${firstName(partner)} doesn’t`} pay for any subscriptions.
-        </Typography>
+        </EmptyState>
       )}
       {all.length === 0 && (
-        <Stack align="start" gap={2} sx={{ py: 3 }}>
-          <Stack gap={0.5}>
-            <Typography variant="panelTitle" component="h2">
-              No subscriptions yet
-            </Typography>
-            <Typography variant="paragraph" sx={{ maxWidth: '52ch', color: 'text.secondary', textWrap: 'pretty' }}>
-              Ask your agent to fill this in from your past charges, or add one yourself. You’ll see what everything costs a year.
-            </Typography>
-          </Stack>
-          <Button variant="outlined" startIcon={<AddIcon />} onClick={() => setEditing('new')}>
-            Add subscription
-          </Button>
-        </Stack>
+        <EmptyState
+          title="No subscriptions yet"
+          action={
+            <Button variant="outlined" startIcon={<AddIcon />} onClick={() => setEditing('new')}>
+              Add subscription
+            </Button>
+          }
+        >
+          Ask your agent to fill this in from your past charges, or add one yourself. You’ll see what everything costs a year.
+        </EmptyState>
       )}
 
       {!nothing && (
-        <Box onKeyDown={handleKeyDown}>
-          <SurfaceCard>
+        <Box onKeyDown={handleKeyDown} sx={{ pb: 8 }}>
+          <Box
+            sx={{
+              display: 'grid',
+              gridTemplateColumns: { xs: 'minmax(0, 1fr)', md: active.length > 0 ? '232px minmax(0, 1fr)' : 'minmax(0, 1fr)' },
+              alignItems: 'end',
+              columnGap: 3.5,
+              rowGap: 2,
+              px: 2.5,
+              pt: 2.5,
+              pb: active.length > 0 ? 1.5 : 2.5,
+              ...line,
+            }}
+          >
+            <Stack gap={1.5} sx={{ alignSelf: 'start' }}>
+              <YearTotal subs={active} view={view} />
+              {active.length > 0 && <YearGraphKey />}
+            </Stack>
+            {active.length > 0 && <YearGraph subs={active} view={view} month={month} onPick={setMonth} />}
+          </Box>
+          {month && (
+            <Row justify="between" gap={2} sx={{ minHeight: 48, px: 2.5, ...line, ...tabularNums }}>
+              <Typography variant="panelTitle" component="h2">
+                {monthLabel(month.year, month.month)}, {fmtDollars(monthTotal(active, view, month))}
+              </Typography>
+              <Button
+                variant="subtle"
+                size="small"
+                onClick={() => {
+                  setMonth(null)
+                  focusOn(LIST)
+                }}
+                sx={{ mr: -1.25 }}
+              >
+                Show everything
+              </Button>
+            </Row>
+          )}
+          {groups.length > 0 && (
             <Box
+              aria-hidden
               sx={{
-                display: 'grid',
-                gridTemplateColumns: { xs: 'minmax(0, 1fr)', md: active.length > 0 ? '232px minmax(0, 1fr)' : 'minmax(0, 1fr)' },
-                alignItems: 'end',
-                columnGap: 3.5,
-                rowGap: 2,
+                display: { xs: 'none', md: 'grid' },
+                gridTemplateColumns: columns(partner != null),
+                columnGap: 2,
                 px: 2.5,
-                pt: 2.5,
-                pb: active.length > 0 ? 1.5 : 2.5,
+                py: 1.25,
+                typography: 'label',
+                color: 'text.secondary',
                 ...line,
               }}
             >
-              <Stack gap={1.5} sx={{ alignSelf: 'start' }}>
-                <YearTotal subs={active} view={view} />
-                {active.length > 0 && <YearGraphKey />}
-              </Stack>
-              {active.length > 0 && <YearGraph subs={active} view={view} month={month} onPick={setMonth} />}
-            </Box>
-            {month && (
-              <Row justify="between" gap={2} sx={{ minHeight: 48, px: 2.5, ...line, ...tabularNums }}>
-                <Typography variant="panelTitle" component="h2">
-                  {monthLabel(month.year, month.month)}, {fmtDollars(monthTotal(active, view, month))}
-                </Typography>
-                <Button
-                  variant="subtle"
-                  size="small"
-                  onClick={() => {
-                    setMonth(null)
-                    focusOn(LIST)
-                  }}
-                  sx={{ mr: -1.25 }}
-                >
-                  Show everything
-                </Button>
-              </Row>
-            )}
-            {groups.length > 0 && (
-              <Box
-                aria-hidden
-                sx={{
-                  display: { xs: 'none', md: 'grid' },
-                  gridTemplateColumns: columns(partner != null),
-                  columnGap: 2,
-                  px: 2.5,
-                  py: 1.25,
-                  typography: 'label',
-                  color: 'text.secondary',
-                  ...line,
-                }}
-              >
-                <span>Name</span>
-                <span>{month ? 'Charge' : 'Next charge'}</span>
-                {partner && (
-                  <>
-                    <span />
-                    <span>{view === EVERYONE ? 'Split' : 'Full price'}</span>
-                  </>
-                )}
-                <Box component="span" sx={{ textAlign: 'end' }}>
-                  {partner && view !== EVERYONE ? 'Share' : 'Price'}
-                </Box>
-                <Box component="span" sx={{ textAlign: 'end' }}>
-                  A year
-                </Box>
+              <span>Name</span>
+              <span>{month ? 'Charge' : 'Next charge'}</span>
+              {partner && (
+                <>
+                  <span />
+                  <span>{view === EVERYONE ? 'Split' : 'Full price'}</span>
+                </>
+              )}
+              <Box component="span" sx={{ textAlign: 'end' }}>
+                {partner && view !== EVERYONE ? 'Share' : 'Price'}
               </Box>
-            )}
-            <Box id={LIST} tabIndex={-1} sx={focusOutline}>
-              {groups.map(({ type, yearly, subs }, i) => (
-                <Box key={type} component="section" aria-label={type}>
-                  <Row
-                    justify="between"
-                    sx={{
-                      height: 32,
-                      px: 2.5,
-                      bgcolor: 'background.sunken',
-                      borderTop: i > 0 ? '1px solid' : 0,
-                      typography: 'label',
-                      color: 'text.secondary',
-                      ...line,
-                      ...tabularNums,
-                    }}
-                  >
-                    <span>{type}</span>
-                    {subs.some((s) => s.price != null) && (
-                      <span>{month ? `${fmtMoney(sumMoney(subs, (s) => shareOf(s, view)))} in ${monthName(month)}` : `${fmtDollars(yearly)} a year`}</span>
-                    )}
-                  </Row>
-                  {subs.map((s) => (
-                    <SubscriptionRow key={s.id} sub={s} view={view} month={month} paired={partner != null} onOpen={() => setEditing(s)} />
-                  ))}
-                </Box>
-              ))}
+              <Box component="span" sx={{ textAlign: 'end' }}>
+                A year
+              </Box>
             </Box>
-            {!month && <CancelledList subs={cancelled} view={view} first={groups.length === 0} onAddBack={addBack} />}
-          </SurfaceCard>
+          )}
+          <Box id={LIST} tabIndex={-1} sx={focusOutline}>
+            {groups.map(({ type, yearly, subs }) => (
+              <Box key={type} component="section" aria-label={type}>
+                <Band title={type}>
+                  {subs.some((s) => s.price != null) && (
+                    <span>{month ? `${fmtMoney(sumMoney(subs, (s) => shareOf(s, view)))} in ${monthName(month)}` : `${fmtDollars(yearly)} a year`}</span>
+                  )}
+                </Band>
+                {subs.map((s) => (
+                  <SubscriptionRow key={s.id} sub={s} view={view} month={month} paired={partner != null} onOpen={() => setEditing(s)} />
+                ))}
+              </Box>
+            ))}
+          </Box>
+          {!month && <CancelledList subs={cancelled} view={view} first={groups.length === 0} onAddBack={addBack} />}
         </Box>
       )}
 

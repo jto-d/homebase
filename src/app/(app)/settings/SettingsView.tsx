@@ -5,6 +5,7 @@ import Button from '@mui/material/Button'
 import Stack from '@mui/material/Stack'
 import TextField from '@mui/material/TextField'
 import Typography from '@mui/material/Typography'
+import { ColorSwitch } from '@/components/Backdrop'
 import { MemberAvatar } from '@/components/MemberAvatar'
 import { MonthStepper } from '@/components/MonthStepper'
 import { SurfaceCard } from '@/components/ui'
@@ -13,6 +14,7 @@ import { currentMonth, type MonthSel } from '@/lib/date'
 import { memberLabel } from '@/lib/members'
 import { clearError, showDone, showError } from '@/lib/notify'
 import { useHousehold } from '../HouseholdContext'
+import { PageColumn } from '../PageColumn'
 import { PageHeader } from '../PageHeader'
 import { createInviteLink, setBudgetStart } from './actions'
 
@@ -61,86 +63,99 @@ export function SettingsView() {
   }
 
   return (
-    <Stack spacing={3}>
+    <>
       <PageHeader heading={<Typography variant="pageTitle">Settings</Typography>} />
+      <PageColumn gap={2}>
+        <SurfaceCard>
+          <Stack spacing={2} sx={{ p: 2.5 }}>
+            <Typography variant="panelTitle">
+              Household
+            </Typography>
 
-      <SurfaceCard>
-        <Stack spacing={2} sx={{ p: 2.5 }}>
-          <Typography variant="panelTitle">
-            Household
-          </Typography>
-
-          <Stack direction="row" spacing={2} sx={{ alignItems: 'center' }}>
-            <MemberAvatar member={me} />
-            <Typography variant="bodyStrong">{memberLabel(me)} (you)</Typography>
-          </Stack>
-
-          {partner ? (
             <Stack direction="row" spacing={2} sx={{ alignItems: 'center' }}>
-              <MemberAvatar member={partner} />
-              <Stack>
-                <Typography variant="bodyStrong">{memberLabel(partner)}</Typography>
-                <Typography variant="label" sx={{ color: 'text.secondary' }}>
-                  {partner.email}
-                </Typography>
-              </Stack>
+              <MemberAvatar member={me} />
+              <Typography variant="bodyStrong">{memberLabel(me)} (you)</Typography>
             </Stack>
-          ) : (
-            <>
-              <Typography variant="paragraph" sx={{ color: 'text.secondary' }}>
-                Send your partner a link to join. It works once and never expires.
-              </Typography>
 
-              {inviteUrl ? (
-                <Stack spacing={1}>
-                  <TextField
-                    value={inviteUrl}
-                    size="small"
-                    fullWidth
-                    slotProps={{ htmlInput: { readOnly: true, 'aria-label': 'Invite link' } }}
-                  />
-                  <Stack direction="row" spacing={1}>
-                    <Button variant="contained" onClick={handleCopy} sx={{ minWidth: 104 }}>
-                      {copied ? 'Copied' : 'Copy link'}
-                    </Button>
-                    <Button onClick={handleCreateInvite} loading={inviting}>
-                      New link
-                    </Button>
-                  </Stack>
+            {partner ? (
+              <Stack direction="row" spacing={2} sx={{ alignItems: 'center' }}>
+                <MemberAvatar member={partner} />
+                <Stack>
+                  <Typography variant="bodyStrong">{memberLabel(partner)}</Typography>
+                  <Typography variant="label" sx={{ color: 'text.secondary' }}>
+                    {partner.email}
+                  </Typography>
                 </Stack>
-              ) : (
-                <Button
-                  variant="contained"
-                  onClick={handleCreateInvite}
-                  loading={inviting}
-                  sx={{ alignSelf: 'flex-start' }}
-                >
-                  Create invite link
-                </Button>
-              )}
-            </>
-          )}
-        </Stack>
-      </SurfaceCard>
+              </Stack>
+            ) : (
+              <>
+                <Typography variant="paragraph" sx={{ color: 'text.secondary' }}>
+                  Send your partner a link to join. It works once and never expires.
+                </Typography>
 
-      <SurfaceCard>
-        <Stack spacing={2} sx={{ p: 2.5 }}>
-          <Typography variant="panelTitle">
-            Budget
-          </Typography>
-
-          <Typography variant="paragraph" sx={{ color: 'text.secondary' }}>
-            The first month of your budget. Earlier months are hidden{partner ? ' for both of you' : ''}.
-          </Typography>
-
-          <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
-            <MonthStepper value={sel} onChange={setSel} />
-            <Button variant="contained" onClick={handleSaveStart} disabled={!startDirty} loading={savingStart}>
-              Save
-            </Button>
+                {inviteUrl ? (
+                  <Stack spacing={1}>
+                    <TextField
+                      value={inviteUrl}
+                      size="small"
+                      fullWidth
+                      slotProps={{ htmlInput: { readOnly: true, 'aria-label': 'Invite link' } }}
+                    />
+                    <Stack direction="row" spacing={1}>
+                      <Button variant="contained" onClick={handleCopy} sx={{ minWidth: 104 }}>
+                        {copied ? 'Copied' : 'Copy link'}
+                      </Button>
+                      <Button onClick={handleCreateInvite} loading={inviting}>
+                        New link
+                      </Button>
+                    </Stack>
+                  </Stack>
+                ) : (
+                  <Button
+                    variant="contained"
+                    onClick={handleCreateInvite}
+                    loading={inviting}
+                    sx={{ alignSelf: 'flex-start' }}
+                  >
+                    Create invite link
+                  </Button>
+                )}
+              </>
+            )}
           </Stack>
-        </Stack>
-      </SurfaceCard>
-    </Stack>
+        </SurfaceCard>
+
+        <SurfaceCard>
+          <Stack spacing={2} sx={{ p: 2.5 }}>
+            <Typography variant="panelTitle">
+              Budget
+            </Typography>
+
+            <Typography variant="paragraph" sx={{ color: 'text.secondary' }}>
+              The first month of your budget. Earlier months are hidden{partner ? ' for both of you' : ''}.
+            </Typography>
+
+            <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
+              <MonthStepper value={sel} onChange={setSel} />
+              <Button variant="contained" onClick={handleSaveStart} disabled={!startDirty} loading={savingStart}>
+                Save
+              </Button>
+            </Stack>
+          </Stack>
+        </SurfaceCard>
+
+        <SurfaceCard>
+          <Stack spacing={2} sx={{ p: 2.5, alignItems: 'flex-start' }}>
+            <Typography variant="panelTitle">
+              Color
+            </Typography>
+            <Typography variant="paragraph" sx={{ color: 'text.secondary' }}>
+              The gradient around the page, on this device only.
+            </Typography>
+            <ColorSwitch />
+          </Stack>
+        </SurfaceCard>
+      </PageColumn>
+    </>
   )
 }

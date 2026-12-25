@@ -9,7 +9,10 @@ import MenuItem from '@mui/material/MenuItem'
 import AddIcon from '@mui/icons-material/AddOutlined'
 import MoreHorizIcon from '@mui/icons-material/MoreHoriz'
 import { Row } from '@/components/ui'
-import { icon } from '@/lib/tokens'
+import { COARSE, TOUCH_SIZE } from '@/lib/sx'
+import { icon, radius } from '@/lib/tokens'
+import { TOGGLE_ID, useSidebar } from './SidebarContext'
+import { SidebarToggle } from './SidebarToggle'
 
 interface MenuAction {
   label: string
@@ -26,14 +29,36 @@ interface PageHeaderProps {
 
 export function PageHeader({ heading, people, menu, add }: PageHeaderProps) {
   const [anchor, setAnchor] = useState<HTMLElement | null>(null)
+  const { open, floating } = useSidebar()
 
   return (
-    <Row justify="between" gap={0.5} wrap sx={{ minHeight: 40 }}>
-      {heading}
-      {people && (
-        <Box sx={{ order: { xs: 1, sm: 0 }, width: { xs: '100%', sm: 'auto' }, ml: { xs: -1.25, sm: 'auto' } }}>{people}</Box>
+    <Row
+      gap={0.75}
+      sx={{
+        flexWrap: { xs: 'wrap', md: 'nowrap' },
+        position: { md: 'sticky' },
+        top: 0,
+        zIndex: 2,
+        flex: 'none',
+        minHeight: { xs: 52, md: 'var(--page-bar)' },
+        py: { xs: 0.5, md: 0 },
+        pl: 2.5,
+        pr: { xs: 2.5, md: 1.5 },
+        bgcolor: 'background.paper',
+        borderBottom: '1px solid',
+        borderColor: 'divider',
+      }}
+    >
+      {(!open || floating) && (
+        <Box sx={{ display: { xs: 'none', md: 'flex' }, ml: -1, mr: 0.5 }}>
+          <SidebarToggle id={open ? undefined : TOGGLE_ID} hoverColor="hover.control" />
+        </Box>
       )}
-      <Row sx={{ gap: { xs: 0, sm: 0.75 } }}>
+      <Row sx={{ minWidth: 0, minHeight: { xs: 44, md: 0 } }}>{heading}</Row>
+      {people && (
+        <Box sx={{ order: { xs: 1, md: 0 }, width: { xs: '100%', md: 'auto' }, ml: { md: 'auto' }, pb: { xs: 1, md: 0 } }}>{people}</Box>
+      )}
+      <Row sx={{ gap: 0.75, ml: { xs: 'auto', md: people ? 0 : 'auto' } }}>
         {menu && (
           <>
             <IconButton
@@ -41,7 +66,7 @@ export function PageHeader({ heading, people, menu, add }: PageHeaderProps) {
               aria-haspopup="menu"
               aria-expanded={anchor != null}
               onClick={(e) => setAnchor(e.currentTarget)}
-              sx={{ width: 40, height: 40, mr: add ? 0 : -1.25, color: 'text.secondary' }}
+              sx={{ width: 28, height: 28, borderRadius: radius.inner, color: 'text.secondary', [COARSE]: { mr: add ? 0 : -1.25 } }}
             >
               <MoreHorizIcon sx={{ fontSize: icon.xl }} />
             </IconButton>
@@ -70,13 +95,14 @@ export function PageHeader({ heading, people, menu, add }: PageHeaderProps) {
         {add && (
           <Button
             variant="contained"
+            size="small"
             aria-label={add.label}
             startIcon={<AddIcon />}
             onClick={add.onClick}
             sx={{
-              height: { xs: 40, sm: 36 },
-              minWidth: { xs: 40, sm: 64 },
-              px: { xs: 0, sm: 2 },
+              minWidth: { xs: 28, sm: 64 },
+              px: { xs: 0, sm: 1.25 },
+              [COARSE]: { minWidth: TOUCH_SIZE },
               '& .MuiButton-startIcon': { mr: { xs: 0, sm: 0.75 }, ml: { xs: 0, sm: -0.5 } },
             }}
           >

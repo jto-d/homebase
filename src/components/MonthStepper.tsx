@@ -26,8 +26,8 @@ export function MonthStepper({
   const atEnd = here >= monthOrdinal(addMonths(currentMonth(), 12))
 
   const arrowSx = (disabled: boolean) => ({
-    width: title ? { xs: 32, sm: 36 } : 32,
-    height: title ? 40 : 32,
+    width: title ? 28 : 24,
+    height: title ? 28 : 24,
     borderRadius: radius.inner,
     color: disabled ? 'text.disabled' : 'text.secondary',
     '&:hover': { bgcolor: 'transparent' },
@@ -65,8 +65,12 @@ export function MonthStepper({
 
   if (title) {
     return (
-      <Row>
-        <Typography variant="pageTitle" aria-label={`${title}, ${month}`} sx={{ minWidth: { sm: 196 }, mr: { xs: -1, sm: 0.5 } }}>
+      <Row sx={{ minWidth: 0 }}>
+        <Typography aria-hidden variant="pageTitle" component="span" sx={{ display: { xs: 'none', md: 'inline' }, fontWeight: 500, color: 'text.secondary' }}>
+          {title}
+        </Typography>
+        <ChevronRightIcon aria-hidden sx={{ display: { xs: 'none', md: 'block' }, mx: 0.25, fontSize: icon.md, color: 'text.disabled' }} />
+        <Typography variant="pageTitle" aria-label={`${title}, ${month}`} noWrap sx={{ minWidth: { md: 124 }, mr: 0.5 }}>
           {month}
         </Typography>
         {previous}

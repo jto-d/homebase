@@ -69,7 +69,7 @@ export function ChargeRow({
         alignItems: 'center',
         columnGap: 2,
         width: '100%',
-        minHeight: 40,
+        minHeight: 36,
         [COARSE]: { minHeight: TOUCH_SIZE },
         px: 2.5,
         py: { xs: 1, md: 0 },

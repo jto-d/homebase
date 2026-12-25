@@ -1,6 +1,6 @@
 import Box from '@mui/material/Box'
 import type { LayoutSx } from '@/lib/sx'
-import { radius, shadow } from '@/lib/tokens'
+import { radius } from '@/lib/tokens'
 
 export function SurfaceCard({ children, sx }: { children: React.ReactNode; sx?: LayoutSx }) {
   return (
@@ -10,7 +10,6 @@ export function SurfaceCard({ children, sx }: { children: React.ReactNode; sx?: 
         border: '1px solid',
         borderColor: 'divider',
         borderRadius: radius.card,
-        boxShadow: shadow.raised,
         overflow: 'hidden',
         ...sx,
       }}

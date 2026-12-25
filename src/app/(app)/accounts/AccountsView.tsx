@@ -9,7 +9,7 @@ import useMediaQuery from '@mui/material/useMediaQuery'
 import type { Theme } from '@mui/material/styles'
 import AddIcon from '@mui/icons-material/AddOutlined'
 import { LinkBankDialog } from '@/components/LinkBankDialog'
-import { Row, Segmented, Stack } from '@/components/ui'
+import { EmptyState, Row, Segmented, Stack } from '@/components/ui'
 import { attempt } from '@/lib/attempt'
 import { today } from '@/lib/date'
 import { firstName } from '@/lib/members'
@@ -26,6 +26,7 @@ import { BankStatus } from '../BankStatus'
 import { DetailsSheet } from '../DetailsSheet'
 import { useHousehold } from '../HouseholdContext'
 import { PageHeader } from '../PageHeader'
+import { PanelLayout } from '../PanelLayout'
 import { PersonSwitch } from '../PersonSwitch'
 import { AccountDetails } from './AccountDetails'
 import { AccountList, rowId } from './AccountList'
@@ -48,7 +49,6 @@ import type { LinkedCard } from './CardSection'
 import { ChooseCards } from './ChooseCards'
 import { DeleteAccountDialog } from './DeleteAccountDialog'
 import { NetWorth } from './Overview'
-import { PanelLayout } from './PanelLayout'
 import { perkEdits } from './perkEdits'
 import { PerksTab } from './PerksTab'
 import { pointsEdits } from './pointsEdits'
@@ -245,27 +245,25 @@ export function AccountsView({
   const tabs = <Segmented value={tab} onChange={(next) => goTo(next)} options={options} />
 
   return (
-    <Stack gap={3}>
-      <Stack gap={1.5}>
-        <PageHeader
-          heading={
-            <Row gap={2}>
-              <Typography variant="pageTitle">Accounts</Typography>
-              {hasTabs && <Box sx={{ display: { xs: 'none', sm: 'block' } }}>{tabs}</Box>}
-            </Row>
-          }
-          people={
-            partner &&
-            (tab === 'best' ? (
-              <PersonSwitch value={bestFor.id} onChange={setView} />
-            ) : (
-              <PersonSwitch everyone={HOUSEHOLD} value={view} onChange={setView} />
-            ))
-          }
-          add={isBalances ? { label: 'Add account', onClick: () => setAdding('account') } : undefined}
-        />
-        {hasTabs && <Box sx={{ display: { sm: 'none' } }}>{tabs}</Box>}
-      </Stack>
+    <Stack sx={{ flex: 1 }}>
+      <PageHeader
+        heading={
+          <Row gap={2}>
+            <Typography variant="pageTitle">Accounts</Typography>
+            {hasTabs && <Box sx={{ display: { xs: 'none', md: 'block' } }}>{tabs}</Box>}
+          </Row>
+        }
+        people={
+          partner &&
+          (tab === 'best' ? (
+            <PersonSwitch value={bestFor.id} onChange={setView} />
+          ) : (
+            <PersonSwitch everyone={HOUSEHOLD} value={view} onChange={setView} />
+          ))
+        }
+        add={isBalances ? { label: 'Add account', onClick: () => setAdding('account') } : undefined}
+      />
+      {hasTabs && <Box sx={{ display: { md: 'none' }, px: 2.5, py: 1.5, borderBottom: '1px solid', borderColor: 'divider' }}>{tabs}</Box>}
 
       {!isBalances && unnamed.length > 0 && (
         <ChooseCards
@@ -275,7 +273,11 @@ export function AccountsView({
         />
       )}
 
-      {isBalances && accounts.length === 0 && <BankStatus />}
+      {isBalances && accounts.length === 0 && banks.length > 0 && (
+        <Box sx={{ px: 2.5, pt: 2 }}>
+          <BankStatus />
+        </Box>
+      )}
 
       {tab === 'best' ? (
         savedCards.length > 0 && <BestCard key={bestFor.id} cards={shownCards} lines={lines} person={bestFor} />
@@ -294,20 +296,18 @@ export function AccountsView({
           <PointsTab points={points} person={members.find((m) => m.id === view)} edits={pointsEdits(showPointsEdit, save)} />
         )
       ) : loading ? (
-        <Typography variant="paragraph" sx={{ py: 3, color: 'text.secondary' }}>
-          Balances show here once your bank sends them.
-        </Typography>
+        <EmptyState>Balances show here once your bank sends them.</EmptyState>
       ) : all.length === 0 ? (
-        <Stack align="start" gap={2} sx={{ py: 3 }}>
-          <Typography variant="panelTitle" component="h2">No accounts yet</Typography>
-          <Button variant="outlined" startIcon={<AddIcon />} onClick={() => setAdding('account')}>
-            Add account
-          </Button>
-        </Stack>
+        <EmptyState
+          title="No accounts yet"
+          action={
+            <Button variant="outlined" startIcon={<AddIcon />} onClick={() => setAdding('account')}>
+              Add account
+            </Button>
+          }
+        />
       ) : accounts.length === 0 ? (
-        <Typography variant="paragraph" sx={{ py: 3, color: 'text.secondary' }}>
-          {view === me.id || !partner ? 'You have' : `${firstName(partner)} has`} no accounts yet.
-        </Typography>
+        <EmptyState>{view === me.id || !partner ? 'You have' : `${firstName(partner)} has`} no accounts yet.</EmptyState>
       ) : (
         <PanelLayout onKeyDown={onKeyDown} label={open ? 'Account details' : 'Net worth'} panel={details ?? netWorth}>
           {isPhone && (

@@ -47,7 +47,7 @@ export function KitchenSink({ digest = sampleDigest }: { digest?: Digest }) {
     >
       <Box component="main" sx={{ minHeight: '100dvh', bgcolor: 'background.default', px: { xs: 2, sm: 3 }, py: 5 }}>
         <Box sx={{ maxWidth: 1080, mx: 'auto' }}>
-          <Typography variant="pageTitle">Briefing components</Typography>
+          <Typography variant="headline">Briefing components</Typography>
           <Typography variant="paragraph" sx={{ color: 'text.secondary', maxWidth: 640 }}>
             Everything Briefing is built from today, then ideas for later. Nothing here is saved, and the people
             and numbers are made up.

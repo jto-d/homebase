@@ -11,23 +11,24 @@ import type { Theme } from '@mui/material/styles'
 import AccountBalanceIcon from '@mui/icons-material/AccountBalanceOutlined'
 import { LinkBankDialog } from '@/components/LinkBankDialog'
 import { MonthStepper } from '@/components/MonthStepper'
-import { Row, Stack, SurfaceCard } from '@/components/ui'
+import { Band, EmptyState, Row, Stack } from '@/components/ui'
 import { attempt } from '@/lib/attempt'
 import { roundCents, sumMoney } from '@/lib/budget'
 import type { MonthSel } from '@/lib/date'
 import { dayHeading, fmtMoney, monthLabel, plural } from '@/lib/format'
 import { clearError, showDone, showError } from '@/lib/notify'
 import { tabularNums } from '@/lib/sx'
-import { motion, radius, shadow } from '@/lib/tokens'
+import { motion } from '@/lib/tokens'
 import { useHeld } from '@/lib/useHeld'
 import type { ActionResult } from '@/server/action'
 import type { RefundChange } from '@/server/refunds'
 import type { Charge, Transactions } from '@/server/transactions'
-import { BankStatus } from '../BankStatus'
+import { BankAlerts, BankUpdated } from '../BankStatus'
 import { DetailsSheet } from '../DetailsSheet'
 import { useHousehold } from '../HouseholdContext'
 import { LoadingArea } from '../LoadingArea'
 import { PageHeader } from '../PageHeader'
+import { PanelLayout } from '../PanelLayout'
 import { PersonSwitch } from '../PersonSwitch'
 import { useUrlState } from '../useUrlState'
 import * as actions from './actions'
@@ -51,7 +52,7 @@ function byDay(charges: Charge[]) {
 }
 
 export function TransactionsView({ list, data }: { list: MonthSel & { ownerId: string; q: string }; data: Transactions }) {
-  const { me, partner, members, budgetStart } = useHousehold()
+  const { me, partner, members, budgetStart, banks } = useHousehold()
   const { shown, go, loading } = useUrlState(list)
   const isPhone = useMediaQuery((theme: Theme) => theme.breakpoints.down('md'))
   const [addOpen, setAddOpen] = useState(false)
@@ -169,7 +170,7 @@ export function TransactionsView({ list, data }: { list: MonthSel & { ownerId: s
   ) : null
 
   return (
-    <Stack gap={3}>
+    <Stack sx={{ flex: 1 }}>
       <PageHeader
         heading={
           <MonthStepper title="Transactions" value={shown} onChange={(month) => go({ ...month, q: '' })} min={budgetStart} />
@@ -187,9 +188,9 @@ export function TransactionsView({ list, data }: { list: MonthSel & { ownerId: s
         add={{ label: 'Add charge', onClick: () => setAddOpen(true) }}
       />
 
-      <Stack gap={1.5}>
+      <Row wrap sx={{ minHeight: 40, px: 2.5, columnGap: 2, borderBottom: '1px solid', borderColor: 'divider' }}>
         <SearchField value={shown.q} onSearch={(q) => go({ q }, 'replace')} />
-        <Row justify="between" gap={2} wrap sx={{ rowGap: 0.5 }}>
+        <Row wrap sx={{ flex: { md: 1 }, justifyContent: { md: 'flex-end' }, columnGap: 2, pt: { md: 0.5 }, pb: { xs: 1.5, md: 0.5 } }}>
           <Typography variant="body" sx={{ color: 'text.secondary', ...tabularNums }}>
             <output>
               {(count > 0 || query) && (
@@ -210,94 +211,57 @@ export function TransactionsView({ list, data }: { list: MonthSel & { ownerId: s
               </>
             )}
           </Typography>
-          <BankStatus />
+          <BankUpdated />
         </Row>
-      </Stack>
+      </Row>
+      {banks.some((b) => b.syncError) && (
+        <Box sx={{ px: 2.5, py: 1.5, borderBottom: '1px solid', borderColor: 'divider' }}>
+          <BankAlerts />
+        </Box>
+      )}
 
       <LoadingArea loading={loading}>
         {charges.length === 0 ? (
-          <Stack align="start" gap={2} sx={{ py: 3 }}>
-            <Stack gap={0.5}>
-              <Typography variant="panelTitle" component="h2">
-                {query ? `Nothing matches “${query}”` : `No charges in ${monthLabel(list.year, list.month)}`}
-              </Typography>
-              <Typography variant="paragraph" sx={{ color: 'text.secondary' }}>
-                {query
-                  ? 'Search looks at merchants, notes, categories and amounts in every month.'
-                  : 'Charges show up here once your bank reports them.'}
-              </Typography>
-            </Stack>
-            {!query && !data.hasLinkedBank && (
-              <Button variant="outlined" startIcon={<AccountBalanceIcon />} onClick={() => setLinkOpen(true)}>
-                Link a bank
-              </Button>
-            )}
-          </Stack>
-        ) : (
-          <Box
-            onKeyDown={onKeyDown}
-            sx={{
-              display: 'grid',
-              gridTemplateColumns: besideList ? 'minmax(0, 1fr) 340px' : 'minmax(0, 1fr)',
-              alignItems: 'start',
-              gap: 3,
-            }}
+          <EmptyState
+            title={query ? `Nothing matches “${query}”` : `No charges in ${monthLabel(list.year, list.month)}`}
+            action={
+              !query &&
+              !data.hasLinkedBank && (
+                <Button variant="outlined" startIcon={<AccountBalanceIcon />} onClick={() => setLinkOpen(true)}>
+                  Link a bank
+                </Button>
+              )
+            }
           >
-            <SurfaceCard>
-              {byDay(charges).map(([date, items], i) => (
-                <Box key={date} component="section" aria-label={dayHeading(date, query !== '')}>
-                  <Row
-                    justify="between"
-                    sx={{
-                      height: 32,
-                      px: 2.5,
-                      bgcolor: 'background.sunken',
-                      borderTop: i > 0 ? '1px solid' : 'none',
-                      borderBottom: '1px solid',
-                      borderColor: 'divider',
-                      typography: 'label',
-                      color: 'text.secondary',
-                      ...tabularNums,
-                    }}
-                  >
-                    <span>{dayHeading(date, query !== '')}</span>
-                    {items.length > 1 && <span>{fmtMoney(sumMoney(items, (c) => c.amount))}</span>}
-                  </Row>
-                  {items.map((c) => (
-                    <ChargeRow
-                      key={c.id}
-                      charge={c}
-                      selected={c.id === openId}
-                      narrow={besideList}
-                      onSelect={() => setOpenId(c.id === openId ? null : c.id)}
-                    />
-                  ))}
-                </Box>
-              ))}
-            </SurfaceCard>
-            {besideList && (
-              <Box
-                component="aside"
-                aria-label="Charge details"
-                sx={{
-                  position: 'sticky',
-                  top: 76,
-                  maxHeight: 'calc(100dvh - 92px)',
-                  overflowY: 'auto',
-                  p: 2.5,
-                  bgcolor: 'background.paper',
-                  border: '1px solid',
-                  borderColor: 'divider',
-                  borderRadius: radius.card,
-                  boxShadow: shadow.raised,
-                  transition: `opacity ${motion.fast}`,
-                  '@starting-style': { opacity: 0 },
-                }}
-              >
-                {details}
+            {query
+              ? 'Search looks at merchants, notes, categories and amounts in every month.'
+              : 'Charges show up here once your bank reports them.'}
+          </EmptyState>
+        ) : (
+          <PanelLayout
+            onKeyDown={onKeyDown}
+            label="Charge details"
+            panel={
+              besideList ? (
+                <Box sx={{ p: 2.5, transition: `opacity ${motion.fast}`, '@starting-style': { opacity: 0 } }}>{details}</Box>
+              ) : null
+            }
+          >
+            {byDay(charges).map(([date, items]) => (
+              <Box key={date} component="section" aria-label={dayHeading(date, query !== '')}>
+                <Band title={dayHeading(date, query !== '')}>{items.length > 1 && <span>{fmtMoney(sumMoney(items, (c) => c.amount))}</span>}</Band>
+                {items.map((c) => (
+                  <ChargeRow
+                    key={c.id}
+                    charge={c}
+                    selected={c.id === openId}
+                    narrow={besideList}
+                    onSelect={() => setOpenId(c.id === openId ? null : c.id)}
+                  />
+                ))}
               </Box>
-            )}
-          </Box>
+            ))}
+          </PanelLayout>
         )}
       </LoadingArea>
 

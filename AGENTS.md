@@ -143,6 +143,7 @@ On the client:
   which blocks edits to the old month while the next one loads.
 - Never call `history.pushState` in the same moment as an action, before or after: Next drops the refreshed data.
   Subscriptions waits until its dialog has closed.
+- `useStored` keeps a choice on one device, such as the gradient or the hidden sidebar. It isn't in the database, so the other person never sees it.
 - Edits that must not flicker back (amounts) use `useOptimistic`.
 - Errors go to `showError` and undo to `showDone` (`src/lib/notify.ts`). A dialog shows its own error and submits
   through `useSubmit`, which also blocks a second click.
@@ -203,8 +204,8 @@ zero means someone else redeemed it first. Don't "simplify" this into a find-the
 
 ## Member colors
 
-`src/lib/members.ts` holds a two-hue fixed palette. The DB stores a slug (`"teal"` / `"amber"`) on
-`User.color`; hex comes from `DESIGN.md`. The household creator always gets the first hue, the
+`src/lib/members.ts` holds a fixed palette of two: dark grey and light grey. The DB stores a slug (`"teal"` / `"amber"`, from
+when they were hues) on `User.color`; hex comes from `DESIGN.md`. The household creator always gets the first, the
 partner the second, so every household looks the same. `MemberAvatar`
 (`src/components/MemberAvatar.tsx`) shows whose something is. Use it for budget attribution and
 split rows instead of building another badge.
@@ -321,7 +322,7 @@ split rows instead of building another badge.
 
 **Subscriptions**
 
-- The page lists what someone could cancel, not rent or utilities. It opens from Budget and Briefing and has no tab.
+- The page lists what someone could cancel, not rent or utilities. It is in the sidebar, and on phones it opens from Budget and Briefing.
 - `src/lib/subscriptions.ts` works out the next date, price and last charge from the charges each time. The saved row is only
   the starting point, so a new charge needs no write. It depends on today, so it runs in the browser.
 - A charge belongs to a subscription when the payer and a statement name match, it came 4 days early to 10 days late, and

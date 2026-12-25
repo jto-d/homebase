@@ -10,7 +10,7 @@ export function LoadingArea({ loading, children }: { loading: boolean; children:
       sx={{
         display: 'flex',
         flexDirection: 'column',
-        gap: 3,
+        flex: 1,
         opacity: loading ? 0.5 : 1,
         transition: loading ? `opacity ${motion.fast} ${WAIT}` : 'none',
       }}
