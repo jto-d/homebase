@@ -17,7 +17,7 @@ import { addMonths, budgetStartOf, daysInMonth, maybeCurrentMonth, monthOrdinal,
 import { UserFacingError } from '@/lib/errors'
 import { plural } from '@/lib/format'
 import { expectedOn, followingLine } from './expected'
-import { assertMember, getHousehold } from './household'
+import { assertMember, getHousehold, lockHousehold } from './household'
 import { requireHousehold } from './session'
 
 export async function seedIfEmpty(householdId: string, ownerId: string): Promise<void> {
@@ -188,7 +188,7 @@ export const fileableLeaves = async (householdId: string) => budgetLeaves(await 
 export const spendingLines = async (householdId: string) => outsideSavings(await linesOf(householdId))
 
 async function lockLines(tx: Prisma.TransactionClient, householdId: string) {
-  await tx.$queryRaw`SELECT id FROM "Household" WHERE id = ${householdId} FOR NO KEY UPDATE`
+  await lockHousehold(tx, householdId)
   const nodes = await tx.budgetNode.findMany({
     where: { householdId },
     select: { id: true, label: true, parentId: true, ownerId: true },

@@ -26,6 +26,10 @@ export function fmtPercent(n: number): string {
   return `${n.toFixed(1)}%`
 }
 
+export function fmtPoints(n: number): string {
+  return n.toLocaleString('en-US')
+}
+
 export function plural(n: number, noun: string): string {
   return `${n} ${noun}${n === 1 ? '' : 's'}`
 }

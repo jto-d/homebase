@@ -434,6 +434,15 @@ still hold real old data, so never delete or rewrite old rows. Deleting a model 
 - The Best card tab (`src/lib/bestCards.ts`) covers one person, the viewer when Everyone is selected. A budget line whose cards all earn the usual
   rate falls under "Everything else", and a line under another is listed only if it adds a kind. It reads lines without seeding a budget.
 - Cards that tie stay in catalog order (`ownedProducts`), so the page and agents name the same one.
+- A points balance is the saved number less the redemptions dated on or after `balanceAt` (`balanceNow` in `src/lib/points.ts`), so a change to
+  a redemption never touches the program's row. `balanceAt` holds the reader's day at midnight UTC.
+- Typing a balance adds back what is already logged from that day on, because the bank's number has it off already. So the saved number can be
+  higher than the typed one.
+- An old program has no `balanceAt`. Its balance shows as "date unknown" and no redemption comes off until someone types it again: the first
+  version already took its redemptions off. With a `catalogKey`, no `balanceAt` means no balance was typed yet.
+- Points programs come from the cards someone has. The row is saved on first use, and until then its id is `<ownerId>:<catalogKey>`. An old row
+  counts as a known program only if its name is exactly one of that program's names (`programKey`), and it keeps its own name.
+- Editing a redemption leaves its `cashPrice` and `ownerId` alone, and Undo after a delete brings them back. The page shows neither.
 
 ## MCP server
 

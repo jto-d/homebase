@@ -139,6 +139,14 @@ export function possibleToday(): string[] {
   return [...new Set([now - 12 * hour, now, now + 14 * hour].map((time) => isoDay(new Date(time))))]
 }
 
+export const EARLIEST_DAY = '1950-01-01'
+
+export function assertPastDay(day: string, earliest: string = EARLIEST_DAY): void {
+  if (isoDay(parseDateOnly(day)) !== day) throw new UserFacingError('That date does not exist')
+  if (day > possibleToday().at(-1)!) throw new UserFacingError('That date is in the future')
+  if (day < earliest) throw new UserFacingError(`That date is too early: the earliest it can be is ${earliest}`)
+}
+
 export function shiftMonths(day: string, delta: number): string {
   const target = addMonths(monthOf(day), delta)
   const dayOfMonth = Math.min(utcDayOfMonth(parseDateOnly(day)), daysInMonth(target))

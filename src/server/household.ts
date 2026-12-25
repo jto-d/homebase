@@ -27,6 +27,10 @@ export async function assertMember(householdId: string, userId: string, tx: Pris
   if (member === 0) throw new UserFacingError('That person is not in your household')
 }
 
+export async function lockHousehold(tx: Prisma.TransactionClient, householdId: string): Promise<void> {
+  await tx.$queryRaw`SELECT id FROM "Household" WHERE id = ${householdId} FOR NO KEY UPDATE`
+}
+
 export async function setBudgetStart(
   householdId: string,
   { year, month }: { year: number; month: number }

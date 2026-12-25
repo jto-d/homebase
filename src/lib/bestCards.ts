@@ -16,20 +16,20 @@ export interface BestCardRow extends RankedKind {
 
 const PLACES: Partial<Record<EarningKind, string>> = {
   wholeFoods: 'Whole Foods',
-  onlineGroceries: 'Ordered online',
+  onlineGroceries: 'ordered online',
   amazon: 'Amazon',
-  onlineShopping: 'Online',
+  onlineShopping: 'online',
   lyft: 'Lyft',
   united: 'United',
-  chaseTravel: 'Booked on Chase Travel',
-  streaming: 'Streaming',
+  chaseTravel: 'booked on Chase Travel',
+  streaming: 'streaming',
 }
 
 const REST: Partial<Record<EarningKind, string>> = {
-  groceries: 'Other stores',
+  groceries: 'other stores',
   rideshare: 'Uber and others',
-  travel: 'Everywhere else',
-  hotel: 'Everywhere else',
+  travel: 'everywhere else',
+  hotel: 'everywhere else',
 }
 
 const EVERYTHING_ELSE: NamedLine = { id: 'other', label: 'Everything else', icon: 'category', kinds: ['other'] }
