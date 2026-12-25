@@ -104,12 +104,12 @@ interface AskProps {
   question: string
 }
 
-export function AskDate({ onSave, ...words }: AskProps & { onSave: (day: string) => void }) {
+export function AskDate({ saved, onSave, ...words }: AskProps & { saved?: string | null; onSave: (day: string) => void }) {
   return (
     <AskButton
       {...words}
       type="date"
-      start={today}
+      start={() => saved ?? today()}
       isValid={(day) => day !== '' && day <= today()}
       onSave={onSave}
       slotProps={{ htmlInput: { max: today() } }}

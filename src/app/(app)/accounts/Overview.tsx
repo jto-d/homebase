@@ -10,6 +10,7 @@ import { PanelSection } from '../PanelSection'
 import { groupByKind, totalOf } from './accounts'
 import { BalanceChart } from './BalanceChart'
 import { Bars } from './Bars'
+import { Expander } from './Expander'
 import { PanelHead } from './PanelHead'
 import { changeWords, smoothedNote } from './trendWords'
 
@@ -56,7 +57,13 @@ export function NetWorth({ accounts, history, range, onRange }: RangeChoice & { 
   )
 }
 
-export function AccountTrend({ account, history, range, onRange }: RangeChoice & { account: Account; history: BalanceHistory }) {
+export function AccountTrend({
+  account,
+  history,
+  folded,
+  range,
+  onRange,
+}: RangeChoice & { account: Account; history: BalanceHistory; folded: boolean }) {
   const [hovered, setHover] = useState<number | null>(null)
   const own = { ...history, accounts: history.accounts.filter((a) => a.id === account.id) }
   const trend = balanceTrend(own, [account], today(), range)
@@ -65,9 +72,10 @@ export function AccountTrend({ account, history, range, onRange }: RangeChoice &
   const day = hover == null ? null : trend.days[hover]!
   const change = changeWords(trend)
 
-  return (
+  const chart = (
     <PanelSection title={day == null ? change : `${fmtNet(trend.values[hover!]!)} ${day === today() ? 'today' : `on ${fmtNearDay(day)}`}`}>
       <BalanceChart trend={trend} height={72} label={`${account.name}. ${change}.`} hover={hover} onHover={setHover} onRange={onRange} />
     </PanelSection>
   )
+  return folded ? <Expander title="Balance over time">{chart}</Expander> : chart
 }

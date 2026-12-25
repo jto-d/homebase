@@ -8,20 +8,18 @@ import type { Member } from '@/components/MemberAvatar'
 import { moveMonths, today } from '@/lib/date'
 import { fmtNearDay, fmtShortMoney } from '@/lib/format'
 import { firstName } from '@/lib/members'
-import { showDone } from '@/lib/notify'
-import { groupPerks, isLeft, listPerks, perkName, totalLeft, type ListedPerk, type PerkEdit } from '@/lib/perkList'
+import { groupPerks, isLeft, listPerks, totalLeft, type ListedPerk } from '@/lib/perkList'
 import { tabularNums } from '@/lib/sx'
-import type { ActionResult } from '@/server/action'
 import type { Card } from '@/server/cards'
-import { AskDate } from '../AskButton'
 import { DetailsSheet } from '../DetailsSheet'
 import { useHousehold } from '../HouseholdContext'
 import { PayerAvatar } from '../transactions/PayerAvatar'
 import type { PerkActions } from '../UseButton'
-import { markPerkUsed, setPerkSetUp, undoPerkUse } from './actions'
 import { CardFees } from './CardFees'
 import { PanelLayout } from './PanelLayout'
 import { PerkDetails } from './PerkDetails'
+import type { PerkEdits } from './perkEdits'
+import { AskOpened } from './PerkParts'
 import { ACTION_WIDTH, PerkRow, perkRowId } from './PerkRow'
 
 function NothingToUse({ cards, perks, person }: { cards: Card[]; perks: ListedPerk[]; person: Member | undefined }) {
@@ -51,19 +49,17 @@ function NothingToUse({ cards, perks, person }: { cards: Card[]; perks: ListedPe
 export function PerksTab({
   cards,
   person,
-  save,
-  onEdit,
+  edits,
   onOpened,
   onOpenAccount,
 }: {
   cards: Card[]
   person: Member | undefined
-  save: <T>(show: () => void, fire: () => Promise<ActionResult<T>>, done?: (saved: T) => void) => void
-  onEdit: (edit: PerkEdit) => void
+  edits: PerkEdits
   onOpened: (cardId: string, day: string) => void
   onOpenAccount: (accountId: string) => void
 }) {
-  const { me, partner } = useHousehold()
+  const { partner } = useHousehold()
   const [openId, setOpenId] = useState<string | null>(null)
   const isPhone = useMediaQuery((theme: Theme) => theme.breakpoints.down('md'))
 
@@ -82,37 +78,13 @@ export function PerksTab({
     setTimeout(() => document.getElementById(perkRowId(perk.id))?.closest('[inert]') && focusRow(neighbor?.id))
   }
 
-  const undoUse = (useId: string) =>
-    save(
-      () => onEdit({ undone: useId }),
-      () => undoPerkUse({ useId })
-    )
-
-  function onUse(perk: ListedPerk, amount: number) {
-    const { card, terms } = perk
-    const day = today()
-    const use = { id: '', day, amount, description: null, viaAgent: false, createdByUserId: me.id }
-    save(
-      () => onEdit({ cardId: card.id, perkKey: terms.key, use }),
-      () => markPerkUsed({ cardId: card.id, perkKey: terms.key, day, amount }),
-      ({ useId }) => showDone(`${perkName(perk)}: ${amount > 0 ? fmtShortMoney(amount) : 'one'} used.`, () => undoUse(useId))
-    )
-    keepFocus(perk)
-  }
-
-  function turnOn({ card, terms }: ListedPerk, day: string | null, done?: () => void) {
-    const perk = { cardId: card.id, perkKey: terms.key }
-    save(
-      () => onEdit({ ...perk, setUpOn: day }),
-      () => setPerkSetUp({ ...perk, day }),
-      done
-    )
-  }
-
   const actions: PerkActions = {
-    onUse,
+    onUse(perk, amount) {
+      edits.onUse(perk, amount)
+      keepFocus(perk)
+    },
     onTurnOn(perk, day) {
-      turnOn(perk, day, () => showDone(`${perkName(perk)} is on.`, () => turnOn(perk, null)))
+      edits.onTurnOn(perk, day)
       keepFocus(perk)
     },
   }
@@ -127,7 +99,7 @@ export function PerksTab({
   }
 
   const details = open ? (
-    <PerkDetails key={open.id} perk={open} onUndo={undoUse} onOpenAccount={onOpenAccount} onClose={close} />
+    <PerkDetails key={open.id} perk={open} onUndo={edits.onUndo} onOpenAccount={onOpenAccount} onClose={close} />
   ) : null
   const fees = <CardFees cards={cards.filter(isShown)} person={person} />
 
@@ -161,13 +133,7 @@ export function PerksTab({
                       <PayerAvatar ownerId={card.ownerId} />
                     </Box>
                   )}
-                  <Box sx={{ flex: 1, textWrap: 'pretty' }}>These reset each year on the day {card.name} was opened.</Box>
-                  <AskDate
-                    text="Add date"
-                    about={`the day ${card.name} was opened`}
-                    question="When did you open this card?"
-                    onSave={(day) => onOpened(card.id, day)}
-                  />
+                  <AskOpened card={card} onOpened={onOpened} />
                 </Row>
               ))}
               <ExitList grow>

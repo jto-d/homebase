@@ -16,6 +16,7 @@ import { PanelSection } from '../PanelSection'
 import { PayerAvatar } from '../transactions/PayerAvatar'
 import { daysSinceTyped, oldSince, whereHeld } from './accounts'
 import { CardSection, type CardEdits, type LinkedCard } from './CardSection'
+import { Expander } from './Expander'
 import { AccountTrend, type RangeChoice } from './Overview'
 import { PanelHead } from './PanelHead'
 
@@ -33,6 +34,7 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
 export function AccountDetails({
   account,
   card,
+  perks,
   onRename,
   onBalance,
   onDelete,
@@ -44,6 +46,7 @@ export function AccountDetails({
 }: CardEdits & RangeChoice & {
   account: Account
   card: LinkedCard | undefined
+  perks: React.ReactNode
   onRename: (name: string) => void
   onBalance: (amount: number) => void
   onDelete: () => void
@@ -57,6 +60,7 @@ export function AccountDetails({
   const owner = members.find((m) => m.id === account.ownerId)
   const syncedAt = banks.find((b) => b.id === account.bankId)?.lastSyncedAt
   const updated = typedAt ? whenUpdated(typedAt) : syncedAt ? `Updated ${whenRan(syncedAt)}` : 'Not updated yet'
+  const isLinkedCard = kind === 'credit' && !typedAt
   const isOld = oldSince(account, banks) != null
 
   function commitName() {
@@ -64,6 +68,43 @@ export function AccountDetails({
     if (!typed) setName(account.name)
     else if (typed !== account.name) onRename(typed)
   }
+
+  const settings = (
+    <PanelSection title="Account">
+      {partner && (
+        <Field label="Belongs to">
+          <Row gap={0.75} sx={{ minWidth: 0 }}>
+            <PayerAvatar ownerId={account.ownerId} />
+            <Box component="span" sx={truncate}>
+              {owner ? (owner.id === me.id ? 'You' : memberLabel(owner)) : 'Joint account'}
+            </Box>
+          </Row>
+        </Field>
+      )}
+      <Field label="Bank">
+        <Box component="span" sx={{ py: 0.5, textAlign: 'end', overflowWrap: 'anywhere', textWrap: 'pretty' }}>
+          {account.institutionName ? whereHeld(account) : 'Entered by hand'}
+        </Box>
+      </Field>
+      <TextField
+        id="account-details-name"
+        label="Name"
+        size="small"
+        fullWidth
+        autoComplete="off"
+        value={name}
+        onChange={(e) => setName(e.target.value)}
+        onBlur={commitName}
+        onKeyDown={(e) => e.key === 'Enter' && e.target instanceof HTMLElement && e.target.blur()}
+        sx={{ mt: 1, ...inputText }}
+      />
+      {typedAt && (
+        <Button color="error" size="small" onClick={onDelete} sx={{ alignSelf: 'flex-start', ml: -0.75, mt: 1 }}>
+          Delete account
+        </Button>
+      )}
+    </PanelSection>
+  )
 
   return (
     <Box>
@@ -101,44 +142,18 @@ export function AccountDetails({
         </Box>
       )}
 
-      <AccountTrend account={account} history={history} range={range} onRange={onRange} />
+      {perks}
 
-      <PanelSection title="Account">
-        {partner && (
-          <Field label="Belongs to">
-            <Row gap={0.75} sx={{ minWidth: 0 }}>
-              <PayerAvatar ownerId={account.ownerId} />
-              <Box component="span" sx={truncate}>
-                {owner ? (owner.id === me.id ? 'You' : memberLabel(owner)) : 'Joint account'}
-              </Box>
-            </Row>
-          </Field>
-        )}
-        <Field label="Bank">
-          <Box component="span" sx={{ py: 0.5, textAlign: 'end', overflowWrap: 'anywhere', textWrap: 'pretty' }}>
-            {account.institutionName ? whereHeld(account) : 'Entered by hand'}
-          </Box>
-        </Field>
-        <TextField
-          id="account-details-name"
-          label="Name"
-          size="small"
-          fullWidth
-          autoComplete="off"
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-          onBlur={commitName}
-          onKeyDown={(e) => e.key === 'Enter' && e.target instanceof HTMLElement && e.target.blur()}
-          sx={{ mt: 1, ...inputText }}
-        />
-        {typedAt && (
-          <Button color="error" size="small" onClick={onDelete} sx={{ alignSelf: 'flex-start', ml: -0.75, mt: 1 }}>
-            Delete account
-          </Button>
-        )}
-      </PanelSection>
+      <AccountTrend account={account} folded={card != null} history={history} range={range} onRange={onRange} />
 
-      {kind === 'credit' && !typedAt && <CardSection account={account} card={card} {...cardEdits} />}
+      {isLinkedCard ? (
+        <Expander title="Card and account settings" startOpen={!card}>
+          <CardSection account={account} card={card} {...cardEdits} />
+          {settings}
+        </Expander>
+      ) : (
+        settings
+      )}
 
       {kind === 'investment' && !typedAt && (
         <PanelSection title="Holdings">

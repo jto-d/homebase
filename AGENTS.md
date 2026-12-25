@@ -406,8 +406,10 @@ still hold real old data, so never delete or rewrite old rows. Deleting a model 
   and the membership stands in for it.
 - DoorDash is listed on one card per person and Instacart on one per household: the card whose membership was turned on last, else
   the one worth most. For DoorDash, a card whose credit was used this period comes first.
-- The Global Entry fee is one row per person, whichever of their cards has it. "Use" saves it on the first of them, and one use on
-  any card hides the row.
+- The Global Entry fee is one row per person, whichever of their cards has it. "Use" on the Perks tab saves it on the first of them, in
+  a card's details on that card, and one use on any card hides it everywhere.
+- A card's details list the same perks as the Perks tab, but only for that card (`perksOf`). They also list what was used and which
+  memberships are on, even when DoorDash or Instacart now counts on another card, because nowhere else can undo or correct those.
 - What a card gave back (`cardFee`) is every dollar recorded since its last yearly fee, old rows included, or over the past 12 months when
   nobody saved its opening date. A Global Entry use counts for the card it was saved on, which may not be the one that paid.
 - Cards are named on the Perks tab from a guess (`guessProduct`). Nothing is saved until the person confirms it.

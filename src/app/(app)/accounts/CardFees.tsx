@@ -15,7 +15,7 @@ import { PanelSection } from '../PanelSection'
 import { PayerAvatar } from '../transactions/PayerAvatar'
 import { PanelHead } from './PanelHead'
 
-function FeeLine({ card, back, nextFee }: CardFee) {
+export function FeeLine({ card, back, nextFee }: CardFee) {
   const { partner } = useHousehold()
   return (
     <Stack gap={0.75} sx={{ minWidth: 0 }}>
