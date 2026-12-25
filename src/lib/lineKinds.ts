@@ -4,7 +4,7 @@ const KINDS_BY_WORD: [RegExp, PurchaseKind[]][] = [
   [/\b(grocer(y|ies)|supermarkets?)\b/i, ['groceries']],
   [/\b(household|apartment|furniture|cleaning|toiletries)\b/i, ['household']],
   [/\b(shopping|clothes|clothing|personal spending)\b/i, ['shopping']],
-  [/\b(ride ?shares?|uber|lyft|taxis?|cabs?)\b(?!.*\bbikes?\b)/i, ['rideshare']],
+  [/\b(ride ?shares?|uber(?! ?eats)|lyft|taxis?|cabs?)\b(?!.*\bbikes?\b)/i, ['rideshare']],
   [/\b(transit|transport|transportation|subway|metro|bus|trains?|commut(e|ing))\b/i, ['transit']],
   [/\b(travel|trips?|vacations?)\b/i, ['flight', 'hotel', 'carRental']],
   [/\b(flights?|airfare)\b/i, ['flight']],
