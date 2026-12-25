@@ -51,7 +51,11 @@ export function CardFees({ cards, person }: { cards: Card[]; person: Member | un
   return (
     <>
       <PanelHead label={`Back from ${whose} cards`} value={fmtShortMoney(sumMoney(fees, ({ back }) => back))}>
-        {paid.length > 0 ? `Against ${fmtDollars(sumMoney(paid, ({ card }) => card.annualFee))} a year in fees` : 'No yearly fees'}
+        {paid.length > 0
+          ? `Against ${fmtDollars(sumMoney(paid, ({ card }) => card.annualFee))} a year in fees`
+          : cards.length > 0
+            ? 'No yearly fees'
+            : 'No cards here yet'}
       </PanelHead>
       {paid.length > 0 && (
         <PanelSection title="Since each card’s last fee">
