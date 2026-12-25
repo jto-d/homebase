@@ -39,11 +39,13 @@ import {
   setManualBalance,
 } from './actions'
 import { AddAccountDialog } from './AddAccountDialog'
+import { CardPerks } from './CardPerks'
 import type { LinkedCard } from './CardSection'
 import { ChooseCards } from './ChooseCards'
 import { DeleteAccountDialog } from './DeleteAccountDialog'
 import { NetWorth } from './Overview'
 import { PanelLayout } from './PanelLayout'
+import { perkEdits } from './perkEdits'
 import { PerksTab } from './PerksTab'
 
 const HOUSEHOLD = 'household'
@@ -190,6 +192,9 @@ export function AccountsView({
     if (open) setOpenId(next.id)
   }
 
+  const perks = perkEdits(me.id, showPerkEdit, save)
+  const openCard = linkedCards.find((c) => c.accountId === open?.id)
+  const perkCard = shownCards.find((c) => c.id === openCard?.id && c.design === openCard.design)
   const details = open ? (
     <AccountDetails
       key={open.id}
@@ -197,7 +202,8 @@ export function AccountsView({
       onRename={(name) => onRename(open.id, name)}
       onBalance={(amount) => onBalance(open, amount)}
       onDelete={() => setDeleting(open)}
-      card={linkedCards.find((c) => c.accountId === open.id)}
+      card={openCard}
+      perks={perkCard && <CardPerks card={perkCard} cards={shownCards} edits={perks} onOpened={onCardOpened} />}
       onChoose={(design, ownerId) => onChooseCard(open.id, design, ownerId)}
       onOpened={onCardOpened}
       onClose={close}
@@ -243,8 +249,7 @@ export function AccountsView({
           <PerksTab
             cards={shownCards}
             person={members.find((m) => m.id === view)}
-            save={save}
-            onEdit={showPerkEdit}
+            edits={perks}
             onOpened={onCardOpened}
             onOpenAccount={(id) => goTo('balances', id)}
           />

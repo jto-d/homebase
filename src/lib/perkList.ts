@@ -1,8 +1,8 @@
 import type { Card, CardPerk, SavedUse } from '@/server/cards'
 import { sumMoney } from './budget'
 import { setUpKey, type CatalogPerk } from './cardCatalog'
-import { daysBetween } from './date'
-import { fmtNearDay, fmtShortMoney, plural } from './format'
+import { addDays, daysBetween } from './date'
+import { capitalize, fmtNearDay, fmtShortMoney, plural } from './format'
 import { readPerk } from './perks'
 
 export interface ListedPerk extends CardPerk {
@@ -20,12 +20,18 @@ export type PerkEdit =
 const COUNTDOWN_DAYS = 14
 const SET_UP_SOON_DAYS = 60
 
+function usesOfAnyVersion(card: Card, { setUpWith }: CatalogPerk): SavedUse[] {
+  const versions = card.perks.filter(({ terms }) => terms.setUpBetween && terms.setUpWith === setUpWith)
+  return versions.find(({ uses }) => uses.length > 0)?.uses ?? []
+}
+
 export function applyPerkEdit(cards: Card[], edit: PerkEdit, today: string): Card[] {
   return cards.map((card) => {
     if ('cardId' in edit && edit.cardId !== card.id) return card
     const openedOn = 'openedOn' in edit ? edit.openedOn : card.openedOn
     const perks = card.perks.map(({ terms, status, setUpOn, uses }) => {
       const history = { openedOn, enrolledAt: setUpOn, uses }
+      if ('setUpOn' in edit && terms.setUpBetween) history.uses = usesOfAnyVersion(card, terms)
       if ('undone' in edit) history.uses = uses.filter(({ id }) => id !== edit.undone)
       if ('setUpOn' in edit && setUpKey(terms) === edit.perkKey) history.enrolledAt = edit.setUpOn
       if ('use' in edit && terms.key === edit.perkKey) {
@@ -94,6 +100,21 @@ export function listPerks(cards: readonly Card[]): ListedPerk[] {
   return mergeTravelerFees(all.filter((perk) => isListed(perk, cards)))
 }
 
+export function perksOf(card: Card, cards: readonly Card[]): { left: ListedPerk[]; done: ListedPerk[] } {
+  const own = card.perks.map((perk): ListedPerk => ({ ...perk, id: perk.terms.key, card, sameOn: [card] }))
+  const listed = listPerks(cards).filter((perk) => isLeft(perk) && perk.sameOn.some(({ id }) => id === card.id))
+  const isListedLeft = ({ terms }: ListedPerk) => listed.some((perk) => perk.terms.key === terms.key)
+  return {
+    left: own.filter(isListedLeft),
+    done: own.filter((perk) => !isListedLeft(perk) && (!isLeft(perk) || perk.uses.length > 0)),
+  }
+}
+
+export function perkBack({ terms, status }: ListedPerk): string | null {
+  if (!status.lastDay || status.lastDay === terms.endsOn) return null
+  return `Back ${fmtNearDay(addDays(status.lastDay, 1))}`
+}
+
 export const totalLeft = (perks: readonly ListedPerk[]) => sumMoney(perks, ({ status }) => status.left ?? 0)
 
 export const perkName = ({ terms }: ListedPerk) => terms.name.replace(/^\$\d+ /, '')
@@ -115,6 +136,29 @@ export function perkNote(perk: ListedPerk): string | null {
   if (perk.status.state !== 'needsSetup') return partUsed(perk)
   if (perk.terms.period === 'ONCE') return null
   return perk.terms.yearlyOptIn ? 'turn it on first' : 'not confirmed yet'
+}
+
+const EVERY: Partial<Record<CatalogPerk['period'], string>> = {
+  MONTHLY: 'Every month',
+  QUARTERLY: 'Every 3 months',
+  SEMI_ANNUAL: 'Every 6 months',
+}
+
+function whatItAdds({ card, terms }: ListedPerk, today: string): string | null {
+  const credits = card.perks.filter(
+    ({ terms: { setUpWith, setUpBetween }, status }) =>
+      setUpWith === terms.key &&
+      status.state !== 'unavailable' &&
+      (!setUpBetween || (today >= setUpBetween.from && today <= setUpBetween.to))
+  )
+  const every = credits[0] && EVERY[credits[0].terms.period]
+  return every ? `Adds ${fmtShortMoney(sumMoney(credits, ({ status }) => status.amount ?? 0))} ${every.toLowerCase()}` : null
+}
+
+export function perkLine(perk: ListedPerk, today: string): string | null {
+  if (perk.terms.period === 'ONCE') return whatItAdds(perk, today)
+  const note = perkNote(perk)
+  return note ? capitalize(note) : (EVERY[perk.terms.period] ?? null)
 }
 
 const isUncounted = ({ terms }: ListedPerk) => terms.amount === null && !terms.uses && terms.period !== 'ONCE'
