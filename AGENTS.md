@@ -418,6 +418,19 @@ still hold real old data, so never delete or rewrite old rows. Deleting a model 
   nobody saved its opening date. A Global Entry use counts for the card it was saved on, which may not be the one that paid.
 - Cards are named on the Perks tab from a guess (`guessProduct`). Nothing is saved until the person confirms it.
 - `CreditCard.plaidAccountId` is `PlaidAccount.id`, not Plaid's own `account_id` that `PlaidAccount.plaidAccountId` holds.
+- What a card earns is `earning` in the catalog, read from the issuer's page like the perks. Every card earns 1 on the rest, so that isn't written there.
+  When a rate changes, end the old one with `endsOn` and give the new one a `startsOn`.
+- A kind of purchase earns the best rate for itself or a broader kind (`BROADER` in `src/lib/earning.ts`): a Lyft ride is also a rideshare
+  and travel. A rate for a narrower kind never counts for the broader one, so look up `lyft`, not `rideshare`, once the store is known.
+- `POINT_CENTS` only ranks cards. Never show it as what someone earned or what their points are worth to them. Ink Business Cash is
+  ranked at the Chase rate because its points can move to a Sapphire card.
+- A spending `limit` is text to show. Nothing counts what was spent toward it, so a card can rank first after its limit is reached.
+- The 3% category on Customized Cash is a choice the person made at the bank. The catalog has online shopping, which also covers internet, phone
+  and streaming; if they change it, edit the catalog. The first-year 6% is left out, because nothing says whether it applies.
+- `src/lib/lineKinds.ts` reads a budget line's name two ways: `perks` decides which credits Briefing shows, `earning` which cards to compare.
+  A change to one must not change the other.
+- A budget line can't tell Amazon from other online shopping. `rankKinds` lists Amazon apart only when the best card or its rate differs there, and never
+  lists shopping in a store, where no card earns more than usual.
 
 ## MCP server
 

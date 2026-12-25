@@ -18,6 +18,24 @@ export const PURCHASE_KINDS = [
 
 export type PurchaseKind = (typeof PURCHASE_KINDS)[number]
 
+export type EarningKind =
+  | PurchaseKind
+  | 'onlineGroceries'
+  | 'wholeFoods'
+  | 'wholesaleClubs'
+  | 'onlineShopping'
+  | 'amazon'
+  | 'officeSupplies'
+  | 'internet'
+  | 'gas'
+  | 'lyft'
+  | 'travel'
+  | 'chaseTravel'
+  | 'renownedHotels'
+  | 'vacationHomes'
+  | 'united'
+  | 'other'
+
 export type RewardsProgram = 'chase-ultimate-rewards' | 'united-mileageplus' | 'aeroplan'
 
 export type PerkDelivery = 'checkout' | 'statement' | 'account'
@@ -55,6 +73,21 @@ export type CatalogPerk = PerkCycle & PerkAmount & {
   checkedOn: string
 }
 
+export interface EarningRate {
+  kinds: EarningKind[]
+  rate: number
+  limit?: string
+  note?: string
+  startsOn?: string
+  endsOn?: string
+}
+
+interface Earning {
+  rates: EarningRate[]
+  source: string
+  checkedOn: string
+}
+
 export interface CardProduct {
   slug: string
   name: string
@@ -62,6 +95,7 @@ export interface CardProduct {
   issuer: string
   annualFee: number
   rewardsProgram: RewardsProgram | null
+  earning: Earning
   perks: CatalogPerk[]
 }
 
@@ -75,6 +109,10 @@ const INK_CASH_TERMS = 'https://creditcards.chase.com/a1/Business/Cash0926'
 const INSTACART_COBRAND_TERMS = 'https://sameday.staples.com/help/section/639415266/3449502464'
 const WORLD_ELITE_TERMS =
   'https://www.mastercard.com/us/en/personal/find-a-card/credit-card/world-elite-mastercard.html'
+
+const LYFT_RATE: EarningRate = { kinds: ['lyft'], rate: 5, note: 'Paid in the Lyft app', endsOn: '2027-09-30' }
+const INK_CASH_LIMIT = 'First $25,000 each card year, then 1x'
+const CUSTOMIZED_CASH_LIMIT = 'First $2,500 a quarter in the 3% and 2% categories together, then 1%'
 
 const INSTACART_KINDS: PurchaseKind[] = ['groceries', 'household']
 const DOORDASH_KINDS: PurchaseKind[] = ['groceries', 'household', 'shopping']
@@ -242,6 +280,19 @@ export const CARD_CATALOG: CardProduct[] = [
     issuer: 'Chase',
     annualFee: 95,
     rewardsProgram: 'chase-ultimate-rewards',
+    earning: {
+      rates: [
+        { kinds: ['chaseTravel'], rate: 5, note: 'The first $100 of hotels a year earns nothing' },
+        LYFT_RATE,
+        { kinds: ['restaurant', 'gas'], rate: 3 },
+        { kinds: ['streaming'], rate: 3, note: 'Select services' },
+        { kinds: ['onlineGroceries'], rate: 3, note: 'Not Target, Walmart or wholesale clubs' },
+        { kinds: ['vacationHomes'], rate: 3, note: 'Top brands' },
+        { kinds: ['travel'], rate: 2 },
+      ],
+      source: 'https://creditcards.chase.com/rewards-credit-cards/sapphire/preferred',
+      checkedOn: '2026-12-25',
+    },
     perks: [
       {
         key: 'chase-travel-hotel',
@@ -308,6 +359,16 @@ export const CARD_CATALOG: CardProduct[] = [
     issuer: 'Chase',
     annualFee: 350,
     rewardsProgram: 'united-mileageplus',
+    earning: {
+      rates: [
+        { kinds: ['renownedHotels'], rate: 5, note: 'Prepaid, booked through Chase Travel' },
+        { kinds: ['united'], rate: 4 },
+        { kinds: ['travel', 'restaurant'], rate: 2 },
+        { kinds: ['streaming'], rate: 2, note: 'Select services' },
+      ],
+      source: 'https://creditcards.chase.com/travel-credit-cards/united/united-quest',
+      checkedOn: '2026-12-25',
+    },
     perks: [
       {
         key: 'united-travel',
@@ -390,6 +451,13 @@ export const CARD_CATALOG: CardProduct[] = [
     issuer: 'Chase',
     annualFee: 0,
     rewardsProgram: 'united-mileageplus',
+    earning: {
+      rates: [
+        { kinds: ['united', 'gas', 'transit', 'rideshare'], rate: 2 },
+      ],
+      source: 'https://creditcards.chase.com/travel-credit-cards/united/united-gateway',
+      checkedOn: '2026-12-25',
+    },
     perks: [
       ...COBRAND_DOORDASH,
     ],
@@ -400,6 +468,15 @@ export const CARD_CATALOG: CardProduct[] = [
     issuer: 'Chase',
     annualFee: 150,
     rewardsProgram: 'united-mileageplus',
+    earning: {
+      rates: [
+        { kinds: ['united'], rate: 3 },
+        { kinds: ['restaurant'], rate: 2 },
+        { kinds: ['hotel'], rate: 2, note: 'Booked with the hotel' },
+      ],
+      source: EXPLORER_TERMS,
+      checkedOn: '2026-12-25',
+    },
     perks: [
       {
         key: 'united-hotels',
@@ -466,6 +543,16 @@ export const CARD_CATALOG: CardProduct[] = [
     issuer: 'Chase',
     annualFee: 195,
     rewardsProgram: 'aeroplan',
+    earning: {
+      rates: [
+        { kinds: ['travel'], rate: 3 },
+        { kinds: ['restaurant', 'groceries'], rate: 3, endsOn: '2026-12-31' },
+        { kinds: ['restaurant', 'groceries'], rate: 2, startsOn: '2027-01-01' },
+        { kinds: ['gas'], rate: 2 },
+      ],
+      source: 'https://creditcards.chase.com/travel-credit-cards/aircanada/aeroplan',
+      checkedOn: '2026-12-25',
+    },
     perks: [
       {
         key: 'air-canada',
@@ -567,6 +654,15 @@ export const CARD_CATALOG: CardProduct[] = [
     issuer: 'Chase',
     annualFee: 0,
     rewardsProgram: 'chase-ultimate-rewards',
+    earning: {
+      rates: [
+        { kinds: ['internet', 'officeSupplies'], rate: 5, limit: INK_CASH_LIMIT },
+        LYFT_RATE,
+        { kinds: ['restaurant', 'gas'], rate: 2, limit: INK_CASH_LIMIT },
+      ],
+      source: 'https://creditcards.chase.com/business-credit-cards/ink/cash',
+      checkedOn: '2026-12-25',
+    },
     perks: [
       instacartMembership(
         'Turn it on at instacart.com/p/chase-ink with this card. It renews at $99 a year unless you cancel.',
@@ -585,6 +681,14 @@ export const CARD_CATALOG: CardProduct[] = [
     issuer: 'Bank of America',
     annualFee: 0,
     rewardsProgram: null,
+    earning: {
+      rates: [
+        { kinds: ['onlineShopping', 'internet', 'streaming'], rate: 3, limit: CUSTOMIZED_CASH_LIMIT },
+        { kinds: ['groceries', 'wholesaleClubs'], rate: 2, limit: CUSTOMIZED_CASH_LIMIT },
+      ],
+      source: 'https://www.bankofamerica.com/credit-cards/products/cash-back-credit-card/',
+      checkedOn: '2026-12-25',
+    },
     perks: [
       {
         key: 'museums-on-us',
@@ -609,6 +713,15 @@ export const CARD_CATALOG: CardProduct[] = [
     issuer: 'Chase',
     annualFee: 0,
     rewardsProgram: null,
+    earning: {
+      rates: [
+        { kinds: ['amazon'], rate: 5, note: 'With a Prime membership, Prime Video included' },
+        { kinds: ['wholeFoods', 'chaseTravel'], rate: 5, note: 'With a Prime membership' },
+        { kinds: ['restaurant', 'gas', 'transit', 'rideshare'], rate: 2 },
+      ],
+      source: 'https://creditcards.chase.com/cash-back-credit-cards/amazon-prime-rewards',
+      checkedOn: '2026-12-25',
+    },
     perks: [],
   },
 ]
