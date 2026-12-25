@@ -1,6 +1,9 @@
+import type { Card } from '@/server/cards'
 import { budgetTotals, buildBudgetTree, roundCents, sumMoney, type BudgetNodeData } from './budget'
 import { closeMonth, isOver, leavesOf, leftOf, story, type Waiting } from './closing'
-import { addDays, addMonths, dayOf, daysBetween, daysInMonth, daysSinceMonday, monthOf, monthOrdinal, type MonthSel } from './date'
+import { addDays, addMonths, dayOf, daysBetween, daysInMonth, daysSinceMonday, monthOf, monthOrdinal, shiftMonths, type MonthSel } from './date'
+import { kindsOfLine } from './lineKinds'
+import { listPerks } from './perkList'
 import { isInvolved, shareOf, trackSubscriptions, type SubscriptionData } from './subscriptions'
 
 export interface Spend {
@@ -14,6 +17,11 @@ export interface Payment {
   day: string
   merchant: string
   amount: number
+}
+
+export interface Purchase {
+  day: string
+  line: string
 }
 
 export interface TypedAccount {
@@ -33,6 +41,8 @@ export interface Facts {
   months: MonthData[]
   spending: Spend[]
   payments: Payment[]
+  purchases: Purchase[]
+  cards: Card[]
   accounts: TypedAccount[]
   ownerId: string
   subscriptions: SubscriptionData
@@ -51,6 +61,8 @@ const PRICE_SHOWN_DAYS = 14
 const PRICE_SAME_MONTHS = 3
 export const BALANCE_OLD_DAYS = 30
 const RENEWAL_DAYS = 5
+const CREDIT_DAYS = 7
+const CREDIT_HABIT_MONTHS = 3
 
 const spent = (list: readonly { amount: number }[]) => sumMoney(list, (s) => s.amount)
 const sameMonth = (a: MonthSel, b: MonthSel) => monthOrdinal(a) === monthOrdinal(b)
@@ -204,6 +216,20 @@ function oldBalances({ accounts }: Facts, today: string) {
   })
 }
 
+function expiringCredits({ ownerId, cards, purchases }: Facts, today: string) {
+  const since = shiftMonths(today, -CREDIT_HABIT_MONTHS)
+  const bought = new Set(purchases.filter(({ day }) => day >= since && day <= today).flatMap(({ line }) => kindsOfLine(line)))
+  const credits = listPerks(cards)
+    .flatMap(({ id, card, terms, status: { state, left, nextUse, lastDay } }) => {
+      if (card.ownerId !== ownerId || state !== 'available' || !left || !nextUse || !lastDay || !terms.brief) return []
+      const days = daysBetween(today, lastDay)
+      if (days > CREDIT_DAYS || !terms.kinds.some((kind) => bought.has(kind))) return []
+      return [{ id, cardId: card.id, cardName: card.name, terms, left, nextUse, lastDay, days }]
+    })
+    .toSorted((a, b) => b.left - a.left)
+  return credits.length === 0 ? null : { kind: 'credits' as const, id: 'credits', credits }
+}
+
 function renewals({ ownerId, subscriptions }: Facts, today: string) {
   return trackSubscriptions(subscriptions, today)
     .filter((s) => s.yearly && !s.cancelledOn && !s.late && isInvolved(s, ownerId))
@@ -225,6 +251,7 @@ function renewals({ ownerId, subscriptions }: Facts, today: string) {
 
 export function updatesFor(facts: Facts, today: string) {
   return [
+    expiringCredits(facts, today),
     ...renewals(facts, today),
     monthPace(facts, today),
     lastMonth(facts, today),
@@ -236,4 +263,5 @@ export function updatesFor(facts: Facts, today: string) {
 }
 
 export type Update = ReturnType<typeof updatesFor>[number]
+export type ExpiringCredit = UpdateOf<'credits'>['credits'][number]
 export type UpdateOf<K extends Update['kind']> = Extract<Update, { kind: K }>

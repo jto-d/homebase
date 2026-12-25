@@ -2,6 +2,7 @@ import { toast } from 'sonner'
 import { RefundArrived } from '@/app/(app)/briefing/RefundArrived'
 import { RefundLate } from '@/app/(app)/briefing/RefundLate'
 import { RefundWaiting } from '@/app/(app)/briefing/RefundWaiting'
+import { CreditsExpire } from '@/app/(app)/briefing/updates/CreditsExpire'
 import { LastMonth } from '@/app/(app)/briefing/updates/LastMonth'
 import { LastWeek } from '@/app/(app)/briefing/updates/LastWeek'
 import { MonthPace } from '@/app/(app)/briefing/updates/MonthPace'
@@ -11,7 +12,7 @@ import { RenewsSoon } from '@/app/(app)/briefing/updates/RenewsSoon'
 import { RunningHigh } from '@/app/(app)/briefing/updates/RunningHigh'
 import { Cell, Section } from './Cell'
 import { SurfaceCard } from '@/components/ui'
-import { alex, awaitedRefund, lastMonth, lastWeek, matchedRefund, oldBalance, pace, paceNew, paceOver, priceRise, renewal, runningHigh, unclearRefund } from './sample'
+import { alex, awaitedRefund, credit, credits, lastMonth, lastWeek, matchedRefund, oldBalance, pace, paceNew, paceOver, priceRise, renewal, runningHigh, unclearRefund } from './sample'
 
 const none = { count: 0, total: 0 }
 const some = { count: 5, total: 172.4 }
@@ -20,7 +21,13 @@ const sample = () => toast('Nothing was saved, this is a sample.')
 export function UpdateSection() {
   return (
     <Section id="updates" title="Updates" intro="A sentence, a reason, and at most one button. Each shows only when it has something to say.">
-      <Cell name="RenewsSoon" use="A yearly subscription renews in the next 5 days. Always first, and never behind the button.">
+      <Cell name="CreditsExpire" use="A card credit ends in the next 7 days, and its owner bought that kind of thing in the past 3 months. Always first.">
+        <CreditsExpire update={credit} ownerId={alex.id} onUse={sample} />
+      </Cell>
+      <Cell name="CreditsExpire, several" use="More than one, so it links to the Perks tab.">
+        <CreditsExpire update={credits} ownerId={alex.id} onUse={sample} />
+      </Cell>
+      <Cell name="RenewsSoon" use="A yearly subscription renews in the next 5 days. Next in line, and never behind the button.">
         <RenewsSoon update={renewal} ownerId={alex.id} onCancelled={sample} />
       </Cell>
       <Cell name="MonthPace" use="Always there once the month has a budget.">

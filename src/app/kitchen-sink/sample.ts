@@ -1,6 +1,7 @@
 import type { Charge } from '@/app/(app)/briefing/digest'
+import { findProduct } from '@/lib/cardCatalog'
 import { possibleToday } from '@/lib/date'
-import type { Update, UpdateOf } from '@/lib/updates'
+import type { ExpiringCredit, Update, UpdateOf } from '@/lib/updates'
 import type { Digest } from '@/server/briefing'
 import type { WaitingNote } from '@/server/notes'
 import type { ArrivedRefund, ExpectedRefund } from '@/server/refunds'
@@ -146,6 +147,28 @@ export const pace: UpdateOf<'pace'> = {
 export const paceNew: UpdateOf<'pace'> = { ...pace, ending: null, basedOn: 0, over: [] }
 export const paceOver: UpdateOf<'pace'> = { ...pace, spent: 2718, left: -118, ending: -240, over: [...pace.over, { label: 'Groceries', by: 92 }] }
 
+function expiring(design: string, perkKey: string, left: number): ExpiringCredit {
+  const product = findProduct(design)!
+  const terms = product.perks.find(({ key }) => key === perkKey) as ExpiringCredit['terms']
+  return {
+    id: `${design}:${perkKey}`,
+    cardId: design,
+    cardName: product.name,
+    terms,
+    left,
+    nextUse: left,
+    lastDay: '2026-12-31',
+    days: 6,
+  }
+}
+
+const doordash = expiring('chase-sapphire-preferred', 'doordash-monthly', 10)
+export const credit: UpdateOf<'credits'> = { kind: 'credits', id: 'credits', credits: [doordash] }
+export const credits: UpdateOf<'credits'> = {
+  ...credit,
+  credits: [expiring('chase-aeroplan', 'air-canada', 50), expiring('united-quest', 'rideshare', 12), doordash],
+}
+
 export const renewal: UpdateOf<'renewal'> = {
   kind: 'renewal',
   id: 'renewal:film',
@@ -212,7 +235,7 @@ export const oldBalance: UpdateOf<'balance'> = {
   days: 34,
 }
 
-const updates: Update[] = [renewal, pace, lastMonth, priceRise, runningHigh, lastWeek, oldBalance]
+const updates: Update[] = [credit, renewal, pace, lastMonth, priceRise, runningHigh, lastWeek, oldBalance]
 
 function bought(id: string, merchant: string, date: string, bill: number, more: Partial<ExpectedRefund> = {}): ExpectedRefund {
   return { id, merchant, date, ownerId: alex.id, bill, room: bill, expected: 0, since: null, filed: true, ...more }

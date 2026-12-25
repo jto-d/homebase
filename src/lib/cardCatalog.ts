@@ -27,10 +27,17 @@ export type PerkCycle =
   | { period: 'QUADRENNIAL'; reset: 'LAST_USE' }
   | { period: 'ONCE'; reset: null }
 
-export type CatalogPerk = PerkCycle & {
+interface Brief {
+  credit: string
+  how: string
+  paidWith?: string
+}
+
+type PerkAmount = { amount: number; brief: Brief } | { amount: null; brief?: undefined }
+
+export type CatalogPerk = PerkCycle & PerkAmount & {
   key: string
   name: string
-  amount: number | null
   amountByMonth?: Partial<Record<number, number>>
   uses?: number
   sharedLimit?: 'doordash' | 'instacart'
@@ -77,6 +84,7 @@ function trustedTraveler(source: string): CatalogPerk {
     key: 'trusted-traveler',
     name: 'Global Entry, TSA PreCheck or NEXUS fee',
     amount: 120,
+    brief: { credit: 'Global Entry', how: 'One application fee' },
     period: 'QUADRENNIAL',
     reset: 'LAST_USE',
     uses: 1,
@@ -93,6 +101,7 @@ function trustedTraveler(source: string): CatalogPerk {
 const DOORDASH_ORDER = {
   name: 'DoorDash non-restaurant order',
   amount: 10,
+  brief: { credit: 'DoorDash', how: 'One grocery or convenience order' },
   uses: 1,
   sharedLimit: 'doordash',
   kinds: DOORDASH_KINDS,
@@ -170,6 +179,7 @@ function instacartCredit(amount: number, startsOn: string, source: string): Cata
     key: `instacart-${amount}`,
     name: `$${amount} Instacart credit`,
     amount,
+    brief: { credit: 'Instacart', how: 'One order from one store' },
     period: 'MONTHLY',
     reset: 'CALENDAR',
     uses: 1,
@@ -192,6 +202,7 @@ function jsx(amount: number, source: string): CatalogPerk {
     key: 'jsx',
     name: 'JSX flights',
     amount,
+    brief: { credit: 'JSX', how: 'A flight bought from JSX' },
     period: 'ANNUAL',
     reset: 'ANNIVERSARY',
     kinds: ['flight'],
@@ -209,6 +220,7 @@ function avisBudget(perRental: number, source: string): CatalogPerk {
     key: 'avis-budget',
     name: 'Avis or Budget rentals',
     amount: perRental * 2,
+    brief: { credit: 'Avis or Budget', how: 'A rental of 2 days or more, booked through United' },
     period: 'ANNUAL',
     reset: 'ANNIVERSARY',
     uses: 2,
@@ -235,6 +247,7 @@ export const CARD_CATALOG: CardProduct[] = [
         key: 'chase-travel-hotel',
         name: 'Chase Travel hotels',
         amount: 100,
+        brief: { credit: 'Chase Travel', how: 'A prepaid hotel booked through Chase Travel' },
         period: 'ANNUAL',
         reset: 'ANNIVERSARY',
         kinds: ['hotel'],
@@ -300,6 +313,7 @@ export const CARD_CATALOG: CardProduct[] = [
         key: 'united-travel',
         name: 'United flights',
         amount: 200,
+        brief: { credit: 'United', how: 'A United flight', paidWith: 'TravelBank cash' },
         period: 'ANNUAL',
         reset: 'ANNIVERSARY',
         kinds: ['flight'],
@@ -314,6 +328,7 @@ export const CARD_CATALOG: CardProduct[] = [
         key: 'renowned-hotels',
         name: 'Renowned Hotels and Resorts',
         amount: 150,
+        brief: { credit: 'Renowned Hotels', how: 'A prepaid stay booked through Renowned Hotels and Resorts' },
         period: 'ANNUAL',
         reset: 'ANNIVERSARY',
         kinds: ['hotel'],
@@ -329,6 +344,7 @@ export const CARD_CATALOG: CardProduct[] = [
         key: 'rideshare',
         name: 'Rideshare',
         amount: 8,
+        brief: { credit: 'rideshare', how: 'Any ride' },
         amountByMonth: { 12: 12 },
         period: 'MONTHLY',
         reset: 'CALENDAR',
@@ -389,6 +405,7 @@ export const CARD_CATALOG: CardProduct[] = [
         key: 'united-hotels',
         name: 'United Hotels stays',
         amount: 100,
+        brief: { credit: 'United Hotels', how: 'A prepaid stay of $50 or more booked through United Hotels' },
         period: 'ANNUAL',
         reset: 'ANNIVERSARY',
         uses: 2,
@@ -405,6 +422,7 @@ export const CARD_CATALOG: CardProduct[] = [
         key: 'rideshare',
         name: 'Rideshare',
         amount: 5,
+        brief: { credit: 'rideshare', how: 'Any ride' },
         period: 'MONTHLY',
         reset: 'CALENDAR',
         kinds: ['rideshare'],
@@ -453,6 +471,7 @@ export const CARD_CATALOG: CardProduct[] = [
         key: 'air-canada',
         name: 'Air Canada purchases',
         amount: 50,
+        brief: { credit: 'Air Canada', how: 'Anything bought from Air Canada except gift cards, hotels and car rentals' },
         period: 'SEMI_ANNUAL',
         reset: 'CALENDAR',
         kinds: ['flight'],
@@ -489,6 +508,7 @@ export const CARD_CATALOG: CardProduct[] = [
         key: 'instacart-second-order',
         name: 'Second Instacart order each month',
         amount: 10,
+        brief: { credit: 'Instacart', how: 'The second order of $10 or more this month' },
         period: 'MONTHLY',
         reset: 'CALENDAR',
         uses: 1,
@@ -508,6 +528,7 @@ export const CARD_CATALOG: CardProduct[] = [
         key: 'peacock',
         name: 'Peacock',
         amount: 3,
+        brief: { credit: 'Peacock', how: 'A monthly plan bought from Peacock' },
         period: 'MONTHLY',
         reset: 'CALENDAR',
         uses: 1,
@@ -524,6 +545,7 @@ export const CARD_CATALOG: CardProduct[] = [
         key: 'transit',
         name: 'Public transit',
         amount: 2.5,
+        brief: { credit: 'public transit', how: 'At least $10 of public transit this month' },
         period: 'MONTHLY',
         reset: 'CALENDAR',
         uses: 1,

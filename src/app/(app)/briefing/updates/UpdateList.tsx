@@ -5,7 +5,8 @@ import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
 import { Chevron, ExitList, Row } from '@/components/ui'
 import { daysInMonth, monthRange, isoDay } from '@/lib/date'
-import type { Update, UpdateOf } from '@/lib/updates'
+import type { ExpiringCredit, Update, UpdateOf } from '@/lib/updates'
+import { CreditsExpire } from './CreditsExpire'
 import { LastMonth } from './LastMonth'
 import { LastWeek } from './LastWeek'
 import { MonthPace } from './MonthPace'
@@ -18,6 +19,7 @@ import { waitingBetween } from './waiting'
 const SHOWN_FIRST = 3
 
 interface UpdateActions {
+  onCredit: (update: UpdateOf<'credits'>, credit: ExpiringCredit, amount: number) => void
   onMoved: (update: UpdateOf<'close'>) => void
   onBalance: (update: UpdateOf<'balance'>, amount: number) => void
   onCancelled: (update: UpdateOf<'renewal'>) => void
@@ -27,6 +29,7 @@ export function UpdateList({
   updates,
   ownerId,
   waiting,
+  onCredit,
   onMoved,
   onBalance,
   onCancelled,
@@ -36,11 +39,20 @@ export function UpdateList({
   waiting: readonly { date: string; amount: number }[]
 }) {
   const [open, setOpen] = useState(false)
-  const first = Math.max(SHOWN_FIRST, updates.filter((u) => u.kind === 'renewal').length)
+  const first = Math.max(SHOWN_FIRST, updates.findLastIndex((u) => u.kind === 'renewal') + 1)
   const more = updates.length - first
 
   function show(update: Update) {
     switch (update.kind) {
+      case 'credits':
+        return (
+          <CreditsExpire
+            key={update.id}
+            update={update}
+            ownerId={ownerId}
+            onUse={(credit, amount) => onCredit(update, credit, amount)}
+          />
+        )
       case 'renewal':
         return <RenewsSoon key={update.id} update={update} ownerId={ownerId} onCancelled={() => onCancelled(update)} />
       case 'pace': {

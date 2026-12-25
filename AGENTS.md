@@ -264,6 +264,9 @@ split rows instead of building another badge.
   second half of a double-click would land on the next group's button.
 - `src/lib/updates.ts` decides which financial updates show, and holds every threshold. An update is a sentence, a
   reason and at most one button, built on `UpdateShell`. The first three show; the rest are behind a button.
+- A card credit in its last 7 days comes first, but only if its owner paid for that kind of thing in the past 3 months.
+  `kindsOfLine` (`src/lib/lineKinds.ts`) reads the kind from the budget line's own name, never its parent's. Lyft Bikes are not rides.
+  It must be on the Perks tab and confirmed as turned on.
 - A charge that comes once a month, like rent, is not still to come once this month's has posted, even if it posted early.
 - The server works updates out for every day it could be for the reader (`possibleToday`), and the browser picks its own.
 - `getDigest` seeds a budget for both people, so a charge can always be split.
@@ -387,6 +390,7 @@ still hold real old data, so never delete or rewrite old rows. Deleting a model 
   from the catalog, never from the row. Old rows have no `catalogKey`.
 - Every perk needs a `source` and the `checkedOn` date someone last read it. Prefer the issuer's page. When terms change,
   edit the perk and its date, but never its `key` or the card's `slug`: saved rows point at them.
+- `brief` is what Briefing says about a credit: its short name, and how to use it in a few words.
 - `amount` is for the whole period. `uses` splits it evenly, and what one use leaves of its share is lost. Without
   `uses`, it can be spent over any number of purchases.
 - `setUpBetween` picks between perks that replace each other, by when the person turned the membership on: DoorDash is

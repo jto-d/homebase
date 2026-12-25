@@ -10,16 +10,18 @@ import { ExitList, ListRow, Row, Stack, SurfaceCard } from '@/components/ui'
 import { attempt } from '@/lib/attempt'
 import { roundCents, sumMoney } from '@/lib/budget'
 import { daysAgo, today } from '@/lib/date'
-import { fmtDay, fmtDollars, fmtMoney, plural, whenRan } from '@/lib/format'
+import { fmtDay, fmtDollars, fmtMoney, fmtShortMoney, plural, whenRan } from '@/lib/format'
 import { firstName } from '@/lib/members'
 import { clearError, showDone, showError } from '@/lib/notify'
+import { perkName } from '@/lib/perkList'
 import { focusOutline, tabularNums } from '@/lib/sx'
-import type { UpdateOf } from '@/lib/updates'
+import type { ExpiringCredit, UpdateOf } from '@/lib/updates'
 import { useHeld } from '@/lib/useHeld'
 import type { ActionResult } from '@/server/action'
 import type { Digest, Undo } from '@/server/briefing'
 import type { WaitingNote } from '@/server/notes'
 import type { ArrivedRefund, ExpectedRefund, RefundChange } from '@/server/refunds'
+import { markPerkUsed, undoPerkUse } from '../accounts/actions'
 import { BankStatus } from '../BankStatus'
 import { useHousehold } from '../HouseholdContext'
 import { PersonSwitch } from '../PersonSwitch'
@@ -299,6 +301,20 @@ export function BriefingView({ data }: { data: Digest }) {
     })
   }
 
+  function markUsed({ id }: UpdateOf<'credits'>, { cardId, terms, left }: ExpiringCredit, amount: number) {
+    if (amount === left) keepFocus()
+    startTransition(async () => {
+      if (amount === left) hide([id])
+      const used = await send(markPerkUsed({ cardId, perkKey: terms.key, day: today(), amount }))
+      if (!used) return
+      showDone(`${perkName({ terms })}: ${fmtShortMoney(amount)} used.`, () =>
+        startTransition(async () => {
+          await send(undoPerkUse({ useId: used.useId }))
+        })
+      )
+    })
+  }
+
   function undo(items: Undo[]) {
     startTransition(async () => {
       const result = await send(actions.undo({ items }))
@@ -371,7 +387,7 @@ export function BriefingView({ data }: { data: Digest }) {
       <ExitList key={person} grow>
         {updates.length > 0 && (
           <Box key="updates" sx={{ pt: 3 }}>
-            <UpdateList updates={updates} ownerId={person} waiting={theirs(person)} onMoved={markMoved} onBalance={saveBalance} onCancelled={markCancelled} />
+            <UpdateList updates={updates} ownerId={person} waiting={theirs(person)} onCredit={markUsed} onMoved={markMoved} onBalance={saveBalance} onCancelled={markCancelled} />
           </Box>
         )}
 

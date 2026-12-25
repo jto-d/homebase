@@ -97,7 +97,7 @@ function historyOf(product: CardProduct, perk: CatalogPerk, rows: readonly PerkR
   }
 }
 
-async function readCards(householdId: string) {
+export async function readCards(householdId: string) {
   const accounts = await prisma.plaidAccount.findMany({
     where: { item: { householdId }, type: 'credit', balance: { not: null } },
     orderBy: [{ item: { createdAt: 'asc' } }, { id: 'asc' }],

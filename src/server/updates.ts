@@ -2,7 +2,8 @@ import { prisma } from '@/lib/prisma'
 import { sumMoney } from '@/lib/budget'
 import { addMonths, budgetStartOf, dayOf, isoDay, monthOf, monthOrdinal, monthRange, possibleToday, type MonthSel } from '@/lib/date'
 import { CLOSE_UNTIL_DAY, FACT_MONTHS, updatesFor, type Facts, type Update } from '@/lib/updates'
-import { readMonth } from './budget'
+import { filedWhere, readMonth } from './budget'
+import { readCards } from './cards'
 import { subscriptionData } from './expected'
 
 export type Updates = Record<string, Record<string, Update[]>>
@@ -23,7 +24,7 @@ export async function financialUpdates(householdId: string, memberIds: readonly 
     if (!start || monthOrdinal(m) >= monthOrdinal(start)) months.push(m)
   }
 
-  const [charges, accounts, subscriptions, budgets] = await Promise.all([
+  const [charges, accounts, subscriptions, cardsOn, bought, budgets] = await Promise.all([
     prisma.transaction.findMany({
       where: { householdId, date: { gte } },
       select: {
@@ -38,6 +39,13 @@ export async function financialUpdates(householdId: string, memberIds: readonly 
     }),
     prisma.manualAccount.findMany({ where: { householdId }, orderBy: [{ balanceAt: 'asc' }, { id: 'asc' }] }),
     subscriptionData(householdId),
+    readCards(householdId),
+    filedWhere(householdId).then((filed) =>
+      prisma.transactionSplit.findMany({
+        where: { amount: { gt: 0 }, transaction: { ...filed, householdId, date: { gte } } },
+        select: { budget: { select: { label: true } }, transaction: { select: { date: true, ownerId: true } } },
+      })
+    ),
     Promise.all(
       memberIds.map((ownerId) =>
         Promise.all(
@@ -55,7 +63,7 @@ export async function financialUpdates(householdId: string, memberIds: readonly 
   ])
 
   const paired = memberIds.length > 1
-  const factsOf = (ownerId: string, i: number): Facts => ({
+  const factsOf = (ownerId: string, i: number): Omit<Facts, 'cards'> => ({
     ownerId,
     subscriptions,
     months: budgets[i]!,
@@ -69,6 +77,9 @@ export async function financialUpdates(householdId: string, memberIds: readonly 
     payments: charges
       .filter((c) => c.ownerId === ownerId || c.ownerId == null)
       .map(({ merchant, date, amount, refund }) => ({ day: isoDay(date), merchant, amount: amount.plus(refund).toNumber() })),
+    purchases: bought
+      .filter(({ transaction: t }) => t.ownerId === ownerId || t.ownerId == null)
+      .map(({ budget, transaction }) => ({ day: isoDay(transaction.date), line: budget.label })),
     accounts: accounts
       .filter((a) => a.ownerId === ownerId || a.ownerId == null)
       .map(({ id, name, balance, balanceAt }) => ({ id, name, balance: balance.toNumber(), checked: isoDay(balanceAt) })),
@@ -76,6 +87,9 @@ export async function financialUpdates(householdId: string, memberIds: readonly 
 
   const facts = memberIds.map((ownerId, i) => [ownerId, factsOf(ownerId, i)] as const)
   return Object.fromEntries(
-    days.map((day) => [day, Object.fromEntries(facts.map(([ownerId, f]) => [ownerId, updatesFor(f, day)]))])
+    days.map((day) => {
+      const { cards } = cardsOn(day)
+      return [day, Object.fromEntries(facts.map(([ownerId, f]) => [ownerId, updatesFor({ ...f, cards }, day)]))]
+    })
   )
 }
