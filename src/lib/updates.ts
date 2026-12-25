@@ -1,6 +1,7 @@
 import { budgetTotals, buildBudgetTree, roundCents, sumMoney, type BudgetNodeData } from './budget'
 import { closeMonth, isOver, leavesOf, leftOf, story, type Waiting } from './closing'
-import { addDays, addMonths, daysBetween, daysInMonth, daysSinceMonday, monthOf, monthOrdinal, type MonthSel } from './date'
+import { addDays, addMonths, dayOf, daysBetween, daysInMonth, daysSinceMonday, monthOf, monthOrdinal, type MonthSel } from './date'
+import { isInvolved, shareOf, trackSubscriptions, type SubscriptionData } from './subscriptions'
 
 export interface Spend {
   day: string
@@ -33,6 +34,8 @@ export interface Facts {
   spending: Spend[]
   payments: Payment[]
   accounts: TypedAccount[]
+  ownerId: string
+  subscriptions: SubscriptionData
 }
 
 const HISTORY_MONTHS = 3
@@ -47,9 +50,9 @@ const HIGH_SHARE = 0.25
 const PRICE_SHOWN_DAYS = 14
 const PRICE_SAME_MONTHS = 3
 export const BALANCE_OLD_DAYS = 30
+const RENEWAL_DAYS = 5
 
 const spent = (list: readonly { amount: number }[]) => sumMoney(list, (s) => s.amount)
-export const dayOf = (day: string) => Number(day.slice(8))
 const sameMonth = (a: MonthSel, b: MonthSel) => monthOrdinal(a) === monthOrdinal(b)
 const inMonth = (month: MonthSel) => (s: { day: string }) => sameMonth(monthOf(s.day), month)
 
@@ -201,8 +204,28 @@ function oldBalances({ accounts }: Facts, today: string) {
   })
 }
 
+function renewals({ ownerId, subscriptions }: Facts, today: string) {
+  return trackSubscriptions(subscriptions, today)
+    .filter((s) => s.yearly && !s.cancelledOn && !s.late && isInvolved(s, ownerId))
+    .map((s) => ({ s, days: daysBetween(today, s.next) }))
+    .filter(({ days }) => days <= RENEWAL_DAYS)
+    .sort((a, b) => a.days - b.days)
+    .map(({ s, days }) => ({
+      kind: 'renewal' as const,
+      id: `renewal:${s.id}`,
+      subscriptionId: s.id,
+      name: s.name,
+      day: s.next,
+      days,
+      price: s.price,
+      partnerPercent: s.partnerPercent,
+      share: s.price == null ? null : shareOf(s, ownerId),
+    }))
+}
+
 export function updatesFor(facts: Facts, today: string) {
   return [
+    ...renewals(facts, today),
     monthPace(facts, today),
     lastMonth(facts, today),
     ...priceRises(facts, today),

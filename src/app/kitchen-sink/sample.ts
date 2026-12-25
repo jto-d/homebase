@@ -143,6 +143,18 @@ export const pace: UpdateOf<'pace'> = {
 export const paceNew: UpdateOf<'pace'> = { ...pace, ending: null, basedOn: 0, over: [] }
 export const paceOver: UpdateOf<'pace'> = { ...pace, spent: 2718, left: -118, ending: -240, over: [...pace.over, { label: 'Groceries', by: 92 }] }
 
+export const renewal: UpdateOf<'renewal'> = {
+  kind: 'renewal',
+  id: 'renewal:film',
+  subscriptionId: 'film',
+  name: 'Film Club',
+  day: '2026-12-28',
+  days: 4,
+  price: 99.99,
+  partnerPercent: 50,
+  share: 50,
+}
+
 export const lastWeek: UpdateOf<'week'> = {
   kind: 'week',
   id: 'week',
@@ -197,7 +209,7 @@ export const oldBalance: UpdateOf<'balance'> = {
   days: 34,
 }
 
-const updates: Update[] = [pace, lastMonth, priceRise, runningHigh, lastWeek, oldBalance]
+const updates: Update[] = [renewal, pace, lastMonth, priceRise, runningHigh, lastWeek, oldBalance]
 
 export const sampleDigest: Digest = {
   updates: Object.fromEntries(possibleToday().map((day) => [day, { [alex.id]: updates, [sam.id]: [paceNew] }])),

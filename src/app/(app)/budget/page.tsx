@@ -1,6 +1,7 @@
 import { monthFromParams } from '@/lib/date'
 import { getBudgetMonth } from '@/server/budget'
 import { getHousehold } from '@/server/household'
+import { getSubscriptions } from '@/server/subscriptions'
 import { BudgetView } from './BudgetView'
 
 export default async function BudgetPage({ searchParams }: PageProps<'/budget'>) {
@@ -9,6 +10,6 @@ export default async function BudgetPage({ searchParams }: PageProps<'/budget'>)
   const { meId, household } = await getHousehold()
   const ownerId = household.members.find((m) => m.id === params.ownerId)?.id ?? meId
 
-  const data = await getBudgetMonth({ ...month, ownerId })
-  return <BudgetView month={month} ownerId={ownerId} data={data} />
+  const [data, subscriptions] = await Promise.all([getBudgetMonth({ ...month, ownerId }), getSubscriptions()])
+  return <BudgetView month={month} ownerId={ownerId} data={data} subscriptions={subscriptions} />
 }

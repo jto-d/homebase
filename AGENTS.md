@@ -35,7 +35,7 @@ flat per-user scope.
 
 The repo contains the **foundation** (auth, households, the invite/pairing flow, the ownership
 convention below) plus these features so far: Briefing, Budget, Transactions,
-Accounts, Split and the MCP server for agents. Subscriptions still gets its own design brief.
+Accounts, Subscriptions, Split and the MCP server for agents.
 
 ## Ask before acting
 
@@ -139,6 +139,8 @@ On the client:
   and keeps the person in local state. Briefing already has both people's charges, so it
   sets `ownerId` with `history.pushState` and skips the reload. Wrap what they select in `LoadingArea`,
   which blocks edits to the old month while the next one loads.
+- Never call `history.pushState` in the same moment as an action, before or after: Next drops the refreshed data.
+  Subscriptions waits until its dialog has closed.
 - Edits that must not flicker back (amounts) use `useOptimistic`.
 - Errors go to `showError` and undo to `showDone` (`src/lib/notify.ts`). A dialog shows its own error and submits
   through `useSubmit`, which also blocks a second click.
@@ -295,6 +297,22 @@ split rows instead of building another badge.
 - A day nobody opens the app has no rows. Don't sync from a timer inside the server: Cloud Run can stop its CPU between
   requests, which leaves a bank claimed but not synced. A scheduled sync has to arrive as a request.
 
+**Subscriptions**
+
+- The page lists what someone could cancel, not rent or utilities. It opens from Budget and Briefing and has no tab.
+- `src/lib/subscriptions.ts` works out the next date, price and last charge from the charges each time. The saved row is only
+  the starting point, so a new charge needs no write. It depends on today, so it runs in the browser.
+- A charge belongs to a subscription when the payer and a statement name match, it came 4 days early to 10 days late, and
+  its price is within half. Each charge counts once, so two subscriptions from one company stay apart.
+- Past 10 days late the charge is missing, and the row says so. "Still paying" sets `unseen`: dates then move on by themselves.
+  It keeps the statement names, in case charges show up again. Changing the names or the date clears it.
+- `billDay` keeps the 31st through short months. Editing keeps it unless the date changed.
+- A subscription counts only from its first charge on. A price nobody knows is left out of totals, and the page says so.
+- A price typed by hand is not a price change. Only two different charges are.
+- Marking one cancelled changes nothing at the company. The app never claims it does.
+- Briefing warns 5 days before a yearly renewal, to the payer and to whoever shares it. "Show more" never hides these.
+- Subscriptions change no budget. Budget's line is that person's share of the month.
+
 **Plaid**
 
 - A positive amount is money out. Zero or less is a refund or deposit, and is skipped.
@@ -366,8 +384,8 @@ still hold real old data, so never delete or rewrite old rows. Deleting a model 
 spending questions and set budgets. **Homebase itself never calls an LLM.**
 
 - `src/app/api/mcp/route.ts` holds tool definitions only. The work happens in `src/server/`
-  (`inbox.ts` and `agentCards.ts` for reads; `briefing.ts`, `agentWrites.ts`, `notes.ts`, `fileTransactions` in `transactions.ts` and
-  the perk writes in `agentCards.ts` for writes).
+  (`inbox.ts` and `agentCards.ts` for reads; `briefing.ts`, `agentWrites.ts`, `notes.ts`, `subscriptions.ts`,
+  `fileTransactions` in `transactions.ts` and the perk writes in `agentCards.ts` for writes).
 - People say only "order more Celsius", so the server instructions and the `check_purchase` description are what make an
   agent look for perks at all. Keep both saying to call it before any order, and to wait for the person's choice.
 - `check_purchase` returns perks at stores nobody named, because that is its point. `stores` only breaks ties.
@@ -379,8 +397,9 @@ spending questions and set budgets. **Homebase itself never calls an LLM.**
   the same perk, day and amount is refused unless `another` is true. Two lounge passes in one day are real, so it can't be a flat no.
 - Agents must confirm a discount at checkout, except a `statement` credit, which never shows there.
 - `propose_transactions` saves suggestions without asking; a person approves them on Briefing. It must
-  never file a charge. `file_transactions` and `set_budget` are only for
+  never file a charge. `file_transactions`, `set_budget` and `save_subscriptions` are only for
   what the person approved in chat.
+- `get_subscriptions` gives each share for whoever does not pay, which is also how `save_subscriptions` takes it.
 - `add_transaction` is only for charges no bank reports. It leaves the charge waiting on Briefing.
 - `save_note` keeps what someone said about a purchase until the bank reports it (`src/server/notes.ts`). The
   agent does the matching; Homebase has no matching rules. A matched note moves to `Transaction.note` and its
