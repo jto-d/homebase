@@ -292,7 +292,8 @@ split rows instead of building another badge.
 **Accounts page**
 
 - Everything about an account opens in one place: the side panel, or a bottom sheet on a phone. Nothing opens inside the list.
-- The panel shows the overview until an account is picked, then only that account.
+- The panel shows net worth over time until an account is picked, then only that account. It leaves out whose accounts they are,
+  because the person switch shows that, and when each bank last synced, because a bank that fails says so above the list.
 - The list shows whole dollars and says when a balance was updated only if it is old. The details show cents.
 
 **Accounts entered by hand**
@@ -307,8 +308,11 @@ split rows instead of building another badge.
 - `saveBalances` (`src/server/balances.ts`) saves the whole household's balances for the day, replacing any saved
   earlier that day. It runs after a sync and after any edit to an account entered by hand, so the last one of the day wins.
 - Days are UTC, because the server doesn't know the reader's time zone. An evening in the US counts as the next day.
-- `AccountBalance` rows outlive their account, so deleting one doesn't change past net worth. Net worth over time
+- `AccountBalance` rows outlive their account, so the days it was counted on stay known. Net worth over time
   must leave out the same types `getAccounts` does: loans are saved but not counted.
+- Adding or deleting an account isn't a gain or a loss, so `src/lib/netWorth.ts` shifts the earlier days by its balance and the page
+  says so. The saved rows don't change. Deleting an account entered by hand after linking the same one therefore counts it once.
+- The last day on the chart is always the balances on the page, not the saved row, and a saved day after the reader's today is left out.
 - A day nobody opens the app has no rows. Don't sync from a timer inside the server: Cloud Run can stop its CPU between
   requests, which leaves a bank claimed but not synced. A scheduled sync has to arrive as a request.
 

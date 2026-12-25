@@ -1,7 +1,7 @@
 import { prisma } from '@/lib/prisma'
 import { accountKind, signedBalance, type AccountKind, type AccountType } from '@/lib/accountTypes'
 import { UserFacingError } from '@/lib/errors'
-import { saveBalances } from './balances'
+import { COUNTED_BANK_TYPES, saveBalances } from './balances'
 import { assertMember } from './household'
 import type { Holding } from './plaid'
 import { requireHousehold } from './session'
@@ -26,7 +26,7 @@ export async function getAccounts(): Promise<Account[]> {
   const { householdId } = await requireHousehold()
   const [linked, manual] = await Promise.all([
     prisma.plaidAccount.findMany({
-      where: { item: { householdId }, type: { in: ['depository', 'investment', 'credit'] }, balance: { not: null } },
+      where: { item: { householdId }, type: { in: COUNTED_BANK_TYPES }, balance: { not: null } },
       orderBy: { id: 'asc' },
       include: { item: { select: { id: true, institutionName: true, ownerId: true } } },
     }),
