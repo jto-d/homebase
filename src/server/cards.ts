@@ -207,7 +207,7 @@ export async function chooseCard(
       select: { id: true, lastFour: true, openedDate: true },
     })
     const reused =
-      unlinked.find((c) => c.lastFour && c.lastFour === mask) ?? unlinked.find((c) => !c.lastFour) ?? unlinked[0]
+      unlinked.find((c) => c.lastFour && c.lastFour === mask) ?? unlinked.find((c) => !c.lastFour || !mask)
     const linked = {
       plaidAccountId: accountId,
       lastFour,
