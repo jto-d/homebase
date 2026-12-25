@@ -1,6 +1,7 @@
-import { getSubscriptions } from '@/server/subscriptions'
+import { getSubscriptions, getSubscriptionsLine } from '@/server/subscriptions'
 import { SubscriptionsView } from './SubscriptionsView'
 
 export default async function SubscriptionsPage() {
-  return <SubscriptionsView data={await getSubscriptions()} />
+  const [data, budgetLine] = await Promise.all([getSubscriptions(), getSubscriptionsLine()])
+  return <SubscriptionsView data={data} budgetLine={budgetLine} />
 }

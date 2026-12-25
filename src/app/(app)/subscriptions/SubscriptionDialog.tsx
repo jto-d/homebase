@@ -25,6 +25,7 @@ const JOINT = '__joint__'
 export type Editing = TrackedSubscription | 'new'
 
 interface FormProps {
+  budgetLine: string | null
   onClose: () => void
   onSave: (input: SubscriptionInput, sub: TrackedSubscription | null) => Promise<string | null>
   onCancelled: (sub: TrackedSubscription) => void
@@ -102,7 +103,7 @@ function Status({ sub, onCancelled, onStillPaying }: Pick<FormProps, 'onCancelle
   )
 }
 
-function SubscriptionForm({ sub, onClose, onSave, onDelete, ...status }: FormProps & { sub: TrackedSubscription | null }) {
+function SubscriptionForm({ sub, budgetLine, onClose, onSave, onDelete, ...status }: FormProps & { sub: TrackedSubscription | null }) {
   const { me, partner, members } = useHousehold()
   const { otherThan } = useSplitWords()
   const hasKeyboard = useMediaQuery('(pointer: fine)', { noSsr: true })
@@ -115,6 +116,7 @@ function SubscriptionForm({ sub, onClose, onSave, onDelete, ...status }: FormPro
   const [owner, setOwner] = useState(sub ? (sub.ownerId ?? JOINT) : me.id)
   const [split, setSplit] = useState(savedPercent === 0 ? 'none' : savedPercent === 50 ? 'half' : 'custom')
   const [typedPercent, setPercent] = useState(String(savedPercent === 0 || savedPercent === 50 ? 30 : savedPercent))
+  const [inBudget, setInBudget] = useState(sub?.inBudget ?? true)
   const [typedNames, setNames] = useState(sub?.names.join(', ') ?? '')
   const [checked, setChecked] = useState(false)
   const { saving, error, submit } = useSubmit(onClose)
@@ -155,6 +157,8 @@ function SubscriptionForm({ sub, onClose, onSave, onDelete, ...status }: FormPro
           names,
           unseen: sameNames && (sub?.unseen ?? false),
           cancelledOn: null,
+          since: sub?.since ?? nextDate,
+          inBudget,
         },
         sub
       )
@@ -257,6 +261,25 @@ function SubscriptionForm({ sub, onClose, onSave, onDelete, ...status }: FormPro
               )}
             </Row>
           </>
+        )}
+        {budgetLine && (
+          <TextField
+            id="subscription-budget"
+            label="Budget line"
+            size="small"
+            select
+            value={inBudget ? 'follows' : 'other'}
+            onChange={(e) => setInBudget(e.target.value === 'follows')}
+            helperText={
+              inBudget
+                ? `The ${budgetLine} budget goes up by its price in each month it charges.`
+                : `Its price isn’t added to the ${budgetLine} budget. Pick this when another line covers it, like a gym.`
+            }
+            sx={inputText}
+          >
+            <MenuItem value="follows">{budgetLine}</MenuItem>
+            <MenuItem value="other">Another line</MenuItem>
+          </TextField>
         )}
         <TextField
           id="subscription-names"

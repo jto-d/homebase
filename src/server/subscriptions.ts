@@ -1,12 +1,11 @@
 import type { Prisma } from '@prisma/client'
 import { prisma } from '@/lib/prisma'
-import { roundCents } from '@/lib/budget'
-import { addMonths, currentMonth, dayOf, isoDay, monthRange, parseDateOnly, utcToday } from '@/lib/date'
+import { roundCents, subscriptionsLine } from '@/lib/budget'
+import { dayOf, isoDay, parseDateOnly, utcToday } from '@/lib/date'
 import { publicMessage, UserFacingError } from '@/lib/errors'
 import { memberLabel } from '@/lib/members'
 import {
   EVERYONE,
-  firstWord,
   trackSubscriptions,
   yearlyShare,
   type Subscription,
@@ -14,62 +13,26 @@ import {
   type SubscriptionType,
   type TrackedSubscription,
 } from '@/lib/subscriptions'
-import { assertMember } from './household'
-import { convertPercent, membersOf, personOrMe } from './inbox'
+import { saveExpected, subscriptionData } from './expected'
+import { assertMember, membersOf } from './household'
+import { convertPercent, personOrMe } from './inbox'
 import { requireHousehold, type Viewer } from './session'
 
-const CHARGE_MONTHS = 14
-
 export type SubscriptionInput = Omit<Subscription, 'id' | 'payerId' | 'type'> & { type: SubscriptionType }
-
-export async function subscriptionData(householdId: string): Promise<SubscriptionData> {
-  const [members, rows] = await Promise.all([
-    membersOf(householdId),
-    prisma.subscription.findMany({ where: { householdId }, orderBy: [{ createdAt: 'asc' }, { id: 'asc' }] }),
-  ])
-  const starts = [...new Set(rows.flatMap((r) => r.names.map(firstWord)))].filter((word) => word != null)
-  const charges =
-    starts.length === 0
-      ? []
-      : await prisma.transaction.findMany({
-          where: {
-            householdId,
-            date: { gte: monthRange(addMonths(currentMonth(), -CHARGE_MONTHS)).gte },
-            OR: starts.map((word) => ({ merchant: { contains: word, mode: 'insensitive' as const } })),
-          },
-          orderBy: [{ date: 'asc' }, { id: 'asc' }],
-          select: { id: true, merchant: true, date: true, amount: true, refund: true, originalAmount: true, ownerId: true },
-        })
-
-  return {
-    subscriptions: rows.map(({ id, name, type, price, yearly, nextDate, billDay, partnerPercent, names, unseen, cancelledOn, ownerId }) => ({
-      id,
-      name,
-      type,
-      price: price?.toNumber() ?? null,
-      yearly,
-      nextDate: isoDay(nextDate),
-      billDay,
-      partnerPercent,
-      names,
-      unseen,
-      cancelledOn: cancelledOn && isoDay(cancelledOn),
-      ownerId,
-      payerId: ownerId ?? members[0]!.id,
-    })),
-    charges: charges.map(({ id, merchant, date, amount, refund, originalAmount, ownerId }) => ({
-      id,
-      merchant,
-      day: isoDay(date),
-      amount: (originalAmount ?? amount.plus(refund)).toNumber(),
-      ownerId,
-    })),
-  }
-}
 
 export async function getSubscriptions(): Promise<SubscriptionData> {
   const { householdId } = await requireHousehold()
   return subscriptionData(householdId)
+}
+
+export async function getSubscriptionsLine(): Promise<string | null> {
+  const { householdId, userId: ownerId } = await requireHousehold()
+  const nodes = await prisma.budgetNode.findMany({
+    where: { householdId, ownerId },
+    orderBy: { position: 'asc' },
+    select: { id: true, label: true, parentId: true, isSavings: true },
+  })
+  return subscriptionsLine(nodes)?.label ?? null
 }
 
 const price = (typed: number | null) => (typed == null ? null : roundCents(typed))
@@ -78,12 +41,16 @@ async function toSave(householdId: string, input: SubscriptionInput) {
   const name = input.name.trim()
   if (!name) throw new UserFacingError('Give it a name')
   if (input.ownerId) await assertMember(householdId, input.ownerId)
+  const { nextDate } = input
+  const since = input.since <= nextDate && input.since <= isoDay(utcToday()) ? input.since : nextDate
   return {
     name,
     type: input.type,
     price: price(input.price),
     yearly: input.yearly,
-    nextDate: parseDateOnly(input.nextDate),
+    nextDate: parseDateOnly(nextDate),
+    since: parseDateOnly(since),
+    inBudget: input.inBudget,
     billDay: input.billDay,
     partnerPercent: input.partnerPercent,
     names: [...new Set(input.names.map((n) => n.trim()).filter(Boolean))],
@@ -94,12 +61,18 @@ async function toSave(householdId: string, input: SubscriptionInput) {
 }
 
 export async function addSubscription(householdId: string, input: SubscriptionInput): Promise<{ id: string }> {
-  return prisma.subscription.create({ data: { householdId, ...(await toSave(householdId, input)) }, select: { id: true } })
+  const added = await prisma.subscription.create({
+    data: { householdId, ...(await toSave(householdId, input)) },
+    select: { id: true },
+  })
+  await saveExpected(householdId)
+  return added
 }
 
 async function update(householdId: string, id: string, data: Prisma.SubscriptionUncheckedUpdateManyInput) {
   const { count } = await prisma.subscription.updateMany({ where: { id, householdId }, data })
   if (count === 0) throw new UserFacingError('Subscription not found')
+  await saveExpected(householdId)
 }
 
 export async function editSubscription(householdId: string, { id, ...input }: SubscriptionInput & { id: string }): Promise<void> {
@@ -120,6 +93,7 @@ export async function moveSubscription(
 export async function deleteSubscription(householdId: string, id: string): Promise<void> {
   const { count } = await prisma.subscription.deleteMany({ where: { id, householdId } })
   if (count === 0) throw new UserFacingError('Subscription not found')
+  await saveExpected(householdId)
 }
 
 const JOINT = 'joint'
@@ -142,6 +116,7 @@ export async function listSubscriptions({ householdId, userId }: Viewer) {
       lastCharge: s.last && { date: s.last.day, amount: s.last.amount },
       chargeMissing: s.missing,
       cancelledOn: s.cancelledOn,
+      inSubscriptionsBudget: s.inBudget,
     }
   })
 }
@@ -157,6 +132,7 @@ export interface AgentSubscription {
   partnerPercent?: number
   statementNames?: string[]
   cancelled?: boolean
+  inSubscriptionsBudget?: boolean
 }
 
 export async function saveSubscriptions(viewer: Viewer, items: readonly AgentSubscription[]) {
@@ -202,6 +178,8 @@ export async function saveSubscriptions(viewer: Viewer, items: readonly AgentSub
       names,
       unseen: item.statementNames == null && (old?.unseen ?? false),
       cancelledOn: item.cancelled == null ? (old?.cancelledOn ?? null) : item.cancelled ? (old?.cancelledOn ?? today) : null,
+      since: old?.since ?? nextDate,
+      inBudget: item.inSubscriptionsBudget ?? old?.inBudget ?? true,
       ownerId,
     }
     if (old) await editSubscription(householdId, { id: old.id, ...input })
