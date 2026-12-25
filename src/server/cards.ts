@@ -11,7 +11,7 @@ import {
 import { isoDay, parseDateOnly, possibleToday } from '@/lib/date'
 import { UserFacingError } from '@/lib/errors'
 import { fmtMoney } from '@/lib/format'
-import { perkStatus, type PerkHistory, type PerkStatus, type PerkUse } from '@/lib/perks'
+import { perkStatus, type PerkStatus, type PerkUse } from '@/lib/perks'
 import { prisma } from '@/lib/prisma'
 import { assertMember } from './household'
 import { requireHousehold, type Viewer } from './session'
@@ -78,23 +78,36 @@ function findPerk(product: CardProduct, key: string): CatalogPerk {
   return perk
 }
 
-function historyOf(perk: CatalogPerk, rows: readonly PerkRow[], openedDate: Date | null) {
+function versionsOf(product: CardProduct, perk: CatalogPerk): CatalogPerk[] {
+  return perk.setUpBetween ? product.perks.filter((p) => p.setUpBetween && p.setUpWith === perk.setUpWith) : [perk]
+}
+
+function historyOf(product: CardProduct, perk: CatalogPerk, rows: readonly PerkRow[], openedDate: Date | null) {
   const row = (key: string) => rows.find((r) => r.catalogKey === key)
   const enrolledAt = row(setUpKey(perk))?.enrolledAt
   return {
     openedOn: openedDate && isoDay(openedDate),
     enrolledAt: enrolledAt ? isoDay(enrolledAt) : null,
-    uses: (row(perk.key)?.perkCredits ?? []).map(
-      ({ date, amount, ...use }): SavedUse => ({ ...use, day: isoDay(date), amount: amount.toNumber() })
-    ),
+    uses: versionsOf(product, perk)
+      .flatMap(({ key }) => row(key)?.perkCredits ?? [])
+      .map(({ date, amount, ...use }): SavedUse => ({ ...use, day: isoDay(date), amount: amount.toNumber() })),
   }
 }
 
-function perkOn(terms: CatalogPerk, rows: readonly PerkRow[], openedDate: Date | null, today: string): CardPerk {
-  const history = historyOf(terms, rows, openedDate)
+function perkOn(
+  product: CardProduct,
+  terms: CatalogPerk,
+  rows: readonly PerkRow[],
+  openedDate: Date | null,
+  today: string
+): CardPerk {
+  const history = historyOf(product, terms, rows, openedDate)
   const status = perkStatus(terms, history, today)
   const uses = history.uses.filter(
-    ({ day }) => (!status.countedFrom || day >= status.countedFrom) && (!status.lastDay || day <= status.lastDay)
+    ({ day }) =>
+      status.state !== 'unavailable' &&
+      (!status.countedFrom || day >= status.countedFrom) &&
+      (!status.lastDay || day <= status.lastDay)
   )
   return { terms, status, setUpOn: history.enrolledAt, uses }
 }
@@ -140,7 +153,7 @@ async function readCards(householdId: string) {
         annualFee: product.annualFee,
         rewardsProgram: product.rewardsProgram,
         openedOn: openedDate && isoDay(openedDate),
-        perks: product.perks.map((terms) => perkOn(terms, perks, openedDate, today)),
+        perks: product.perks.map((terms) => perkOn(product, terms, perks, openedDate, today)),
       }
     }),
   })
@@ -160,7 +173,7 @@ export async function listCards(householdId: string, today: string): Promise<Car
 function assertPastDay(day: string, earliest: string): void {
   if (isoDay(parseDateOnly(day)) !== day) throw new UserFacingError('That date does not exist')
   if (day > possibleToday().at(-1)!) throw new UserFacingError('That date is in the future')
-  if (day < earliest) throw new UserFacingError('That date is too early')
+  if (day < earliest) throw new UserFacingError(`That date is too early: the earliest it can be is ${earliest}`)
 }
 
 export async function chooseCard(
@@ -250,7 +263,7 @@ async function changePerk<T>(
   { cardId, perkKey }: { cardId: string; perkKey: string },
   change: (
     tx: Prisma.TransactionClient,
-    card: { perk: CatalogPerk; membership: CatalogPerk; history: PerkHistory }
+    card: { product: CardProduct; perk: CatalogPerk; membership: CatalogPerk; history: ReturnType<typeof historyOf> }
   ) => Promise<T>
 ): Promise<T> {
   return prisma.$transaction(async (tx) => {
@@ -263,7 +276,7 @@ async function changePerk<T>(
     if (!product) throw new UserFacingError('Card not found')
     const perk = findPerk(product, perkKey)
     const membership = findPerk(product, setUpKey(perk))
-    return change(tx, { perk, membership, history: historyOf(perk, card.perks, card.openedDate) })
+    return change(tx, { product, perk, membership, history: historyOf(product, perk, card.perks, card.openedDate) })
   })
 }
 
@@ -291,18 +304,29 @@ async function savePerk(
   return id
 }
 
+function earliestSetUp(membership: CatalogPerk, openedOn: string | null): string {
+  return [openedOn ?? EARLIEST_CARD, membership.startsOn ?? EARLIEST_CARD].toSorted().at(-1)!
+}
+
+function creditsFrom(product: CardProduct, membership: CatalogPerk, day: string): string[] {
+  return product.perks
+    .filter(({ setUpWith }) => setUpWith === membership.key)
+    .filter(({ setUpBetween }) => !setUpBetween || (day >= setUpBetween.from && day <= setUpBetween.to))
+    .map(({ key }) => key)
+}
+
 export async function setPerkSetUp(
   householdId: string,
   { cardId, perkKey, day }: { cardId: string; perkKey: string; day: string | null }
-): Promise<void> {
-  await changePerk(householdId, { cardId, perkKey }, async (tx, { membership, history }) => {
+): Promise<{ perkKey: string; setUpOn: string | null; credits: string[] }> {
+  return changePerk(householdId, { cardId, perkKey }, async (tx, { product, membership, history }) => {
     if (!takesSetUp(membership)) throw new UserFacingError(`${membership.name} needs no set-up`)
     if (day) {
-      const limits = [history.openedOn ?? EARLIEST_CARD, membership.startsOn ?? EARLIEST_CARD]
-      assertPastDay(day, limits.toSorted().at(-1)!)
+      assertPastDay(day, earliestSetUp(membership, history.openedOn))
       if (membership.endsOn && day > membership.endsOn) throw new UserFacingError('This offer had ended by then')
     }
     await savePerk(tx, cardId, membership, { enrolledAt: day ? parseDateOnly(day) : null })
+    return { perkKey: membership.key, setUpOn: day, credits: day ? creditsFrom(product, membership, day) : [] }
   })
 }
 
@@ -317,27 +341,57 @@ function amountToUse(perk: CatalogPerk, nextUse: number | null, asked: number | 
   return cents / 100
 }
 
+function assertOnlyVersion(perk: CatalogPerk, membership: CatalogPerk, openedOn: string | null, day: string): void {
+  if (!perk.setUpBetween) return
+  const { from, to } = perk.setUpBetween
+  if (earliestSetUp(membership, openedOn) >= from && day <= to) return
+  throw new UserFacingError(
+    `Not recorded yet. First save the day ${membership.name} was first turned on with this card: it decides how often ${perk.name} resets`
+  )
+}
+
+function assertNotRepeated(perk: CatalogPerk, uses: readonly SavedUse[], day: string, amount: number): void {
+  const same = uses.find((u) => u.day === day && toCents(u.amount) === toCents(amount))
+  if (!same) return
+  throw new UserFacingError(
+    `The same use of ${perk.name} is already recorded for ${day} (useId ${same.id}). If this is a different one, set another to true`
+  )
+}
+
 export async function markPerkUsed(
   { userId, householdId }: Viewer,
-  { cardId, perkKey, day, amount, description, viaAgent = false }: {
+  { cardId, perkKey, day, amount, description, viaAgent = false, another = false }: {
     cardId: string
     perkKey: string
     day: string
     amount?: number
     description?: string | null
     viaAgent?: boolean
+    another?: boolean
   }
-): Promise<{ useId: string; amount: number }> {
-  return changePerk(householdId, { cardId, perkKey }, async (tx, { perk, membership, history }) => {
+): Promise<{ useId: string; amount: number; perk: CatalogPerk; status: PerkStatus }> {
+  return changePerk(householdId, { cardId, perkKey }, async (tx, { product, perk, membership, history }) => {
     assertPastDay(day, history.openedOn ?? EARLIEST_CARD)
     if (perk.period === 'ONCE') throw new UserFacingError(`Save the day ${perk.name} was turned on instead`)
     const known = perkStatus(perk, history, day)
-    const lastSetUpDay = perk.setUpBetween?.to ?? day
-    const provenSetUp = day < lastSetUpDay ? day : lastSetUpDay
-    const status =
-      known.state === 'needsSetup' ? perkStatus(perk, { ...history, enrolledAt: provenSetUp }, day) : known
-    if (status.state === 'used') throw new UserFacingError(`${perk.name} is already used up`)
-    if (status.state === 'unavailable') throw new UserFacingError(`${perk.name} is not available on that date`)
+    const isProof = known.state === 'needsSetup'
+    if (isProof) assertOnlyVersion(perk, membership, history.openedOn, day)
+    const setUp = isProof ? { ...history, enrolledAt: day } : history
+    const status = perkStatus(perk, setUp, day)
+    if (status.state === 'used') {
+      const saved = history.uses.find((u) => u.day === day)
+      throw new UserFacingError(
+        `${perk.name} is already used up${saved ? `. A use on ${day} is recorded (useId ${saved.id})` : ''}`
+      )
+    }
+    if (status.state === 'unavailable') {
+      const current = versionsOf(product, perk).find((p) => perkStatus(p, setUp, day).state !== 'unavailable')
+      throw new UserFacingError(
+        `${perk.name} is not available on that date${current ? `. This card has "${current.key}" instead` : ''}`
+      )
+    }
+
+    if (viaAgent && !another) assertNotRepeated(perk, history.uses, day, amount ?? status.nextUse ?? 0)
 
     const used = amountToUse(perk, status.nextUse, amount)
     const { id: useId } = await tx.perkCredit.create({
@@ -352,10 +406,11 @@ export async function markPerkUsed(
       select: { id: true },
     })
 
-    if (known.state === 'needsSetup' && (!history.enrolledAt || history.enrolledAt < provenSetUp)) {
-      await savePerk(tx, cardId, membership, { enrolledAt: parseDateOnly(provenSetUp) })
+    if (isProof && (!history.enrolledAt || history.enrolledAt < day)) {
+      await savePerk(tx, cardId, membership, { enrolledAt: parseDateOnly(day) })
     }
-    return { useId, amount: used }
+    const after = perkStatus(perk, { ...setUp, uses: [...history.uses, { day, amount: used }] }, day)
+    return { useId, amount: used, perk, status: after }
   })
 }
 
@@ -365,7 +420,7 @@ export async function undoPerkUse(householdId: string, { useId }: { useId: strin
       where: { id: useId, perk: { creditCard: { householdId } } },
       select: { perk: { select: { creditCardId: true } } },
     })
-    if (!use) throw new UserFacingError('That use is already undone')
+    if (!use) throw new UserFacingError('No use has that id. It may already be undone')
     await lockCard(tx, householdId, use.perk.creditCardId)
     const { count } = await tx.perkCredit.deleteMany({ where: { id: useId } })
     if (count === 0) throw new UserFacingError('That use is already undone')
