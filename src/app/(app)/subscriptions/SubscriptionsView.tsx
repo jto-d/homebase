@@ -45,7 +45,7 @@ const focusOn = (id: string) => setTimeout(() => document.getElementById(id)?.fo
 
 const line = { borderBottom: '1px solid', borderColor: 'divider' }
 
-export function SubscriptionsView({ data }: { data: SubscriptionData }) {
+export function SubscriptionsView({ data, budgetLine }: { data: SubscriptionData; budgetLine: string | null }) {
   const { me, partner, members } = useHousehold()
   const asked = useSearchParams().get('ownerId')
   const view = partner ? (members.find((m) => m.id === asked)?.id ?? EVERYONE) : me.id
@@ -100,13 +100,15 @@ export function SubscriptionsView({ data }: { data: SubscriptionData }) {
 
   function remove(sub: TrackedSubscription) {
     leave(sub)
-    const { name, price, yearly, next: nextDate, billDay, partnerPercent, names, unseen, cancelledOn, ownerId } = sub
+    const { name, price, yearly, next: nextDate, billDay, partnerPercent, names, unseen, cancelledOn, since, inBudget, ownerId } = sub
     const type = sub.type as SubscriptionType
     run(() => actions.remove({ id: sub.id }), {
       hiding: sub.id,
       done: () =>
         showDone(`Deleted ${name}.`, () =>
-          run(() => actions.add({ name, type, price, yearly, nextDate, billDay, partnerPercent, names, unseen, cancelledOn, ownerId }))
+          run(() =>
+            actions.add({ name, type, price, yearly, nextDate, billDay, partnerPercent, names, unseen, cancelledOn, since, inBudget, ownerId })
+          )
         ),
     })
   }
@@ -277,6 +279,7 @@ export function SubscriptionsView({ data }: { data: SubscriptionData }) {
 
       <SubscriptionDialog
         editing={editing}
+        budgetLine={budgetLine}
         onClose={() => setEditing(null)}
         onSave={async (input, sub) => {
           const result = await attempt<unknown>(sub ? actions.edit({ id: sub.id, ...input }) : actions.add(input))

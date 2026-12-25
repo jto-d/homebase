@@ -58,3 +58,10 @@ export async function invitePreview(code: string): Promise<{ inviterName: string
     }
   )
 }
+
+export const membersOf = (householdId: string) =>
+  prisma.user.findMany({
+    where: { householdId },
+    orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+    select: { id: true, name: true, email: true },
+  })
