@@ -22,6 +22,7 @@ export async function migrateHouseholdRecords(
   await tx.subscription.updateMany(move)
   await tx.settlement.updateMany(move)
   await tx.purchaseNote.updateMany(move)
+  await tx.refund.updateMany(move)
   await tx.creditCard.updateMany(move)
   await tx.pointsProgram.updateMany(move)
 }

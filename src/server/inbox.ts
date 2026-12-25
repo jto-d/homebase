@@ -83,6 +83,8 @@ export async function chargesWithHistory(viewer: Viewer, where: Prisma.Transacti
         date: true,
         merchant: true,
         originalAmount: true,
+        refund: true,
+        refundSince: true,
         note: true,
         proposal: { select: { partnerPercent: true, reason: true, options: true } },
         account: { select: { name: true, nickname: true, mask: true } },
@@ -92,7 +94,7 @@ export async function chargesWithHistory(viewer: Viewer, where: Prisma.Transacti
 
   const merchants = [...new Set(rows.map((r) => r.merchant))]
   const past = await prisma.transaction.findMany({
-    where: { AND: [{ householdId }, filed, { merchant: { in: merchants, mode: 'insensitive' } }] },
+    where: { AND: [{ householdId }, filed, { amount: { gt: 0 } }, { merchant: { in: merchants, mode: 'insensitive' } }] },
     orderBy: TRANSACTION_ORDER,
     select: { ...FILING_SELECT, id: true, merchant: true },
   })
@@ -130,6 +132,8 @@ export async function chargesWithHistory(viewer: Viewer, where: Prisma.Transacti
         merchant: row.merchant,
         amount: row.amount.toNumber(),
         originalAmount: row.originalAmount?.toNumber() ?? null,
+        refund: row.refund.toNumber(),
+        refundExpected: row.refundSince != null,
         ownerId: row.ownerId,
         payer: payer ? memberLabel(payer) : 'joint',
         account: row.account && { name: row.account.nickname || row.account.name, lastFour: row.account.mask },
@@ -310,6 +314,7 @@ export async function spending(
   const shares = await prisma.transactionSplit.findMany({
     where: {
       budgetId: { in: lines.map((l) => l.id) },
+      amount: { gt: 0 },
       transaction: {
         ...filed,
         householdId,
