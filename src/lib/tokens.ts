@@ -1,23 +1,26 @@
 export const palette = {
   "text": {
     "primary": "#141414",
-    "secondary": "#525252",
-    "tertiary": "#696969",
+    "secondary": "#424242",
+    "tertiary": "#4D4D4D",
     "disabled": "#A4A4A4"
   },
   "background": {
     "default": "#FFFFFF",
     "paper": "#FFFFFF",
-    "sunken": "#F8F8F8",
-    "control": "#F2F2F2"
+    "sheet": "rgba(255,255,255,0.7)",
+    "bar": "rgba(255,255,255,0.92)",
+    "glass": "rgba(255,255,255,0.55)",
+    "sunken": "rgba(255,255,255,0.45)",
+    "control": "rgba(0,0,0,0.05)"
   },
   "hover": {
-    "row": "#F9F9F9",
-    "control": "#F0F0F0",
-    "pressed": "#E6E6E6"
+    "row": "rgba(0,0,0,0.025)",
+    "control": "rgba(0,0,0,0.06)",
+    "pressed": "rgba(0,0,0,0.1)"
   },
-  "divider": "#E6E6E6",
-  "outline": "#D4D4D4",
+  "divider": "rgba(0,0,0,0.1)",
+  "outline": "rgba(0,0,0,0.24)",
   "primary": {
     "main": "#1F1F1F",
     "dark": "#3D3D3D",
@@ -25,8 +28,8 @@ export const palette = {
     "contrastText": "#FFFFFF"
   },
   "error": {
-    "main": "#D03036",
-    "dark": "#912125",
+    "main": "#9B0F18",
+    "dark": "#6E0F16",
     "light": "#FDECEC"
   },
   "warning": {
@@ -54,7 +57,7 @@ export const palette = {
     "text": "#3D3D3D",
     "active": "rgba(255,255,255,0.62)",
     "hover": "rgba(255,255,255,0.34)",
-    "floating": "rgba(255,255,255,0.88)",
+    "floating": "rgba(255,255,255,0.86)",
     "floatingActive": "rgba(0,0,0,0.07)"
   },
   "scrim": "rgba(16,24,32,0.42)",
@@ -66,8 +69,8 @@ export const palette = {
     "200": "#E6E6E6",
     "300": "#D4D4D4",
     "400": "#A4A4A4",
-    "500": "#696969",
-    "600": "#525252",
+    "500": "#4D4D4D",
+    "600": "#424242",
     "700": "#484848",
     "800": "#3D3D3D",
     "850": "#2E2E2E",
@@ -212,7 +215,7 @@ export const space = {
 } as const
 
 export const shadow = {
-  "sheet": "0 0 0 1px rgba(0,0,0,.06), 0 1px 2px rgba(0,0,0,.05), 0 12px 32px -16px rgba(0,0,0,.16)",
+  "sheet": "inset 0 1px 0 rgba(255,255,255,.9), 0 0 0 1px rgba(255,255,255,.55), 0 1px 3px rgba(0,0,0,.08), 0 12px 32px -16px rgba(0,0,0,.2)",
   "raised": "0 0 0 1px rgba(0,0,0,.05), 0 1px 2px rgba(0,0,0,.06)",
   "floating": "0 0 0 1px rgba(0,0,0,.08), 0 18px 40px -12px rgba(0,0,0,.25)",
   "overlay": "0 18px 40px -12px rgba(16,24,32,.16)",
@@ -220,8 +223,8 @@ export const shadow = {
 } as const
 
 export const gradient = {
-  "dusk": "radial-gradient(55% 70% at 100% 0%, #CFD6FC 0%, #CFD6FC00 100%), linear-gradient(180deg, #DCCFFB 0%, #DFD3FA 20%, #E9DDF5 40%, #F1E5F2 50%, #F8EEF3 60%, #FCF8F9 80%, #FBFBFE 100%)",
-  "lagoon": "radial-gradient(55% 70% at 100% 0%, #BEE2FD 0%, #BEE2FD00 100%), linear-gradient(180deg, #ACE3F3 0%, #B3E6F5 20%, #C6EDF7 40%, #D5F2F9 50%, #E4F7FC 60%, #F5FCFD 80%, #F9FCFD 100%)"
+  "dusk": "linear-gradient(180deg, #FCFBFE00 10%, #FCFBFE4D 42%, #FCFBFEA6 60%, #FCFBFEE6 80%, #FCFBFE 100%), radial-gradient(60% 45% at 35% 55%, #FDDCE4B3 0%, #FDDCE400 100%), linear-gradient(90deg, #D7C8FA 0%, #D8CAF9 15%, #E2D0F2 30%, #F5D0E5 45%, #F3CFE6 60%, #D7CFF5 80%, #C7D1FD 100%)",
+  "lagoon": "linear-gradient(180deg, #F9FDFE00 10%, #F9FDFE4D 42%, #F9FDFEA6 60%, #F9FDFEE6 80%, #F9FDFE 100%), radial-gradient(60% 45% at 40% 50%, #CFF6F5B3 0%, #CFF6F500 100%), linear-gradient(90deg, #A6E2F3 0%, #A2E0F2 15%, #ADE5F4 30%, #BBEDF4 45%, #BAEEF3 60%, #B6E3F9 80%, #B5DDFE 100%)"
 } as const
 
 export const motion = {
@@ -249,8 +252,8 @@ export const brand = {
     "200": "#E6E6E6",
     "300": "#D4D4D4",
     "400": "#A4A4A4",
-    "500": "#696969",
-    "600": "#525252",
+    "500": "#4D4D4D",
+    "600": "#424242",
     "700": "#484848",
     "800": "#3D3D3D",
     "850": "#2E2E2E",
@@ -261,8 +264,8 @@ export const brand = {
   "red": {
     "50": "#FDECEC",
     "500": "#EF4444",
-    "600": "#D03036",
-    "800": "#912125"
+    "600": "#9B0F18",
+    "800": "#6E0F16"
   },
   "ink": "rgba(16,24,32,0.42)",
   "accentSoft": "#E6E6E6",

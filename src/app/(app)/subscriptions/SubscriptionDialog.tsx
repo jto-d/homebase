@@ -51,7 +51,7 @@ export function SubscriptionDialog({ editing, onExited, ...form }: FormProps & {
 function Status({ sub, onCancelled, onStillPaying }: Pick<FormProps, 'onCancelled' | 'onStillPaying'> & { sub: TrackedSubscription }) {
   if (sub.missing) {
     return (
-      <Stack align="start" gap={1.5} sx={{ p: 2, bgcolor: 'background.sunken', borderRadius: radius.field }}>
+      <Stack align="start" gap={1.5} sx={{ p: 2, bgcolor: 'background.control', borderRadius: radius.field }}>
         <Typography variant="body" sx={{ textWrap: 'pretty', ...tabularNums }}>
           {sub.price == null ? 'A charge was' : `${fmtMoney(sub.price)} was`} expected on {fmtDay(sub.next)}, but no linked account shows
           it. It may have stopped, or changed its name or card.

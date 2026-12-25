@@ -5,7 +5,7 @@ import ClickAwayListener from '@mui/material/ClickAwayListener'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { Row, Stack } from '@/components/ui'
-import { COARSE, HOVER, tabularNums, TOUCH_SIZE } from '@/lib/sx'
+import { COARSE, HOVER, SOLID, tabularNums, TOUCH_SIZE } from '@/lib/sx'
 import { icon, motion, radius, shadow } from '@/lib/tokens'
 import { AccountMenu } from './AccountMenu'
 import { useHousehold } from './HouseholdContext'
@@ -83,7 +83,7 @@ export function Sidebar() {
           bgcolor: 'sidebar.floating',
           backdropFilter: 'blur(24px) saturate(1.5)',
           boxShadow: shadow.floating,
-          '@media (prefers-reduced-transparency: reduce), (prefers-contrast: more)': { bgcolor: 'background.paper', backdropFilter: 'none' },
+          [SOLID]: { bgcolor: 'background.paper', backdropFilter: 'none' },
         }),
       }}
     >

@@ -4,7 +4,7 @@ import Badge from '@mui/material/Badge'
 import Box from '@mui/material/Box'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { tabularNums } from '@/lib/sx'
+import { glassBlur, tabularNums } from '@/lib/sx'
 import { icon } from '@/lib/tokens'
 import { useHousehold } from './HouseholdContext'
 import { focusRing, TAB_ITEMS } from './navItems'
@@ -25,7 +25,7 @@ export function TabBar() {
         bottom: 0,
         zIndex: 'appBar',
         height: 'var(--tab-bar-height)',
-        bgcolor: 'background.paper',
+        ...glassBlur,
         borderTop: '1px solid',
         borderColor: 'divider',
       }}

@@ -1,7 +1,7 @@
 ---
 version: alpha
 name: Homebase
-description: Shared budgeting for two people. Dense ledgers on one white sheet, black and grey with a color gradient around it, light mode only.
+description: Shared budgeting for two people. Dense ledgers on one glass sheet, black and grey over a color gradient, light mode only.
 omitted:
   - section: components
     reason: Each component documents itself in a .meta.ts file next to its source.
@@ -18,8 +18,8 @@ colors:
       200: "#E6E6E6"
       300: "#D4D4D4"
       400: "#A4A4A4"
-      500: "#696969"
-      600: "#525252"
+      500: "#4D4D4D"
+      600: "#424242"
       700: "#484848"
       800: "#3D3D3D"
       850: "#2E2E2E"
@@ -29,8 +29,8 @@ colors:
     red:
       50: "#FDECEC"
       500: "#EF4444"
-      600: "#D03036"
-      800: "#912125"
+      600: "#9B0F18"
+      800: "#6E0F16"
     ink: "rgba(16,24,32,0.42)"
 
   # Roles. These names are MUI palette paths: `color: 'text.tertiary'`.
@@ -42,14 +42,17 @@ colors:
   background:
     default: "{colors.primitive.white}"
     paper: "{colors.primitive.white}"
-    sunken: "{colors.primitive.grey.75}"
-    control: "{colors.primitive.grey.100}"
+    sheet: "rgba(255,255,255,0.7)"
+    bar: "rgba(255,255,255,0.92)"
+    glass: "rgba(255,255,255,0.55)"
+    sunken: "rgba(255,255,255,0.45)"
+    control: "rgba(0,0,0,0.05)"
   hover:
-    row: "{colors.primitive.grey.50}"
-    control: "{colors.primitive.grey.150}"
-    pressed: "{colors.primitive.grey.200}"
-  divider: "{colors.primitive.grey.200}"
-  outline: "{colors.primitive.grey.300}"
+    row: "rgba(0,0,0,0.025)"
+    control: "rgba(0,0,0,0.06)"
+    pressed: "rgba(0,0,0,0.1)"
+  divider: "rgba(0,0,0,0.1)"
+  outline: "rgba(0,0,0,0.24)"
   primary:
     main: "{colors.primitive.grey.925}"
     dark: "{colors.primitive.grey.800}"
@@ -79,7 +82,7 @@ colors:
     text: "{colors.primitive.grey.800}"
     active: "rgba(255,255,255,0.62)"
     hover: "rgba(255,255,255,0.34)"
-    floating: "rgba(255,255,255,0.88)"
+    floating: "rgba(255,255,255,0.86)"
     floatingActive: "rgba(0,0,0,0.07)"
   scrim: "{colors.primitive.ink}"
 
@@ -135,14 +138,14 @@ motion:
 
 # Not in the DESIGN.md spec's schema; read by scripts/ds-theme.ts.
 shadows:
-  sheet: "0 0 0 1px rgba(0,0,0,.06), 0 1px 2px rgba(0,0,0,.05), 0 12px 32px -16px rgba(0,0,0,.16)"
+  sheet: "inset 0 1px 0 rgba(255,255,255,.9), 0 0 0 1px rgba(255,255,255,.55), 0 1px 3px rgba(0,0,0,.08), 0 12px 32px -16px rgba(0,0,0,.2)"
   raised: "0 0 0 1px rgba(0,0,0,.05), 0 1px 2px rgba(0,0,0,.06)"
   floating: "0 0 0 1px rgba(0,0,0,.08), 0 18px 40px -12px rgba(0,0,0,.25)"
   overlay: "0 18px 40px -12px rgba(16,24,32,.16)"
   focusRing: "0 0 0 2px {colors.primary.light}"
 gradients:
-  dusk: "radial-gradient(55% 70% at 100% 0%, #CFD6FC 0%, #CFD6FC00 100%), linear-gradient(180deg, #DCCFFB 0%, #DFD3FA 20%, #E9DDF5 40%, #F1E5F2 50%, #F8EEF3 60%, #FCF8F9 80%, #FBFBFE 100%)"
-  lagoon: "radial-gradient(55% 70% at 100% 0%, #BEE2FD 0%, #BEE2FD00 100%), linear-gradient(180deg, #ACE3F3 0%, #B3E6F5 20%, #C6EDF7 40%, #D5F2F9 50%, #E4F7FC 60%, #F5FCFD 80%, #F9FCFD 100%)"
+  dusk: "linear-gradient(180deg, #FCFBFE00 10%, #FCFBFE4D 42%, #FCFBFEA6 60%, #FCFBFEE6 80%, #FCFBFE 100%), radial-gradient(60% 45% at 35% 55%, #FDDCE4B3 0%, #FDDCE400 100%), linear-gradient(90deg, #D7C8FA 0%, #D8CAF9 15%, #E2D0F2 30%, #F5D0E5 45%, #F3CFE6 60%, #D7CFF5 80%, #C7D1FD 100%)"
+  lagoon: "linear-gradient(180deg, #F9FDFE00 10%, #F9FDFE4D 42%, #F9FDFEA6 60%, #F9FDFEE6 80%, #F9FDFE 100%), radial-gradient(60% 45% at 40% 50%, #CFF6F5B3 0%, #CFF6F500 100%), linear-gradient(90deg, #A6E2F3 0%, #A2E0F2 15%, #ADE5F4 30%, #BBEDF4 45%, #BAEEF3 60%, #B6E3F9 80%, #B5DDFE 100%)"
 icons:
   sm: 14px
   md: 16px
@@ -167,9 +170,9 @@ file, then run `pnpm ds:theme`. Never edit `tokens.ts` by hand.
 
 ## Overview
 
-Homebase is a budgeting app for two people. Screens are dense, desktop-first ledgers: one white
+Homebase is a budgeting app for two people. Screens are dense, desktop-first ledgers: one glass
 sheet beside a sidebar, thin dividers, small type, tabular figures. Everything on the sheet is black or grey.
-Red is kept for money over budget, errors and delete. The one other color is the gradient around the sheet.
+Red is kept for money over budget, errors and delete. The one other color is the gradient behind the sheet, which shows softly through it.
 There is no dark mode.
 
 Components use roles, never primitives. Colors go in `sx` as palette paths (`bgcolor:
@@ -181,17 +184,21 @@ imported: `import { radius, shadow, motion, icon, space } from '@/lib/tokens'`.
 - **text.primary**: Names, amounts, titles, links, and the active nav link or person.
 - **text.secondary**: Sub-lines, sentences, and icon buttons at rest.
 - **text.tertiary**: Inactive tabs, counts, zero amounts.
-  - Avoid: On the gradient. Use `sidebar.text` there.
+  - Avoid: On the bare gradient. Use `sidebar.text` there.
 - **text.disabled**: Disabled controls, faint row icons, unused rings and planned lines on graphs.
   - Avoid: Text people need to read. It's 2.5:1 on white, use `text.tertiary`.
 - **background.default**: Behind everything, before the gradient.
-- **background.paper**: The sheet, the page bar, cards, the phone tab bar, inline editors.
+- **background.paper**: What must be solid: dialogs, menus, toasts, the thumb in a control track, inline editors.
+- **background.sheet**: The sheet. The gradient shows through it.
+- **background.bar**: The page bar and bands once rows scroll under them, and the phone tab bar. Always with `glassBlur`.
+  - Avoid: Making it clearer. Text under it starts to show through.
+- **background.glass**: Cards and white buttons.
 - **background.sunken**: `Band`, and footers inside a card.
 - **background.control**: Group rows on Budget, segmented and month tracks, count pills, neutral icon tile.
 - **hover.row**: Hover on white rows and inline editors.
 - **hover.control**: Hover on icon buttons, white buttons, subtle buttons and sunken bands. Also a selected row or person.
 - **hover.pressed**: A white button while it's pressed.
-- **divider**: Card borders and row lines.
+- **divider**: Card borders and row lines. Like the hover colors it is see-through black, so it works on glass and on white.
 - **outline**: The border of a white button and of the selected person.
 - **primary.main**: The main button and focus outlines.
 - **primary.dark**: Hover on the main button.
@@ -218,13 +225,15 @@ imported: `import { radius, shadow, motion, icon, space } from '@/lib/tokens'`.
 
 ### Gradients
 
-`Backdrop` paints one gradient behind the whole window, and nothing else uses one. Text on it is `sidebar.text`
+`Backdrop` paints one gradient behind the whole window, and nothing else uses one. It stays still, so the sheet and cards
+need no blur; only what rows scroll under does. Text on it is `sidebar.text`
 or `text.primary`. Each person picks theirs under Settings, and each device remembers its own.
 
 - **gradient.dusk**: Violet to pink. What everyone starts with.
 - **gradient.lagoon**: Light blue to pale aqua.
 
-Both go white toward the bottom. With high contrast on, the gradient is replaced by plain grey.
+Both go white toward the bottom. With high contrast or reduced transparency on, the gradient is replaced by plain grey
+and the sheet is solid white.
 
 ## Typography
 

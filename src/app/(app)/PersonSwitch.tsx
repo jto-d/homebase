@@ -49,7 +49,7 @@ export function PersonSwitch({
               border: '1px solid',
               borderColor: active ? 'outline' : 'divider',
               borderRadius: radius.pill,
-              bgcolor: active ? 'hover.control' : 'transparent',
+              bgcolor: active ? 'background.paper' : 'transparent',
               cursor: 'pointer',
               typography: 'label',
               fontFamily: 'inherit',
