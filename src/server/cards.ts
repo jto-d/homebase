@@ -9,15 +9,13 @@ import {
   type CatalogPerk,
   type RewardsProgram,
 } from '@/lib/cardCatalog'
-import { isoDay, parseDateOnly, possibleToday, shiftMonths } from '@/lib/date'
+import { assertPastDay, EARLIEST_DAY, isoDay, parseDateOnly, possibleToday, shiftMonths } from '@/lib/date'
 import { UserFacingError } from '@/lib/errors'
 import { fmtMoney } from '@/lib/format'
 import { perkStatus, readPerk, type PerkStatus, type PerkUse } from '@/lib/perks'
 import { prisma } from '@/lib/prisma'
-import { assertMember } from './household'
+import { assertMember, lockHousehold } from './household'
 import { requireHousehold, type Viewer } from './session'
-
-const EARLIEST_CARD = '1950-01-01'
 
 const PERK_SELECT = {
   catalogKey: true,
@@ -160,12 +158,6 @@ export async function listCards(householdId: string, today: string): Promise<Car
   return (await readCards(householdId))(today)
 }
 
-function assertPastDay(day: string, earliest: string): void {
-  if (isoDay(parseDateOnly(day)) !== day) throw new UserFacingError('That date does not exist')
-  if (day > possibleToday().at(-1)!) throw new UserFacingError('That date is in the future')
-  if (day < earliest) throw new UserFacingError(`That date is too early: the earliest it can be is ${earliest}`)
-}
-
 export interface CardChoice {
   accountId: string
   design: string | null
@@ -238,7 +230,7 @@ async function linkCard(
 export async function chooseCards(householdId: string, choices: readonly CardChoice[]): Promise<void> {
   await prisma.$transaction(
     async (tx) => {
-      await tx.$queryRaw`SELECT id FROM "Household" WHERE id = ${householdId} FOR NO KEY UPDATE`
+        await lockHousehold(tx, householdId)
       for (const choice of choices) await linkCard(tx, householdId, choice)
     },
     { timeout: 20_000 }
@@ -249,7 +241,7 @@ export async function setCardOpened(
   householdId: string,
   { cardId, day }: { cardId: string; day: string | null }
 ): Promise<void> {
-  if (day) assertPastDay(day, EARLIEST_CARD)
+  if (day) assertPastDay(day)
   const { count } = await prisma.creditCard.updateMany({
     where: { id: cardId, householdId },
     data: { openedDate: day && parseDateOnly(day) },
@@ -308,7 +300,7 @@ async function savePerk(
 }
 
 function earliestSetUp(membership: CatalogPerk, openedOn: string | null): string {
-  return [openedOn ?? EARLIEST_CARD, membership.startsOn ?? EARLIEST_CARD].toSorted().at(-1)!
+  return [openedOn ?? EARLIEST_DAY, membership.startsOn ?? EARLIEST_DAY].toSorted().at(-1)!
 }
 
 function creditsFrom(product: CardProduct, membership: CatalogPerk, day: string): string[] {
@@ -374,7 +366,7 @@ export async function markPerkUsed(
   }
 ): Promise<{ useId: string; amount: number; perk: CatalogPerk; status: PerkStatus }> {
   return changePerk(householdId, { cardId, perkKey }, async (tx, { product, perk, membership, history }) => {
-    assertPastDay(day, history.openedOn ?? EARLIEST_CARD)
+    assertPastDay(day, history.openedOn ?? undefined)
     if (perk.period === 'ONCE') throw new UserFacingError(`Save the day ${perk.name} was turned on instead`)
     const known = perkStatus(perk, history, day)
     const isProof = known.state === 'needsSetup'

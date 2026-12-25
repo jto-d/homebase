@@ -16,6 +16,7 @@ import { firstName } from '@/lib/members'
 import { DEFAULT_RANGE, type BalanceHistory } from '@/lib/netWorth'
 import { clearError, showDone, showError } from '@/lib/notify'
 import { applyPerkEdit, type PerkEdit } from '@/lib/perkList'
+import { applyPointsEdit, type Points, type PointsEdit } from '@/lib/points'
 import { useHeld } from '@/lib/useHeld'
 import type { Account } from '@/server/accounts'
 import type { ActionResult } from '@/server/action'
@@ -50,12 +51,15 @@ import { NetWorth } from './Overview'
 import { PanelLayout } from './PanelLayout'
 import { perkEdits } from './perkEdits'
 import { PerksTab } from './PerksTab'
+import { pointsEdits } from './pointsEdits'
+import { PointsTab } from './PointsTab'
 
 const HOUSEHOLD = 'household'
 const TABS = [
   { value: 'balances', label: 'Balances' },
   { value: 'perks', label: 'Perks' },
   { value: 'best', label: 'Best card' },
+  { value: 'points', label: 'Points' },
 ]
 
 const focusRow = (id?: string) => id && document.getElementById(rowId(id))?.focus()
@@ -79,17 +83,20 @@ export function AccountsView({
   cards,
   history,
   lines,
+  points: savedPoints,
 }: {
   accounts: Account[]
   cards: Record<string, Cards>
   history: BalanceHistory
   lines: BudgetLine[]
+  points: Points
 }) {
   const { me, partner, members, banks } = useHousehold()
   const [edited, showEdit] = useOptimistic(saved, applyEdit)
   const { cards: savedCards, accounts: cardAccounts } = cards[today()] ?? Object.values(cards).at(-1)!
   const [shownCards, showPerkEdit] = useOptimistic<Card[], PerkEdit>(savedCards, (now, edit) => applyPerkEdit(now, edit, today()))
   const [linkedCards, showCardEdit] = useOptimistic<LinkedCard[], CardEdit>(shownCards, applyCardEdit)
+  const [points, showPointsEdit] = useOptimistic<Points, PointsEdit>(savedPoints, applyPointsEdit)
   const [, startTransition] = useTransition()
   const [adding, setAdding] = useState<'account' | 'bank' | null>(null)
   const [deleting, setDeleting] = useState<Account | null>(null)
@@ -100,7 +107,10 @@ export function AccountsView({
   const [range, setRange] = useState<string>(DEFAULT_RANGE)
   const [nicknames, setNicknames] = useState<Record<string, string>>({})
   const asked = useSearchParams().get('view')
-  const tab = cardAccounts.length > 0 ? (TABS.find((t) => t.value === asked)?.value ?? 'balances') : 'balances'
+  const hasCards = cardAccounts.length > 0
+  const hasTabs = hasCards || points.programs.length > 0
+  const options = TABS.filter(({ value }) => hasCards || value === 'balances' || (hasTabs && value === 'points'))
+  const tab = options.find((t) => t.value === asked)?.value ?? 'balances'
   const isBalances = tab === 'balances'
   const bestFor = members.find((m) => m.id === view) ?? me
   const unnamed = cardAccounts.filter((a) => a.cardId === null)
@@ -232,7 +242,7 @@ export function AccountsView({
     <NetWorth key={view} accounts={accounts} history={{ ...history, accounts: history.accounts.filter(inView) }} range={range} onRange={setRange} />
   )
 
-  const tabs = <Segmented value={tab} onChange={(next) => goTo(next)} options={TABS} />
+  const tabs = <Segmented value={tab} onChange={(next) => goTo(next)} options={options} />
 
   return (
     <Stack gap={3}>
@@ -241,7 +251,7 @@ export function AccountsView({
           heading={
             <Row gap={2}>
               <Typography variant="pageTitle">Accounts</Typography>
-              {cardAccounts.length > 0 && <Box sx={{ display: { xs: 'none', sm: 'block' } }}>{tabs}</Box>}
+              {hasTabs && <Box sx={{ display: { xs: 'none', sm: 'block' } }}>{tabs}</Box>}
             </Row>
           }
           people={
@@ -254,7 +264,7 @@ export function AccountsView({
           }
           add={isBalances ? { label: 'Add account', onClick: () => setAdding('account') } : undefined}
         />
-        {cardAccounts.length > 0 && <Box sx={{ display: { sm: 'none' } }}>{tabs}</Box>}
+        {hasTabs && <Box sx={{ display: { sm: 'none' } }}>{tabs}</Box>}
       </Stack>
 
       {!isBalances && unnamed.length > 0 && (
@@ -278,6 +288,10 @@ export function AccountsView({
             onOpened={onCardOpened}
             onOpenAccount={(id) => goTo('balances', id)}
           />
+        )
+      ) : tab === 'points' ? (
+        (points.programs.length > 0 || savedCards.length > 0) && (
+          <PointsTab points={points} person={members.find((m) => m.id === view)} edits={pointsEdits(showPointsEdit, save)} />
         )
       ) : loading ? (
         <Typography variant="paragraph" sx={{ py: 3, color: 'text.secondary' }}>

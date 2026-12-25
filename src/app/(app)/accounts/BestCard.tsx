@@ -9,7 +9,7 @@ import { bestCardRows, type BestCardRow } from '@/lib/bestCards'
 import type { RewardsProgram } from '@/lib/cardCatalog'
 import { today } from '@/lib/date'
 import { earnedName, ownedProducts, POINT_CENTS, POINT_NAMES, rateName, type Earned } from '@/lib/earning'
-import { fmtNearDay, fmtPercent } from '@/lib/format'
+import { capitalize, fmtNearDay, fmtPercent } from '@/lib/format'
 import { firstName } from '@/lib/members'
 import { HOVER, tabularNums } from '@/lib/sx'
 import { radius } from '@/lib/tokens'
@@ -85,7 +85,7 @@ function LineRow({ row, isPhone, selected, onSelect }: { row: BestCardRow; isPho
           )}
           {where && (
             <Box component="span" sx={{ display: 'block', typography: 'label', color: 'text.secondary' }}>
-              {where}
+              {capitalize(where)}
             </Box>
           )}
         </Box>

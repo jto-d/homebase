@@ -15,6 +15,13 @@ import {
   setPerkSetUp as setSetUp,
   undoPerkUse as undoUse,
 } from '@/server/cards'
+import {
+  deleteRedemption as deleteRedeemed,
+  restorePointsBalance as restoreBalance,
+  restoreRedemption as restoreRedeemed,
+  saveRedemption as saveRedeemed,
+  setPointsBalance as setPoints,
+} from '@/server/points'
 import { ACCOUNT_TYPE_NAMES, MAX_BALANCE } from '@/lib/accountTypes'
 import { createPlaidLinkToken, linkedAccount, linkPlaidItem } from '@/server/plaid'
 
@@ -80,4 +87,37 @@ export const undoPerkUse = action(
 export const setPerkSetUp = action(
   z.object({ ...perk, day: z.string().nullable() }),
   ({ householdId }, input) => setSetUp(householdId, input)
+)
+
+export const setPointsBalance = action(
+  z.object({ programId: z.string(), balance: z.number(), day: z.string() }),
+  ({ householdId }, input) => setPoints(householdId, input)
+)
+
+export const restorePointsBalance = action(
+  z.object({ programId: z.string(), savedBalance: z.int().nullable(), typedOn: z.string().nullable() }),
+  ({ householdId }, input) => restoreBalance(householdId, input)
+)
+
+const redemption = { programId: z.string(), what: z.string(), points: z.number(), day: z.string() }
+
+export const saveRedemption = action(
+  z.object({ ...redemption, id: z.string().optional() }),
+  ({ householdId }, input) => saveRedeemed(householdId, input)
+)
+
+export const deleteRedemption = action(
+  z.object({ id: z.string() }),
+  ({ householdId }, input) => deleteRedeemed(householdId, input)
+)
+
+export const restoreRedemption = action(
+  z.object({
+    ...redemption,
+    id: z.string(),
+    cashPrice: z.string().nullable(),
+    ownerId: z.string().nullable(),
+    createdAt: z.iso.datetime(),
+  }),
+  ({ householdId }, input) => restoreRedeemed(householdId, input)
 )

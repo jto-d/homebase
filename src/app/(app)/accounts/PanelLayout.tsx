@@ -11,7 +11,7 @@ export function PanelLayout({
 }: {
   label: string
   panel: React.ReactNode
-  onKeyDown: (e: React.KeyboardEvent<HTMLElement>) => void
+  onKeyDown?: (e: React.KeyboardEvent<HTMLElement>) => void
   children: React.ReactNode
 }) {
   const isPhone = useMediaQuery((theme: Theme) => theme.breakpoints.down('md'))
