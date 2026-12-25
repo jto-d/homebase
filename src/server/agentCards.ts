@@ -141,7 +141,7 @@ const KINDS_BY_STORE: { words: RegExp; kind: EarningKind }[] = [
   { words: /\bchase travel\b/i, kind: 'chaseTravel' },
   { words: /\b(costco|sam[’']?s club|bj[’']?s)\b/i, kind: 'wholesaleClubs' },
   { words: /\b(target|walmart)\b/i, kind: 'shopping' },
-  { words: /^united( ?airlines|\.com)?$/i, kind: 'united' },
+  { words: /^united$|\bunited( ?airlines|\.com)\b/i, kind: 'united' },
 ]
 
 const ONLINE: Partial<Record<EarningKind, EarningKind>> = {
