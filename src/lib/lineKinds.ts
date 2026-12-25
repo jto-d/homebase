@@ -28,6 +28,7 @@ const KINDS_BY_WORD: LineKinds[] = [
     perks: ['rideshare'],
     earning: ['lyft', 'rideshare'],
   },
+  { words: /\blyft bikes?\b/i, perks: [], earning: ['lyft'] },
   {
     words: /\b(transit|transport|transportation|subway|metro|bus|trains?|commut(e|ing))\b/i,
     perks: ['transit'],
