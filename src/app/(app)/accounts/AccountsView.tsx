@@ -1,6 +1,7 @@
 'use client'
 
 import { useOptimistic, useState, useTransition } from 'react'
+import { useSearchParams } from 'next/navigation'
 import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
 import Typography from '@mui/material/Typography'
@@ -8,17 +9,17 @@ import useMediaQuery from '@mui/material/useMediaQuery'
 import type { Theme } from '@mui/material/styles'
 import AddIcon from '@mui/icons-material/AddOutlined'
 import { LinkBankDialog } from '@/components/LinkBankDialog'
-import { Stack } from '@/components/ui'
+import { Row, Segmented, Stack } from '@/components/ui'
 import { attempt } from '@/lib/attempt'
 import { today } from '@/lib/date'
 import { firstName } from '@/lib/members'
 import { DEFAULT_RANGE, type BalanceHistory } from '@/lib/netWorth'
 import { clearError, showDone, showError } from '@/lib/notify'
-import { radius, shadow } from '@/lib/tokens'
+import { applyPerkEdit, type PerkEdit } from '@/lib/perkList'
 import { useHeld } from '@/lib/useHeld'
 import type { Account } from '@/server/accounts'
 import type { ActionResult } from '@/server/action'
-import type { Cards } from '@/server/cards'
+import type { Card, Cards } from '@/server/cards'
 import { BankStatus } from '../BankStatus'
 import { DetailsSheet } from '../DetailsSheet'
 import { useHousehold } from '../HouseholdContext'
@@ -29,7 +30,7 @@ import { AccountList, rowId } from './AccountList'
 import { groupByKind, totalOf } from './accounts'
 import {
   addManualAccount,
-  chooseCard,
+  chooseCards,
   createInvestmentLinkToken,
   deleteManualAccount,
   linkInvestmentAccount,
@@ -39,10 +40,17 @@ import {
 } from './actions'
 import { AddAccountDialog } from './AddAccountDialog'
 import type { LinkedCard } from './CardSection'
+import { ChooseCards } from './ChooseCards'
 import { DeleteAccountDialog } from './DeleteAccountDialog'
 import { NetWorth } from './Overview'
+import { PanelLayout } from './PanelLayout'
+import { PerksTab } from './PerksTab'
 
 const HOUSEHOLD = 'household'
+const TABS = [
+  { value: 'balances', label: 'Balances' },
+  { value: 'perks', label: 'Perks' },
+]
 
 const focusRow = (id?: string) => id && document.getElementById(rowId(id))?.focus()
 
@@ -71,8 +79,9 @@ export function AccountsView({
 }) {
   const { me, partner, members, banks } = useHousehold()
   const [edited, showEdit] = useOptimistic(saved, applyEdit)
-  const { cards: savedCards } = cards[today()] ?? Object.values(cards).at(-1)!
-  const [linkedCards, showCardEdit] = useOptimistic<LinkedCard[], CardEdit>(savedCards, applyCardEdit)
+  const { cards: savedCards, accounts: cardAccounts } = cards[today()] ?? Object.values(cards).at(-1)!
+  const [shownCards, showPerkEdit] = useOptimistic<Card[], PerkEdit>(savedCards, (now, edit) => applyPerkEdit(now, edit, today()))
+  const [linkedCards, showCardEdit] = useOptimistic<LinkedCard[], CardEdit>(shownCards, applyCardEdit)
   const [, startTransition] = useTransition()
   const [adding, setAdding] = useState<'account' | 'bank' | null>(null)
   const [deleting, setDeleting] = useState<Account | null>(null)
@@ -82,6 +91,8 @@ export function AccountsView({
   const [view, setView] = useState(HOUSEHOLD)
   const [range, setRange] = useState<string>(DEFAULT_RANGE)
   const [nicknames, setNicknames] = useState<Record<string, string>>({})
+  const showsPerks = useSearchParams().get('view') === 'perks' && cardAccounts.length > 0
+  const unnamed = cardAccounts.filter((a) => a.cardId === null)
   const isPhone = useMediaQuery((theme: Theme) => theme.breakpoints.down('md'))
 
   const all = edited.map((a) => ({ ...a, name: nicknames[a.id] ?? a.name }))
@@ -109,11 +120,17 @@ export function AccountsView({
     })
   }
 
-  function save(show: () => void, fire: () => Promise<ActionResult<unknown>>) {
+  function save<T>(show: () => void, fire: () => Promise<ActionResult<T>>, done?: (saved: T) => void) {
     startTransition(async () => {
       show()
-      await send(fire())
+      const result = await send(fire())
+      if (result.error == null) done?.(result.data as T)
     })
+  }
+
+  function goTo(tab: string, accountId: string | null = null) {
+    setOpenId(accountId)
+    window.history.pushState(null, '', tab === 'perks' ? '?view=perks' : '/accounts')
   }
 
   const onBalance = (a: Account, amount: number) =>
@@ -128,18 +145,15 @@ export function AccountsView({
     const card = design === null ? null : { id, accountId, design, ownerId, openedOn: current?.openedOn ?? null }
     save(
       () => showCardEdit({ accountId, card }),
-      () => chooseCard({ accountId, design, ownerId })
+      () => chooseCards([{ accountId, design, ownerId }])
     )
   }
 
-  function onCardOpened(cardId: string, day: string | null) {
-    const card = linkedCards.find((c) => c.id === cardId)
-    if (!card) return
+  const onCardOpened = (cardId: string, day: string | null) =>
     save(
-      () => showCardEdit({ accountId: card.accountId, card: { ...card, openedOn: day } }),
+      () => showPerkEdit({ cardId, openedOn: day }),
       () => setCardOpened({ cardId, day })
     )
-  }
 
   async function onAdd(input: Parameters<typeof addManualAccount>[0]): Promise<string | null> {
     const { error } = await attempt(addManualAccount(input))
@@ -196,17 +210,46 @@ export function AccountsView({
     <NetWorth key={view} accounts={accounts} history={{ ...history, accounts: history.accounts.filter(inView) }} range={range} onRange={setRange} />
   )
 
+  const tabs = <Segmented value={showsPerks ? 'perks' : 'balances'} onChange={(tab) => goTo(tab)} options={TABS} />
+
   return (
     <Stack gap={3}>
-      <PageHeader
-        heading={<Typography variant="pageTitle">Accounts</Typography>}
-        people={partner && <PersonSwitch everyone={HOUSEHOLD} value={view} onChange={setView} />}
-        add={{ label: 'Add account', onClick: () => setAdding('account') }}
-      />
+      <Stack gap={1.5}>
+        <PageHeader
+          heading={
+            <Row gap={2}>
+              <Typography variant="pageTitle">Accounts</Typography>
+              {cardAccounts.length > 0 && <Box sx={{ display: { xs: 'none', sm: 'block' } }}>{tabs}</Box>}
+            </Row>
+          }
+          people={partner && <PersonSwitch everyone={HOUSEHOLD} value={view} onChange={setView} />}
+          add={showsPerks ? undefined : { label: 'Add account', onClick: () => setAdding('account') }}
+        />
+        {cardAccounts.length > 0 && <Box sx={{ display: { sm: 'none' } }}>{tabs}</Box>}
+      </Stack>
 
-      {accounts.length === 0 && <BankStatus />}
+      {showsPerks && unnamed.length > 0 && (
+        <ChooseCards
+          accounts={unnamed}
+          started={savedCards.length > 0}
+          onSave={async (choices) => (await send(chooseCards(choices))).error == null}
+        />
+      )}
 
-      {loading ? (
+      {!showsPerks && accounts.length === 0 && <BankStatus />}
+
+      {showsPerks ? (
+        savedCards.length > 0 && (
+          <PerksTab
+            cards={shownCards}
+            person={members.find((m) => m.id === view)}
+            save={save}
+            onEdit={showPerkEdit}
+            onOpened={onCardOpened}
+            onOpenAccount={(id) => goTo('balances', id)}
+          />
+        )
+      ) : loading ? (
         <Typography variant="paragraph" sx={{ py: 3, color: 'text.secondary' }}>
           Balances show here once your bank sends them.
         </Typography>
@@ -222,39 +265,16 @@ export function AccountsView({
           {view === me.id || !partner ? 'You have' : `${firstName(partner)} has`} no accounts yet.
         </Typography>
       ) : (
-        <Box
-          onKeyDown={onKeyDown}
-          sx={{
-            display: 'grid',
-            gridTemplateColumns: { xs: 'minmax(0, 1fr)', md: 'minmax(0, 1fr) 336px' },
-            bgcolor: 'background.paper',
-            border: '1px solid',
-            borderColor: 'divider',
-            borderRadius: radius.card,
-            boxShadow: shadow.raised,
-            overflow: 'clip',
-          }}
-        >
+        <PanelLayout onKeyDown={onKeyDown} label={open ? 'Account details' : 'Net worth'} panel={details ?? netWorth}>
           {isPhone && (
             <Box sx={{ minWidth: 0, borderBottom: '1px solid', borderColor: 'divider' }}>{netWorth}</Box>
           )}
           <AccountList accounts={accounts} selectedId={open?.id} onSelect={(id) => setOpenId(id === openId ? null : id)} />
-          {!isPhone && (
-            <Box
-              component="aside"
-              aria-label={open ? 'Account details' : 'Net worth'}
-              sx={{ minWidth: 0, borderLeft: '1px solid', borderColor: 'divider' }}
-            >
-              <Box sx={{ position: 'sticky', top: 60, maxHeight: 'calc(100dvh - 60px)', overflowY: 'auto' }}>
-                {details ?? netWorth}
-              </Box>
-            </Box>
-          )}
-        </Box>
+        </PanelLayout>
       )}
 
       <DetailsSheet label="Account details" onClose={close}>
-        {isPhone ? details : null}
+        {isPhone && !showsPerks ? details : null}
       </DetailsSheet>
 
       {choosing && (

@@ -8,7 +8,13 @@ import {
   renameAccount as rename,
   setManualBalance as setBalance,
 } from '@/server/accounts'
-import { chooseCard as choose, setCardOpened as setOpened } from '@/server/cards'
+import {
+  chooseCards as choose,
+  markPerkUsed as markUsed,
+  setCardOpened as setOpened,
+  setPerkSetUp as setSetUp,
+  undoPerkUse as undoUse,
+} from '@/server/cards'
 import { ACCOUNT_TYPE_NAMES, MAX_BALANCE } from '@/lib/accountTypes'
 import { createPlaidLinkToken, linkedAccount, linkPlaidItem } from '@/server/plaid'
 
@@ -46,12 +52,32 @@ export const deleteManualAccount = action(
   ({ householdId }, { id }) => deleteManual(householdId, id)
 )
 
-export const chooseCard = action(
-  z.object({ accountId: z.string(), design: z.string().nullable(), ownerId: z.string() }),
-  ({ householdId }, input) => choose(householdId, input)
+export const chooseCards = action(
+  z.array(z.object({ accountId: z.string(), design: z.string().nullable(), ownerId: z.string() })),
+  ({ householdId }, choices) => choose(householdId, choices)
 )
 
 export const setCardOpened = action(
   z.object({ cardId: z.string(), day: z.string().nullable() }),
   ({ householdId }, input) => setOpened(householdId, input)
+)
+
+const perk = { cardId: z.string(), perkKey: z.string() }
+
+export const markPerkUsed = action(
+  z.object({ ...perk, day: z.string(), amount: z.number().optional() }),
+  async (viewer, input) => {
+    const { useId, amount: used } = await markUsed(viewer, input)
+    return { useId, amount: used }
+  }
+)
+
+export const undoPerkUse = action(
+  z.object({ useId: z.string() }),
+  ({ householdId }, input) => undoUse(householdId, input)
+)
+
+export const setPerkSetUp = action(
+  z.object({ ...perk, day: z.string().nullable() }),
+  ({ householdId }, input) => setSetUp(householdId, input)
 )
