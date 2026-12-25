@@ -1,7 +1,7 @@
 ---
 version: alpha
 name: Homebase
-description: Shared budgeting for two people. Dense ledgers on white cards, one teal accent, light mode only.
+description: Shared budgeting for two people. Dense ledgers on one white sheet, black and grey with a color gradient around it, light mode only.
 omitted:
   - section: components
     reason: Each component documents itself in a .meta.ts file next to its source.
@@ -10,31 +10,22 @@ colors:
   # Raw scales. Components never use these; they use the roles below.
   primitive:
     white: "#FFFFFF"
-    zinc:
-      50: "#FAFAFA"
-      100: "#F4F4F5"
-      200: "#E4E4E7"
-      300: "#D4D4D8"
-      400: "#A1A1AA"
-      500: "#71717A"
-      600: "#52525B"
-      700: "#3F3F46"
-      800: "#27272A"
-      900: "#18181B"
-      950: "#09090B"
-    teal:
-      50: "#E9F6F6"
-      200: "#97D8D7"
-      500: "#119290"
-      600: "#0D7A78"
-      700: "#0B6360"
-      800: "#094F4D"
-    amber:
-      700: "#A6630A"
-      800: "#B45309"
-    gold:
-      50: "#FFF8EB"
-      500: "#F59E0B"
+    grey:
+      50: "#F9F9F9"
+      75: "#F8F8F8"
+      100: "#F2F2F2"
+      150: "#F0F0F0"
+      200: "#E6E6E6"
+      300: "#D4D4D4"
+      400: "#A4A4A4"
+      500: "#696969"
+      600: "#525252"
+      700: "#484848"
+      800: "#3D3D3D"
+      850: "#2E2E2E"
+      900: "#262626"
+      925: "#1F1F1F"
+      950: "#141414"
     red:
       50: "#FDECEC"
       500: "#EF4444"
@@ -44,48 +35,58 @@ colors:
 
   # Roles. These names are MUI palette paths: `color: 'text.tertiary'`.
   text:
-    primary: "{colors.primitive.zinc.950}"
-    secondary: "{colors.primitive.zinc.600}"
-    tertiary: "{colors.primitive.zinc.500}"
-    disabled: "{colors.primitive.zinc.400}"
+    primary: "{colors.primitive.grey.950}"
+    secondary: "{colors.primitive.grey.600}"
+    tertiary: "{colors.primitive.grey.500}"
+    disabled: "{colors.primitive.grey.400}"
   background:
-    default: "{colors.primitive.zinc.50}"
+    default: "{colors.primitive.white}"
     paper: "{colors.primitive.white}"
-    sunken: "{colors.primitive.zinc.50}"
-    control: "{colors.primitive.zinc.100}"
+    sunken: "{colors.primitive.grey.75}"
+    control: "{colors.primitive.grey.100}"
   hover:
-    row: "{colors.primitive.zinc.50}"
-    control: "{colors.primitive.zinc.100}"
-    pressed: "{colors.primitive.zinc.200}"
-  divider: "{colors.primitive.zinc.200}"
-  outline: "{colors.primitive.zinc.300}"
+    row: "{colors.primitive.grey.50}"
+    control: "{colors.primitive.grey.150}"
+    pressed: "{colors.primitive.grey.200}"
+  divider: "{colors.primitive.grey.200}"
+  outline: "{colors.primitive.grey.300}"
   primary:
-    main: "{colors.primitive.teal.700}"
-    dark: "{colors.primitive.teal.800}"
-    light: "{colors.primitive.teal.50}"
+    main: "{colors.primitive.grey.925}"
+    dark: "{colors.primitive.grey.800}"
+    light: "{colors.primitive.grey.200}"
     contrastText: "{colors.primitive.white}"
   error:
     main: "{colors.primitive.red.600}"
     dark: "{colors.primitive.red.800}"
     light: "{colors.primitive.red.50}"
   warning:
-    main: "{colors.primitive.amber.700}"
-    light: "{colors.primitive.gold.50}"
+    main: "{colors.primitive.grey.700}"
+    light: "{colors.primitive.grey.150}"
   success:
-    main: "{colors.primitive.teal.600}"
-    light: "{colors.primitive.teal.50}"
+    main: "{colors.primitive.grey.700}"
+    light: "{colors.primitive.grey.150}"
   chart:
-    spent: "{colors.primitive.teal.600}"
-    warning: "{colors.primitive.gold.500}"
+    spent: "{colors.primitive.grey.900}"
+    warning: "{colors.primitive.grey.700}"
     over: "{colors.primitive.red.500}"
   member:
-    teal: "{colors.primitive.teal.500}"
-    amber: "{colors.primitive.amber.800}"
+    teal: "{colors.primitive.grey.850}"
+    amber: "{colors.primitive.grey.300}"
+  memberText:
+    teal: "{colors.primitive.white}"
+    amber: "{colors.primitive.grey.950}"
+  sidebar:
+    text: "{colors.primitive.grey.800}"
+    active: "rgba(255,255,255,0.62)"
+    hover: "rgba(255,255,255,0.34)"
+    floating: "rgba(255,255,255,0.88)"
+    floatingActive: "rgba(0,0,0,0.07)"
   scrim: "{colors.primitive.ink}"
 
 typography:
   wordmark: { fontSize: 34px, fontWeight: 700, lineHeight: 1.235, letterSpacing: -0.02em }
-  pageTitle: { fontSize: 24px, fontWeight: 700, lineHeight: 1.334, letterSpacing: -0.015em }
+  headline: { fontSize: 22px, fontWeight: 600, lineHeight: 1.36, letterSpacing: -0.015em }
+  pageTitle: { fontSize: 14px, fontWeight: 600, lineHeight: 1.4, letterSpacing: -0.005em }
   title: { fontSize: 20px, fontWeight: 600, lineHeight: 1.5, letterSpacing: -0.015em }
   panelTitle: { fontSize: 15px, fontWeight: 600, lineHeight: 1.25, letterSpacing: -0.01em }
   bodyStrong: { fontSize: 14px, fontWeight: 600, lineHeight: 1.4, letterSpacing: -0.005em }
@@ -101,7 +102,8 @@ rounded:
   inner: 7px
   control: 8px
   field: 11px
-  card: 14px
+  card: 10px
+  sheet: 14px
   dialog: 20px
   pill: 999px
 
@@ -133,9 +135,14 @@ motion:
 
 # Not in the DESIGN.md spec's schema; read by scripts/ds-theme.ts.
 shadows:
-  raised: "0 1px 2px rgba(16,24,32,.04), 0 1px 3px rgba(16,24,32,.06)"
+  sheet: "0 0 0 1px rgba(0,0,0,.06), 0 1px 2px rgba(0,0,0,.05), 0 12px 32px -16px rgba(0,0,0,.16)"
+  raised: "0 0 0 1px rgba(0,0,0,.05), 0 1px 2px rgba(0,0,0,.06)"
+  floating: "0 0 0 1px rgba(0,0,0,.08), 0 18px 40px -12px rgba(0,0,0,.25)"
   overlay: "0 18px 40px -12px rgba(16,24,32,.16)"
   focusRing: "0 0 0 2px {colors.primary.light}"
+gradients:
+  dusk: "radial-gradient(55% 70% at 100% 0%, #CFD6FC 0%, #CFD6FC00 100%), linear-gradient(180deg, #DCCFFB 0%, #DFD3FA 20%, #E9DDF5 40%, #F1E5F2 50%, #F8EEF3 60%, #FCF8F9 80%, #FBFBFE 100%)"
+  lagoon: "radial-gradient(55% 70% at 100% 0%, #BEE2FD 0%, #BEE2FD00 100%), linear-gradient(180deg, #ACE3F3 0%, #B3E6F5 20%, #C6EDF7 40%, #D5F2F9 50%, #E4F7FC 60%, #F5FCFD 80%, #F9FCFD 100%)"
 icons:
   sm: 14px
   md: 16px
@@ -146,7 +153,7 @@ icons:
 deprecated:
   typography:
     h4: wordmark
-    h5: pageTitle
+    h5: headline
     h6: title
     subtitle2: panelTitle
     body2: paragraph
@@ -160,9 +167,10 @@ file, then run `pnpm ds:theme`. Never edit `tokens.ts` by hand.
 
 ## Overview
 
-Homebase is a budgeting app for two people. Screens are dense, desktop-first ledgers: white cards on
-a near-white page, thin dividers, small type, tabular figures. Teal marks what you can act on. Red
-and amber are kept for money that needs attention. There is no dark mode.
+Homebase is a budgeting app for two people. Screens are dense, desktop-first ledgers: one white
+sheet beside a sidebar, thin dividers, small type, tabular figures. Everything on the sheet is black or grey.
+Red is kept for money over budget, errors and delete. The one other color is the gradient around the sheet.
+There is no dark mode.
 
 Components use roles, never primitives. Colors go in `sx` as palette paths (`bgcolor:
 'background.sunken'`), type as a `Typography` variant, spacing as MUI numbers. Everything else is
@@ -170,22 +178,22 @@ imported: `import { radius, shadow, motion, icon, space } from '@/lib/tokens'`.
 
 ## Colors
 
-- **text.primary**: Names, amounts, titles, and the active nav link or person.
+- **text.primary**: Names, amounts, titles, links, and the active nav link or person.
 - **text.secondary**: Sub-lines, sentences, and icon buttons at rest.
-- **text.tertiary**: Inactive nav links and people, eyebrows, counts, zero amounts.
-  - Avoid: On `background.control` or any `.light` tint. It drops below 4.5:1 there, use `text.secondary`.
+- **text.tertiary**: Inactive tabs, counts, zero amounts.
+  - Avoid: On the gradient. Use `sidebar.text` there.
 - **text.disabled**: Disabled controls, faint row icons, unused rings and planned lines on graphs.
-  - Avoid: Text people need to read. It's 2.56:1 on white, use `text.tertiary`.
-- **background.default**: The page and the top nav.
-- **background.paper**: Cards, the phone tab bar, chips, inline editors.
-- **background.sunken**: Group bands and footers inside a card.
+  - Avoid: Text people need to read. It's 2.5:1 on white, use `text.tertiary`.
+- **background.default**: Behind everything, before the gradient.
+- **background.paper**: The sheet, the page bar, cards, the phone tab bar, inline editors.
+- **background.sunken**: `Band`, and footers inside a card.
 - **background.control**: Group rows on Budget, segmented and month tracks, count pills, neutral icon tile.
 - **hover.row**: Hover on white rows and inline editors.
-- **hover.control**: Hover on icon buttons, white buttons, subtle buttons and sunken bands.
+- **hover.control**: Hover on icon buttons, white buttons, subtle buttons and sunken bands. Also a selected row or person.
 - **hover.pressed**: A white button while it's pressed.
 - **divider**: Card borders and row lines.
-- **outline**: The border of a white button.
-- **primary.main**: The main button, links, active toggles.
+- **outline**: The border of a white button and of the selected person.
+- **primary.main**: The main button and focus outlines.
 - **primary.dark**: Hover on the main button.
 - **primary.light**: Accent icon tile, edit ring.
   - Avoid: Numbered shades like `primary.50`. MUI resolves them to nothing, use `primary.light`.
@@ -200,15 +208,31 @@ imported: `import { radius, shadow, motion, icon, space } from '@/lib/tokens'`.
   - Avoid: Icons and controls. It marks data, not actions, use `primary.main`.
 - **chart.warning**: The dot on a notice that needs attention.
 - **chart.over**: Rings and bars over budget, when the whole month is over.
-- **member.teal**, **member.amber**: Member avatars only, through `MemberAvatar`.
+- **member.teal**, **member.amber**: Member avatars only, through `MemberAvatar`. The names are what the database
+  stores. The first is dark grey and the second light grey.
+- **memberText.teal**, **memberText.amber**: The initial on each avatar.
+- **sidebar.text**: Sidebar links and icons.
+- **sidebar.active**, **sidebar.hover**: Sidebar rows over the gradient.
+- **sidebar.floating**, **sidebar.floatingActive**: The sidebar and its rows when it opens over the page.
 - **scrim**: Behind dialogs.
+
+### Gradients
+
+`Backdrop` paints one gradient behind the whole window, and nothing else uses one. Text on it is `sidebar.text`
+or `text.primary`. Each person picks theirs under Settings, and each device remembers its own.
+
+- **gradient.dusk**: Violet to pink. What everyone starts with.
+- **gradient.lagoon**: Light blue to pale aqua.
+
+Both go white toward the bottom. With high contrast on, the gradient is replaced by plain grey.
 
 ## Typography
 
 Inter throughout. Amounts use tabular figures.
 
 - **wordmark**: "Homebase" on login and join.
-- **pageTitle**: One per page.
+- **headline**: The sentence on top of Briefing, and pages outside the app such as "not found".
+- **pageTitle**: The name or month in the page bar. One per page.
   - Avoid: Resizing it on one page. Page titles should match, use `title` if it needs to be smaller.
 - **title**: Dialog titles, the balance line, panel totals.
 - **panelTitle**: Card and settings section headers.
@@ -229,27 +253,35 @@ renders black, use `sx={{ color: 'text.secondary' }}`.
 
 ## Layout
 
-`AppShell` caps every page at 1080px, so pages don't set their own width. Briefing keeps a narrower
-column, aligned to the left edge.
+`AppShell` draws the gradient, the sidebar and the sheet. The sheet is what scrolls, except below 900px, where the
+page does. So anything sticky inside a page sits at `top: 'var(--page-bar)'`, which is 0 on phones.
 
-Navigation is the top nav, and a tab bar below 900px. Only Briefing shows a number there, because it
-is the one page that waits for an answer.
+The sidebar holds every page. It can be hidden with its button or `[`, and each device remembers that. Below 1160px
+it opens over the page instead of beside it, because names on Budget and Subscriptions would be cut off. Below 900px a
+tab bar replaces it. Only Briefing shows a number there, because it is the one page that waits for an answer.
 
-Every page starts with `PageHeader`, except Briefing, whose headline is a sentence. It holds the month
-or title, `PersonSwitch` when the page can show one person, and at most one filled button. Everything
-else goes in its menu.
+Every page starts with `PageHeader`, a 44px bar that stays on top. It holds the page name and month, `PersonSwitch` when
+the page can show one person, and at most one filled button. Everything else goes in its menu.
 
-Page headings drop from `pageTitle` to `title` on phones, so the month fits beside the buttons.
+Below the bar, a page is built from one of two shared parts in `src/app/(app)`:
+
+- **PanelLayout** for lists: rows run edge to edge with no card around them, and a 340px panel on the right shows a summary
+  or the details of the open row. On phones the panel is left out, or goes `above` the list.
+- **PageColumn** for reading: a centered column for Briefing and Settings. Only here do blocks go in a `SurfaceCard`.
+
+Groups in a long list start with a `Band`. A page with nothing to show uses `EmptyState`.
 
 Spacing is a multiple of 8px, written as the MUI number (`px: 2.5` is 20px). Rows, headers and
-footers in a card share the same 20px side inset, so their edges line up.
+footers share the same 20px side inset, so their edges line up.
 
 - **space.dialogInset**: Side padding inside a dialog.
 - **space.trackInset**: Between a control track and the thumb inside it.
 
 ## Elevation & Depth
 
-- **shadow.raised**: Cards, and the raised thumb in a control track.
+- **shadow.sheet**: The sheet.
+- **shadow.raised**: The active sidebar row, and the raised thumb in a control track. Cards have a border and no shadow.
+- **shadow.floating**: The sidebar when it opens over the page.
 - **shadow.overlay**: Dialogs and menus.
 - **shadow.focusRing**: Around an inline editor while editing.
 
@@ -258,7 +290,8 @@ footers in a card share the same 20px side inset, so their edges line up.
 - **radius.inner**: Icon buttons, segments, inline editors.
 - **radius.control**: Buttons, and the tracks of segmented and month controls.
 - **radius.field**: Text fields, alerts, menus. This is MUI's default shape.
-- **radius.card**: Cards.
+- **radius.card**: Cards, and the sheet.
+- **radius.sheet**: The top corners of the sheet on phones.
 - **radius.dialog**: Dialogs.
 - **radius.pill**: Avatars, chips, dots.
 
@@ -296,7 +329,7 @@ Feedback follows the same rules everywhere:
 Reusable components live in `src/components`, including `src/components/ui`. Each one has a
 `<Name>.meta.ts` next to it saying when not to use it, what it replaces, and which `sx` keys a caller
 may pass. Read it before using the component, and look here before building a new one. Import from
-`@/components/ui`, or directly for `MemberAvatar`, `MonthStepper` and `LinkBankDialog`.
+`@/components/ui`, or directly for `Backdrop`, `MemberAvatar`, `MonthStepper` and `LinkBankDialog`.
 
 `Row` and `Stack` are layout primitives and take any `sx`. The rest take layout only (margin, width,
 flex): their padding, color and type are theirs to set.
@@ -305,11 +338,11 @@ flex): their padding, color and type are theirs to set.
 
 The theme styles all of these. Don't set a button's color, height, corners or text weight on one.
 
-- **contained**: The green button, for the main action on a page or in a dialog.
+- **contained**: The black button, for the main action on a page or in a dialog.
 - **outlined**: The white button, for every other action that needs to be seen. White with dark text and a
-  gray border, so a row of them never competes with the green one.
+  gray border, so a row of them never competes with the black one.
 - **subtle**: Cancel, "Show all" and other actions that can wait.
-- Small buttons are 32px high and the rest 36px. On touch screens all are at least 44px.
+- Small buttons are 28px high and the rest 32px. The page bar uses small ones. On touch screens all are at least 44px.
 - A button keeps its color while `loading`. Gray means it can't be used.
 
 ## Iconography

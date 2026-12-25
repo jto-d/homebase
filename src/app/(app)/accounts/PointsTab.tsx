@@ -4,7 +4,7 @@ import Button from '@mui/material/Button'
 import Typography from '@mui/material/Typography'
 import useMediaQuery from '@mui/material/useMediaQuery'
 import type { Theme } from '@mui/material/styles'
-import { ExitList, Row, Stack } from '@/components/ui'
+import { EmptyState, ExitList, Row, Stack } from '@/components/ui'
 import type { Member } from '@/components/MemberAvatar'
 import { monthOf, today } from '@/lib/date'
 import { fmtNearDay, fmtPoints } from '@/lib/format'
@@ -15,9 +15,9 @@ import { radius } from '@/lib/tokens'
 import { useHeld } from '@/lib/useHeld'
 import { useHousehold } from '../HouseholdContext'
 import { focusRing } from '../navItems'
+import { PanelLayout } from '../PanelLayout'
 import { PanelSection } from '../PanelSection'
 import { PayerAvatar } from '../transactions/PayerAvatar'
-import { PanelLayout } from './PanelLayout'
 import { BalanceDialog, RedemptionDialog } from './PointsDialogs'
 import type { PointsEdits } from './pointsEdits'
 
@@ -110,9 +110,7 @@ export function PointsTab({ points, person, edits }: { points: Points; person: M
   if (programs.length === 0) {
     const whose = person && person.id !== me.id ? `${firstName(person)}’s` : person || !partner ? 'your' : 'these'
     return (
-      <Typography variant="paragraph" sx={{ color: 'text.secondary' }}>
-        Points show up once {whose} cards that earn them are connected and named.
-      </Typography>
+      <EmptyState>Points show up once {whose} cards that earn them are connected and named.</EmptyState>
     )
   }
 

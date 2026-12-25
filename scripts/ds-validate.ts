@@ -335,7 +335,7 @@ function suggestType(px: number): string {
 
 function suggestPath(path: string): string {
   const [root, step] = path.split('.')
-  const raw = root === 'grey' ? primitives.get(`zinc.${step}`) : undefined
+  const raw = root === 'grey' ? primitives.get(`grey.${step}`) : undefined
   if (raw) return suggestColor(raw)
   const names = [...roles.keys()].filter((name) => name.split('.')[0] === root)
   return names.length ? `Use one of ${names.join(', ')}.` : 'Pick a role from DESIGN.md by its job.'

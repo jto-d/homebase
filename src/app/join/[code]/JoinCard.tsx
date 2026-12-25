@@ -7,6 +7,7 @@ import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
 import Stack from '@mui/material/Stack'
 import Typography from '@mui/material/Typography'
+import { Backdrop } from '@/components/Backdrop'
 import { SurfaceCard } from '@/components/ui'
 import { attempt } from '@/lib/attempt'
 import { GoogleButton } from '../../GoogleButton'
@@ -15,8 +16,9 @@ import { joinHousehold, stashInviteCode } from './actions'
 function Frame({ children }: { children: React.ReactNode }) {
   return (
     <Box
-      sx={{ minHeight: '100vh', display: 'grid', placeItems: 'center', bgcolor: 'background.default', p: 2 }}
+      sx={{ minHeight: '100vh', display: 'grid', placeItems: 'center', p: 2 }}
     >
+      <Backdrop />
       <SurfaceCard sx={{ width: '100%', maxWidth: 420 }}>
         <Stack spacing={3} sx={{ p: 5, alignItems: 'center', textAlign: 'center' }}>
           <Typography variant="wordmark" sx={{ color: 'primary.main' }}>

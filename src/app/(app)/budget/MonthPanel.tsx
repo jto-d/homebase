@@ -147,11 +147,7 @@ export function MonthPanel({
   const subscriptionsLine = !ended && <SubscriptionsLine data={subscriptions} month={month} ownerId={ownerId} />
 
   return (
-    <Box
-      component="aside"
-      aria-label="Month summary"
-      sx={{ order: { xs: 1, md: 2 }, minWidth: 0, borderLeft: { md: '1px solid' }, borderBottom: { xs: '1px solid', md: 0 }, borderColor: { xs: 'divider', md: 'divider' } }}
-    >
+    <Box>
       <Stack ref={summaryRef} tabIndex={-1} gap={0.75} sx={{ px: 2.5, py: 2.5, ...focusRing }}>
         <Typography variant="body" sx={{ color: 'text.secondary' }}>
           {monthOver ? 'Over budget' : ended ? 'Under budget' : 'Left to spend'}

@@ -62,8 +62,8 @@ const bordered = (['contained', 'outlined'] as const).flatMap((variant) => [
       '& .MuiButton-startIcon': { marginLeft: -4, marginRight: 6 },
     },
   },
-  { props: { variant, size: 'small' as const }, style: { padding: '4px 12px' } },
-  { props: { variant, size: 'medium' as const }, style: { minHeight: 36, padding: '6px 16px', [COARSE]: { minHeight: TOUCH_SIZE } } },
+  { props: { variant, size: 'small' as const }, style: { padding: '3px 10px' } },
+  { props: { variant, size: 'medium' as const }, style: { minHeight: 32, padding: '5px 12px', [COARSE]: { minHeight: TOUCH_SIZE } } },
 ])
 
 const busy = '&.MuiButton-loading.Mui-disabled'
@@ -91,7 +91,7 @@ export const theme = createTheme({
         variantMapping: {
           h1: 'h1', h2: 'h2', h3: 'h3', h4: 'h4', h5: 'h5', h6: 'h6',
           subtitle1: 'h6', subtitle2: 'h6', body1: 'p', body2: 'p', inherit: 'p',
-          wordmark: 'h1', pageTitle: 'h1', title: 'div', panelTitle: 'div', paragraph: 'p',
+          wordmark: 'h1', headline: 'h1', pageTitle: 'h1', title: 'div', panelTitle: 'div', paragraph: 'p',
           bodyStrong: 'div', body: 'div', label: 'div', note: 'div',
           statXl: 'div', statLg: 'div',
         },
@@ -116,7 +116,7 @@ export const theme = createTheme({
           props: { variant: 'subtle', size: 'small' },
           style: { padding: '4px 10px', fontSize: typography.body.fontSize },
         },
-        { props: { size: 'small' }, style: { minHeight: 32, [COARSE]: { minHeight: TOUCH_SIZE } } },
+        { props: { size: 'small' }, style: { minHeight: 28, [COARSE]: { minHeight: TOUCH_SIZE } } },
         ...bordered,
         ...staysFilled,
         {

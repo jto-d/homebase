@@ -1,18 +1,77 @@
 'use client'
 
-import { useSyncExternalStore } from 'react'
+import { useEffect, useRef, useSyncExternalStore } from 'react'
+import Link from 'next/link'
+import { usePathname } from 'next/navigation'
 import Box from '@mui/material/Box'
+import { Backdrop } from '@/components/Backdrop'
 import { PageSpinner } from '@/components/PageSpinner'
+import { Row } from '@/components/ui'
 import { budgetStartOf } from '@/lib/date'
+import { radius, shadow } from '@/lib/tokens'
 import type { HouseholdData } from '@/server/household'
 import type { Bank } from '@/server/plaid'
+import { AccountMenu } from './AccountMenu'
 import { HouseholdProvider } from './HouseholdContext'
+import { focusRing } from './navItems'
+import { Sidebar } from './Sidebar'
+import { SidebarProvider, useSidebar } from './SidebarContext'
 import { TabBar } from './TabBar'
-import { TopNav } from './TopNav'
 import { useBankSync } from './useBankSync'
 
-const PAGE_WIDTH = 1080
 const noChanges = () => () => {}
+
+function PhoneHeader() {
+  return (
+    <Row component="header" justify="between" sx={{ display: { md: 'none' }, height: 56, px: 2.5 }}>
+      <Box
+        component={Link}
+        href="/briefing"
+        sx={{ typography: 'panelTitle', color: 'text.primary', textDecoration: 'none', py: 1.5, borderRadius: radius.control, ...focusRing }}
+      >
+        Homebase
+      </Box>
+      <AccountMenu />
+    </Row>
+  )
+}
+
+function Sheet({ children }: { children: React.ReactNode }) {
+  const { open, floating } = useSidebar()
+  const pathname = usePathname()
+  const sheet = useRef<HTMLElement>(null)
+
+  useEffect(() => {
+    sheet.current?.scrollTo(0, 0)
+    sheet.current?.focus({ preventScroll: true })
+  }, [pathname])
+
+  return (
+    <Box
+      ref={sheet}
+      component="main"
+      tabIndex={-1}
+      sx={{
+        display: 'flex',
+        flexDirection: 'column',
+        flex: 1,
+        minWidth: 0,
+        ml: { md: open && !floating ? 0 : 1 },
+        bgcolor: 'background.paper',
+        borderBottomLeftRadius: { md: radius.card },
+        borderBottomRightRadius: { md: radius.card },
+        borderTopLeftRadius: { xs: radius.sheet, md: radius.card },
+        borderTopRightRadius: { xs: radius.sheet, md: radius.card },
+        boxShadow: shadow.sheet,
+        overflow: { xs: 'clip', md: 'hidden auto' },
+        scrollPaddingTop: 'calc(var(--page-bar) + 40px)',
+        outline: 'none',
+      }}
+    >
+      {children}
+    </Box>
+  )
+}
 
 export function AppShell({
   data,
@@ -52,13 +111,25 @@ export function AppShell({
         syncing,
       }}
     >
-      <Box sx={{ minHeight: '100dvh', pb: 'var(--tab-bar-height)', bgcolor: 'background.default' }}>
-        <TopNav width={PAGE_WIDTH} />
-        <Box component="main" sx={{ px: { xs: 2, sm: 3 }, pt: { xs: 1, sm: 2.5 }, pb: 6, '& h1': { typography: { xs: 'title', sm: 'pageTitle' } } }}>
-          <Box sx={{ maxWidth: PAGE_WIDTH, mx: 'auto' }}>{children}</Box>
+      <SidebarProvider>
+        <Backdrop />
+        <Box
+          sx={{
+            display: 'flex',
+            flexDirection: { xs: 'column', md: 'row' },
+            minHeight: '100dvh',
+            height: { md: '100dvh' },
+            pb: { xs: 'var(--tab-bar-height)', md: 1 },
+            pt: { md: 1 },
+            pr: { md: 1 },
+          }}
+        >
+          <Sidebar />
+          <PhoneHeader />
+          <Sheet>{children}</Sheet>
+          <TabBar />
         </Box>
-        <TabBar />
-      </Box>
+      </SidebarProvider>
     </HouseholdProvider>
   )
 }

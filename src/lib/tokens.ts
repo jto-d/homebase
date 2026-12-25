@@ -1,27 +1,27 @@
 export const palette = {
   "text": {
-    "primary": "#09090B",
-    "secondary": "#52525B",
-    "tertiary": "#71717A",
-    "disabled": "#A1A1AA"
+    "primary": "#141414",
+    "secondary": "#525252",
+    "tertiary": "#696969",
+    "disabled": "#A4A4A4"
   },
   "background": {
-    "default": "#FAFAFA",
+    "default": "#FFFFFF",
     "paper": "#FFFFFF",
-    "sunken": "#FAFAFA",
-    "control": "#F4F4F5"
+    "sunken": "#F8F8F8",
+    "control": "#F2F2F2"
   },
   "hover": {
-    "row": "#FAFAFA",
-    "control": "#F4F4F5",
-    "pressed": "#E4E4E7"
+    "row": "#F9F9F9",
+    "control": "#F0F0F0",
+    "pressed": "#E6E6E6"
   },
-  "divider": "#E4E4E7",
-  "outline": "#D4D4D8",
+  "divider": "#E6E6E6",
+  "outline": "#D4D4D4",
   "primary": {
-    "main": "#0B6360",
-    "dark": "#094F4D",
-    "light": "#E9F6F6",
+    "main": "#1F1F1F",
+    "dark": "#3D3D3D",
+    "light": "#E6E6E6",
     "contrastText": "#FFFFFF"
   },
   "error": {
@@ -30,35 +30,50 @@ export const palette = {
     "light": "#FDECEC"
   },
   "warning": {
-    "main": "#A6630A",
-    "light": "#FFF8EB"
+    "main": "#484848",
+    "light": "#F0F0F0"
   },
   "success": {
-    "main": "#0D7A78",
-    "light": "#E9F6F6"
+    "main": "#484848",
+    "light": "#F0F0F0"
   },
   "chart": {
-    "spent": "#0D7A78",
-    "warning": "#F59E0B",
+    "spent": "#262626",
+    "warning": "#484848",
     "over": "#EF4444"
   },
   "member": {
-    "teal": "#119290",
-    "amber": "#B45309"
+    "teal": "#2E2E2E",
+    "amber": "#D4D4D4"
+  },
+  "memberText": {
+    "teal": "#FFFFFF",
+    "amber": "#141414"
+  },
+  "sidebar": {
+    "text": "#3D3D3D",
+    "active": "rgba(255,255,255,0.62)",
+    "hover": "rgba(255,255,255,0.34)",
+    "floating": "rgba(255,255,255,0.88)",
+    "floatingActive": "rgba(0,0,0,0.07)"
   },
   "scrim": "rgba(16,24,32,0.42)",
   "grey": {
-    "50": "#FAFAFA",
-    "100": "#F4F4F5",
-    "200": "#E4E4E7",
-    "300": "#D4D4D8",
-    "400": "#A1A1AA",
-    "500": "#71717A",
-    "600": "#52525B",
-    "700": "#3F3F46",
-    "800": "#27272A",
-    "900": "#18181B",
-    "950": "#09090B"
+    "50": "#F9F9F9",
+    "75": "#F8F8F8",
+    "100": "#F2F2F2",
+    "150": "#F0F0F0",
+    "200": "#E6E6E6",
+    "300": "#D4D4D4",
+    "400": "#A4A4A4",
+    "500": "#696969",
+    "600": "#525252",
+    "700": "#484848",
+    "800": "#3D3D3D",
+    "850": "#2E2E2E",
+    "900": "#262626",
+    "925": "#1F1F1F",
+    "950": "#141414"
   }
 } as const
 
@@ -69,11 +84,17 @@ export const typography = {
     "lineHeight": 1.235,
     "letterSpacing": "-0.02em"
   },
-  "pageTitle": {
-    "fontSize": "24px",
-    "fontWeight": 700,
-    "lineHeight": 1.334,
+  "headline": {
+    "fontSize": "22px",
+    "fontWeight": 600,
+    "lineHeight": 1.36,
     "letterSpacing": "-0.015em"
+  },
+  "pageTitle": {
+    "fontSize": "14px",
+    "fontWeight": 600,
+    "lineHeight": 1.4,
+    "letterSpacing": "-0.005em"
   },
   "title": {
     "fontSize": "20px",
@@ -145,9 +166,9 @@ export const typographyAliases = {
     "letterSpacing": "-0.02em"
   },
   "h5": {
-    "fontSize": "24px",
-    "fontWeight": 700,
-    "lineHeight": 1.334,
+    "fontSize": "22px",
+    "fontWeight": 600,
+    "lineHeight": 1.36,
     "letterSpacing": "-0.015em"
   },
   "h6": {
@@ -179,7 +200,8 @@ export const radius = {
   "inner": "7px",
   "control": "8px",
   "field": "11px",
-  "card": "14px",
+  "card": "10px",
+  "sheet": "14px",
   "dialog": "20px",
   "pill": "999px"
 } as const
@@ -190,9 +212,16 @@ export const space = {
 } as const
 
 export const shadow = {
-  "raised": "0 1px 2px rgba(16,24,32,.04), 0 1px 3px rgba(16,24,32,.06)",
+  "sheet": "0 0 0 1px rgba(0,0,0,.06), 0 1px 2px rgba(0,0,0,.05), 0 12px 32px -16px rgba(0,0,0,.16)",
+  "raised": "0 0 0 1px rgba(0,0,0,.05), 0 1px 2px rgba(0,0,0,.06)",
+  "floating": "0 0 0 1px rgba(0,0,0,.08), 0 18px 40px -12px rgba(0,0,0,.25)",
   "overlay": "0 18px 40px -12px rgba(16,24,32,.16)",
-  "focusRing": "0 0 0 2px #E9F6F6"
+  "focusRing": "0 0 0 2px #E6E6E6"
+} as const
+
+export const gradient = {
+  "dusk": "radial-gradient(55% 70% at 100% 0%, #CFD6FC 0%, #CFD6FC00 100%), linear-gradient(180deg, #DCCFFB 0%, #DFD3FA 20%, #E9DDF5 40%, #F1E5F2 50%, #F8EEF3 60%, #FCF8F9 80%, #FBFBFE 100%)",
+  "lagoon": "radial-gradient(55% 70% at 100% 0%, #BEE2FD 0%, #BEE2FD00 100%), linear-gradient(180deg, #ACE3F3 0%, #B3E6F5 20%, #C6EDF7 40%, #D5F2F9 50%, #E4F7FC 60%, #F5FCFD 80%, #F9FCFD 100%)"
 } as const
 
 export const motion = {
@@ -212,34 +241,22 @@ export const icon = {
 
 export const brand = {
   "white": "#FFFFFF",
-  "zinc": {
-    "50": "#FAFAFA",
-    "100": "#F4F4F5",
-    "200": "#E4E4E7",
-    "300": "#D4D4D8",
-    "400": "#A1A1AA",
-    "500": "#71717A",
-    "600": "#52525B",
-    "700": "#3F3F46",
-    "800": "#27272A",
-    "900": "#18181B",
-    "950": "#09090B"
-  },
-  "teal": {
-    "50": "#E9F6F6",
-    "200": "#97D8D7",
-    "500": "#119290",
-    "600": "#0D7A78",
-    "700": "#0B6360",
-    "800": "#094F4D"
-  },
-  "amber": {
-    "700": "#A6630A",
-    "800": "#B45309"
-  },
-  "gold": {
-    "50": "#FFF8EB",
-    "500": "#F59E0B"
+  "grey": {
+    "50": "#F9F9F9",
+    "75": "#F8F8F8",
+    "100": "#F2F2F2",
+    "150": "#F0F0F0",
+    "200": "#E6E6E6",
+    "300": "#D4D4D4",
+    "400": "#A4A4A4",
+    "500": "#696969",
+    "600": "#525252",
+    "700": "#484848",
+    "800": "#3D3D3D",
+    "850": "#2E2E2E",
+    "900": "#262626",
+    "925": "#1F1F1F",
+    "950": "#141414"
   },
   "red": {
     "50": "#FDECEC",
@@ -248,9 +265,9 @@ export const brand = {
     "800": "#912125"
   },
   "ink": "rgba(16,24,32,0.42)",
-  "accentSoft": "#E9F6F6",
+  "accentSoft": "#E6E6E6",
   "shadow": {
-    "sm": "0 1px 2px rgba(16,24,32,.04), 0 1px 3px rgba(16,24,32,.06)",
+    "sm": "0 0 0 1px rgba(0,0,0,.05), 0 1px 2px rgba(0,0,0,.06)",
     "lg": "0 18px 40px -12px rgba(16,24,32,.16)"
   }
 } as const

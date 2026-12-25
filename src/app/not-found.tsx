@@ -7,7 +7,7 @@ export default function NotFound() {
   return (
     <Box sx={{ minHeight: '100vh', display: 'grid', placeItems: 'center', p: 2 }}>
       <Stack align="center" gap={2}>
-        <Typography variant="pageTitle" component="h1">
+        <Typography variant="headline" component="h1">
           This page doesn’t exist
         </Typography>
         <Button variant="outlined" href="/briefing">

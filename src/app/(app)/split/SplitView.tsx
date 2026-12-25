@@ -10,7 +10,7 @@ import Link from 'next/link'
 import DeleteOutlineIcon from '@mui/icons-material/DeleteOutlineOutlined'
 import { MonthStepper } from '@/components/MonthStepper'
 import { MemberAvatar } from '@/components/MemberAvatar'
-import { ExitList, Eyebrow, ListRow, Row, Stack, SurfaceCard } from '@/components/ui'
+import { Band, EmptyState, ExitList, ListRow, Row, Stack } from '@/components/ui'
 import { attempt } from '@/lib/attempt'
 import type { MonthSel } from '@/lib/date'
 import { fmtDay, fmtMoney, monthLabel } from '@/lib/format'
@@ -52,15 +52,15 @@ export function SplitView({ month, data }: { month: MonthSel; data: SplitMonth }
 
   if (partner == null) {
     return (
-      <Stack gap={3}>
+      <Stack>
         <PageHeader heading={<Typography variant="pageTitle">Split</Typography>} />
-        <Typography variant="paragraph" sx={{ color: 'text.secondary' }}>
+        <EmptyState>
           Pair up with someone to track who owes what.{' '}
           <MuiLink component={Link} href="/settings">
             Invite a partner
           </MuiLink>
           .
-        </Typography>
+        </EmptyState>
       </Stack>
     )
   }
@@ -75,91 +75,83 @@ export function SplitView({ month, data }: { month: MonthSel; data: SplitMonth }
   const labelFor = (userId: string) => (userId === me.id ? 'you' : firstName(partner))
 
   return (
-    <Stack gap={3}>
+    <Stack sx={{ flex: 1 }}>
       <PageHeader heading={<MonthStepper title="Split" value={shown} onChange={go} min={budgetStart} />} />
 
       <LoadingArea loading={loading}>
-        <SurfaceCard>
-          <Row justify="between" align="center" gap={2} sx={{ px: 2.5, py: 3 }}>
-            <Row gap={1.5} align="center">
-              {!square && <MemberAvatar member={debtor} size={40} />}
-              <Typography variant="title">
-                {square
-                  ? 'You’re settled up'
-                  : `${debtor.id === me.id ? 'You' : firstName(debtor)} ${debtor.id === me.id ? 'owe' : 'owes'} ${creditor.id === me.id ? 'you' : firstName(creditor)} ${fmtMoney(outstanding.amount)}`}
-              </Typography>
-            </Row>
-            {!square && (
-              <Button variant="contained" onClick={() => setSettleOpen(true)} sx={{ flex: 'none' }}>
-                Settle up
-              </Button>
-            )}
-          </Row>
-        </SurfaceCard>
-
-        <SurfaceCard>
-          <Box sx={{ px: 2.5, pt: 2, pb: 0.5 }}>
-            <Eyebrow>Shared charges</Eyebrow>
-          </Box>
-          {items.length === 0 ? (
-            <Typography variant="paragraph" sx={{ color: 'text.secondary', px: 2.5, pt: 1, pb: 3 }}>
-              No shared charges in {monthLabel(month.year, month.month)}.
+        <Row justify="between" align="center" gap={2} sx={{ px: 2.5, py: 2.5, borderBottom: '1px solid', borderColor: 'divider' }}>
+          <Row gap={1.5} align="center">
+            {!square && <MemberAvatar member={debtor} size={40} />}
+            <Typography variant="title">
+              {square
+                ? 'You’re settled up'
+                : `${debtor.id === me.id ? 'You' : firstName(debtor)} ${debtor.id === me.id ? 'owe' : 'owes'} ${creditor.id === me.id ? 'you' : firstName(creditor)} ${fmtMoney(outstanding.amount)}`}
             </Typography>
-          ) : (
-            items.map((item, i) => (
-              <ListRow key={item.transactionId} last={i === items.length - 1 && settlements.length === 0}>
-                <Stack sx={{ flex: 1, minWidth: 0 }}>
-                  <Typography variant="bodyStrong" noWrap>
-                    {item.merchant}
-                  </Typography>
-                  <Typography variant="label" noWrap sx={{ color: 'text.secondary' }}>
-                    {fmtDay(item.date)} · Paid by {labelFor(item.payerUserId)}
-                    {item.owed !== item.amount && ` · ${fmtMoney(item.amount)} total`}
-                  </Typography>
-                </Stack>
-                <Typography variant="bodyStrong" sx={{ width: 96, textAlign: 'right', ...tabularNums }}>
-                  {fmtMoney(item.owed)}
-                </Typography>
-              </ListRow>
-            ))
+          </Row>
+          {!square && (
+            <Button variant="contained" onClick={() => setSettleOpen(true)} sx={{ flex: 'none' }}>
+              Settle up
+            </Button>
           )}
+        </Row>
 
-          <ExitList key={`${month.year}-${month.month}`} grow>
-            {settlements.length > 0 && (
-              <Box key="settlements">
-                <Box sx={{ px: 2.5, pt: 2, pb: 0.5 }}>
-                  <Eyebrow>Payments</Eyebrow>
-                </Box>
-                <ExitList grow>
-                  {settlements.map((s, i) => (
-                    <ListRow key={s.id} last={i === settlements.length - 1}>
-                      <Stack sx={{ flex: 1, minWidth: 0 }}>
-                        <Typography variant="bodyStrong" noWrap>
-                          {s.fromUserId === me.id ? 'You' : firstName(partner)} paid{' '}
-                          {labelFor(s.toUserId)}
-                        </Typography>
-                        <Typography variant="label" noWrap sx={{ color: 'text.secondary' }}>
-                          {fmtDay(s.date)}
-                          {s.note ? ` · ${s.note}` : ''}
-                        </Typography>
-                      </Stack>
-                      <IconButton
-                        size="small"
-                        aria-label={`Delete the ${fmtMoney(s.amount)} payment`}
-                        onClick={(e) => e.detail < 2 && remove(s)}
-                      >
-                        <DeleteOutlineIcon fontSize="small" />
-                      </IconButton>
-                      <Typography variant="bodyStrong" sx={{ width: 96, textAlign: 'right', ...tabularNums }}>
-                        {fmtMoney(s.amount)}
+        <Band title="Shared charges" />
+        {items.length === 0 ? (
+          <Typography variant="paragraph" sx={{ color: 'text.secondary', px: 2.5, py: 2.5 }}>
+            No shared charges in {monthLabel(month.year, month.month)}.
+          </Typography>
+        ) : (
+          items.map((item) => (
+            <ListRow key={item.transactionId}>
+              <Stack sx={{ flex: 1, minWidth: 0 }}>
+                <Typography variant="bodyStrong" noWrap>
+                  {item.merchant}
+                </Typography>
+                <Typography variant="label" noWrap sx={{ color: 'text.secondary' }}>
+                  {fmtDay(item.date)} · Paid by {labelFor(item.payerUserId)}
+                  {item.owed !== item.amount && ` · ${fmtMoney(item.amount)} total`}
+                </Typography>
+              </Stack>
+              <Typography variant="bodyStrong" sx={{ width: 96, textAlign: 'right', ...tabularNums }}>
+                {fmtMoney(item.owed)}
+              </Typography>
+            </ListRow>
+          ))
+        )}
+
+        <ExitList key={`${month.year}-${month.month}`} grow>
+          {settlements.length > 0 && (
+            <Box key="settlements">
+              <Band title="Payments" />
+              <ExitList grow>
+                {settlements.map((s) => (
+                  <ListRow key={s.id}>
+                    <Stack sx={{ flex: 1, minWidth: 0 }}>
+                      <Typography variant="bodyStrong" noWrap>
+                        {s.fromUserId === me.id ? 'You' : firstName(partner)} paid{' '}
+                        {labelFor(s.toUserId)}
                       </Typography>
-                    </ListRow>
-                  ))}
-                </ExitList>
-              </Box>
-            )}
-          </ExitList>
-        </SurfaceCard>
+                      <Typography variant="label" noWrap sx={{ color: 'text.secondary' }}>
+                        {fmtDay(s.date)}
+                        {s.note ? ` · ${s.note}` : ''}
+                      </Typography>
+                    </Stack>
+                    <IconButton
+                      size="small"
+                      aria-label={`Delete the ${fmtMoney(s.amount)} payment`}
+                      onClick={(e) => e.detail < 2 && remove(s)}
+                    >
+                      <DeleteOutlineIcon fontSize="small" />
+                    </IconButton>
+                    <Typography variant="bodyStrong" sx={{ width: 96, textAlign: 'right', ...tabularNums }}>
+                      {fmtMoney(s.amount)}
+                    </Typography>
+                  </ListRow>
+                ))}
+              </ExitList>
+            </Box>
+          )}
+        </ExitList>
       </LoadingArea>
 
       {settling && (

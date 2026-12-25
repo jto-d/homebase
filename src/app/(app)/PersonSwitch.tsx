@@ -3,7 +3,7 @@
 import Box from '@mui/material/Box'
 import { MemberAvatar } from '@/components/MemberAvatar'
 import { firstName } from '@/lib/members'
-import { COARSE, HOVER, tabularNums, TOUCH_SIZE, type LayoutSx } from '@/lib/sx'
+import { COARSE, HOVER, tabularNums, type LayoutSx } from '@/lib/sx'
 import { motion, radius } from '@/lib/tokens'
 import { useHousehold } from './HouseholdContext'
 import { focusRing } from './navItems'
@@ -28,7 +28,7 @@ export function PersonSwitch({
   ]
 
   return (
-    <Box component="fieldset" aria-label="Person" sx={{ display: 'flex', border: 0, p: 0, m: 0, minWidth: 0, ...sx }}>
+    <Box component="fieldset" aria-label="Person" sx={{ display: 'flex', gap: 0.5, border: 0, p: 0, m: 0, minWidth: 0, ...sx }}>
       {options.map(({ id, label, member }) => {
         const active = id === value
         return (
@@ -42,18 +42,19 @@ export function PersonSwitch({
               display: 'inline-flex',
               alignItems: 'center',
               gap: 0.75,
-              height: 40,
-              [COARSE]: { height: TOUCH_SIZE },
+              position: 'relative',
+              height: 26,
+              [COARSE]: { height: 32, '&::after': { content: '""', position: 'absolute', inset: '-7px 0' } },
               px: 1.25,
-              border: 0,
-              borderRadius: radius.control,
-              bgcolor: 'transparent',
+              border: '1px solid',
+              borderColor: active ? 'outline' : 'divider',
+              borderRadius: radius.pill,
+              bgcolor: active ? 'hover.control' : 'transparent',
               cursor: 'pointer',
-              typography: 'bodyStrong',
+              typography: 'label',
               fontFamily: 'inherit',
-              fontWeight: 500,
-              color: active ? 'text.primary' : 'text.tertiary',
-              transition: `color ${motion.fast}`,
+              color: active ? 'text.primary' : 'text.secondary',
+              transition: ['background-color', 'border-color', 'color'].map((p) => `${p} ${motion.fast}`).join(', '),
               [HOVER]: { '&:hover': { color: 'text.primary' } },
               '&:active': { color: 'text.primary' },
               ...tabularNums,
@@ -61,8 +62,8 @@ export function PersonSwitch({
             }}
           >
             {member && (
-              <Box component="span" sx={{ display: 'flex', opacity: active ? 1 : 0.5, transition: `opacity ${motion.fast}` }}>
-                <MemberAvatar member={member} size={20} />
+              <Box component="span" sx={{ display: 'flex', ml: -0.5 }}>
+                <MemberAvatar member={member} size={16} />
               </Box>
             )}
             {label}

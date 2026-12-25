@@ -37,6 +37,7 @@ export function readDesign() {
     spacing: Record<string, string>
     motion: Record<string, { duration: string; timingFunction: string }>
     shadows: Record<string, string>
+    gradients: Record<string, string>
     icons: Record<string, string>
     deprecated: { typography: Record<string, string> }
   }
@@ -58,12 +59,13 @@ export function generateTokens(): string {
   })
 
   const out: [name: string, value: unknown][] = [
-    ['palette', { ...roles, grey: primitive.zinc }],
+    ['palette', { ...roles, grey: primitive.grey }],
     ['typography', design.typography],
     ['typographyAliases', Object.fromEntries(aliases)],
     ['radius', design.rounded],
     ['space', named(design.spacing)],
     ['shadow', design.shadows],
+    ['gradient', design.gradients],
     ['motion', mapValues(design.motion, (m) => `${m.duration} ${m.timingFunction}`)],
     ['icon', mapValues(design.icons, parseFloat)],
     [

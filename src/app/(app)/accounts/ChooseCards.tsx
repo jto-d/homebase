@@ -4,7 +4,7 @@ import Button from '@mui/material/Button'
 import MenuItem from '@mui/material/MenuItem'
 import TextField from '@mui/material/TextField'
 import Typography from '@mui/material/Typography'
-import { Row, Stack, SurfaceCard } from '@/components/ui'
+import { Row, Stack } from '@/components/ui'
 import { plural } from '@/lib/format'
 import { memberLabel } from '@/lib/members'
 import { inputText, truncate } from '@/lib/sx'
@@ -43,7 +43,7 @@ export function ChooseCards({
 
   if (!open) {
     return (
-      <Row justify="between" gap={2} sx={{ typography: 'body', color: 'text.secondary' }}>
+      <Row justify="between" gap={2} sx={{ px: 2.5, py: 1, borderBottom: '1px solid', borderColor: 'divider', typography: 'body', color: 'text.secondary' }}>
         {plural(accounts.length, 'card')} not named yet, so {accounts.length === 1 ? 'it isn’t' : 'they aren’t'} counted here.
         <Button size="small" onClick={() => setOpen(true)}>
           Choose
@@ -58,7 +58,7 @@ export function ChooseCards({
     })
 
   return (
-    <SurfaceCard>
+    <Box component="section" aria-label="Choose cards" sx={{ borderBottom: '1px solid', borderColor: 'divider' }}>
       <Row justify="between" gap={2} wrap sx={{ px: 2.5, py: 2 }}>
         <Stack gap={0.5} sx={{ flex: '1 1 280px' }}>
           <Typography variant="panelTitle" component="h2">
@@ -125,6 +125,6 @@ export function ChooseCards({
           </Row>
         )
       })}
-    </SurfaceCard>
+    </Box>
   )
 }

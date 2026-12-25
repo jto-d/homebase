@@ -33,7 +33,6 @@ export function SearchField({ value, onSearch }: { value: string; onSearch: (q: 
 
   return (
     <TextField
-      fullWidth
       size="small"
       type="search"
       placeholder="Search every month"
@@ -63,7 +62,11 @@ export function SearchField({ value, onSearch }: { value: string; onSearch: (q: 
       }}
       sx={{
         ...inputText,
-        '& .MuiOutlinedInput-root': { bgcolor: 'background.paper', minHeight: 40, [COARSE]: { minHeight: TOUCH_SIZE } },
+        flex: { xs: '1 1 100%', md: '0 1 280px' },
+        ml: -0.25,
+        '& .MuiOutlinedInput-root': { p: 0, minHeight: 32, [COARSE]: { minHeight: TOUCH_SIZE } },
+        '& .MuiOutlinedInput-root:not(.Mui-focused) .MuiOutlinedInput-notchedOutline': { borderColor: 'transparent' },
+        '& .MuiOutlinedInput-root.Mui-focused': { px: 1, ml: -1 },
         '& input::-webkit-search-cancel-button': { display: 'none' },
       }}
     />

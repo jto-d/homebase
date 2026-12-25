@@ -7,7 +7,7 @@ import { usePathname } from 'next/navigation'
 import { tabularNums } from '@/lib/sx'
 import { icon } from '@/lib/tokens'
 import { useHousehold } from './HouseholdContext'
-import { focusRing, NAV_ITEMS } from './navItems'
+import { focusRing, TAB_ITEMS } from './navItems'
 
 export function TabBar() {
   const pathname = usePathname()
@@ -30,7 +30,7 @@ export function TabBar() {
         borderColor: 'divider',
       }}
     >
-      {NAV_ITEMS.map(({ href, label, Icon }) => {
+      {TAB_ITEMS.map(({ href, label, Icon }) => {
         const active = pathname === href
         return (
           <Box
