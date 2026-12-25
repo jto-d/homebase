@@ -8,6 +8,7 @@ import { MAX_POINTS } from '@/lib/points'
 import { MAX_PRICE, SUBSCRIPTION_TYPES } from '@/lib/subscriptions'
 import { logRedemption, pointsSummary, removeRedemption, savePointsBalance } from '@/server/agentPoints'
 import { addTransaction, savePurchaseNote, setBudgets } from '@/server/agentWrites'
+import { saveBill } from '@/server/bills'
 import { proposeTransactions } from '@/server/briefing'
 import { inbox, personBudget, searchTransactions, spending, splitSummary } from '@/server/inbox'
 import { accessForToken, type Scope } from '@/server/mcpAuth'
@@ -34,9 +35,9 @@ ${BUYING}
 
 # Charges
 
-People approve charges on the Briefing page, and you prepare them. Call get_inbox, first match its waiting notes to charges with match_note, then save a suggestion for each charge that has no proposal yet with propose_transactions, whose description says how to decide the split. You don't need to ask first: nothing counts until a person approves it.
+People approve charges on the Briefing page, and you prepare them. Call get_inbox, first match its waiting notes to charges with match_note, then save a suggestion for each charge that has no proposal yet with propose_transactions, whose description says how to decide the split. Don't ask first: nothing counts until a person approves it.
 
-When a person tells you about a purchase they made, save it with save_note. Use get_spending for questions about how much someone spends.
+When a person tells you about a purchase they made, save it with save_note. Save a utility bill with save_bill. Use get_spending for questions about spending.
 
 # Subscriptions
 
@@ -412,7 +413,7 @@ const fullHandler = createMcpHandler(
       'add_transaction',
       {
         description:
-          'Add a charge the banks will not report, such as cash or Venmo. Never add a card charge: it arrives by itself, and would then count twice. It waits on the Briefing page and counts only once a person approves it. Use the returned id with propose_transactions to suggest its category and split.',
+          'Add a charge the banks will not report, such as cash or Venmo. For a utility bill use save_bill. Never add a card charge: it arrives by itself, and would then count twice. It waits on the Briefing page and counts only once a person approves it. Use the returned id with propose_transactions to suggest its category and split.',
         inputSchema: z.strictObject({
           merchant: z.string().trim().min(1).max(200),
           date: z.iso.date().describe('YYYY-MM-DD'),
@@ -423,6 +424,34 @@ const fullHandler = createMcpHandler(
         annotations: { readOnlyHint: false, destructiveHint: false },
       },
       (input, ctx) => respond(ctx, (viewer) => addTransaction(viewer, input))
+    )
+
+    server.registerTool(
+      'save_bill',
+      {
+        description:
+          "Save a utility bill the person gave you as a photo, PDF, screenshot or email, when the bank does not report its payment. Each line becomes its own charge on its own budget line, such as water, sewage, trash and fees. They wait on the Briefing page and count only once a person approves them. Read every amount from the bill and never guess one: if you can't read it, ask. The lines must add up to the total for this period, so leave out any balance carried over from an earlier bill, and take a credit off the line it belongs to. First call search_transactions for the company and for earlier utility charges. If its charges come from a bank account, don't save the bill: it would count twice. Otherwise reuse the names, categories and split of earlier bills. A bill for a month that already has these lines is refused.",
+        inputSchema: z.strictObject({
+          company: z.string().trim().min(2).max(100).describe('Who sent the bill'),
+          date: z.iso.date().describe('The date printed on the bill, not the due date, YYYY-MM-DD'),
+          total: money.min(0.01).describe('New charges on this bill, in dollars'),
+          lines: z
+            .array(
+              z.strictObject({
+                name: z.string().trim().min(1).max(200).describe('Short name, such as "Water"'),
+                category: z.string().describe('The most specific category path that fits, such as "Housing › Utilities › Water"'),
+                amount: money.min(0.01),
+              })
+            )
+            .min(1)
+            .max(20),
+          partnerPercent: partnerPercent.optional().describe('Suggested partner share of every line, 0-100. Leave out if unsure.'),
+          person: person.optional().describe('Who pays the bill: first name or email. Default: the caller.'),
+          another: z.boolean().default(false).describe('Set only when the person says this is a different bill from the one already saved that month'),
+        }),
+        annotations: { readOnlyHint: false, destructiveHint: false },
+      },
+      (input, ctx) => respond(ctx, (viewer) => saveBill(viewer, input))
     )
 
     server.registerTool(
