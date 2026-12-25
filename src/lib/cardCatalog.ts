@@ -51,6 +51,7 @@ export type CatalogPerk = PerkCycle & {
 export interface CardProduct {
   slug: string
   name: string
+  alsoCalled?: string
   issuer: string
   annualFee: number
   rewardsProgram: RewardsProgram | null
@@ -225,6 +226,7 @@ export const CARD_CATALOG: CardProduct[] = [
   {
     slug: 'chase-sapphire-preferred',
     name: 'Sapphire Preferred',
+    alsoCalled: 'CSP',
     issuer: 'Chase',
     annualFee: 95,
     rewardsProgram: 'chase-ultimate-rewards',
@@ -581,6 +583,7 @@ export const CARD_CATALOG: CardProduct[] = [
   {
     slug: 'amazon-prime-rewards',
     name: 'Prime Visa',
+    alsoCalled: 'Amazon',
     issuer: 'Chase',
     annualFee: 0,
     rewardsProgram: null,
@@ -590,6 +593,15 @@ export const CARD_CATALOG: CardProduct[] = [
 
 export function findProduct(design: string | null): CardProduct | undefined {
   return CARD_CATALOG.find((product) => product.slug === design)
+}
+
+const wordsOf = (text: string) => ` ${text.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()} `
+
+export function guessProduct(accountName: string): CardProduct | undefined {
+  const words = wordsOf(accountName)
+  return CARD_CATALOG.find(({ name, alsoCalled }) =>
+    [name, alsoCalled].some((called) => called && words.includes(wordsOf(called)))
+  )
 }
 
 export function setUpKey(perk: CatalogPerk): string {

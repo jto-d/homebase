@@ -130,3 +130,18 @@ export function perkStatus(perk: CatalogPerk, history: PerkHistory, today: strin
     nextUse: nextUse === null ? null : nextUse / 100,
   }
 }
+
+export function readPerk<Use extends PerkUse>(
+  terms: CatalogPerk,
+  history: Omit<PerkHistory, 'uses'> & { uses: Use[] },
+  today: string
+) {
+  const status = perkStatus(terms, history, today)
+  const uses = history.uses.filter(
+    ({ day }) =>
+      status.state !== 'unavailable' &&
+      (!status.countedFrom || day >= status.countedFrom) &&
+      (!status.lastDay || day <= status.lastDay)
+  )
+  return { terms, status, setUpOn: history.enrolledAt, uses }
+}

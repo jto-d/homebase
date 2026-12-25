@@ -139,7 +139,7 @@ On the client:
   `{ error }` instead of a crash.
 - Month and person live in the URL through `useUrlState`, except on Accounts, which has every account loaded
   and keeps the person in local state. Briefing already has both people's charges, so it
-  sets `ownerId` with `history.pushState` and skips the reload. Wrap what they select in `LoadingArea`,
+  sets `ownerId` with `history.pushState` and skips the reload. Accounts sets its tab (`view`) the same way. Wrap what they select in `LoadingArea`,
   which blocks edits to the old month while the next one loads.
 - Never call `history.pushState` in the same moment as an action, before or after: Next drops the refreshed data.
   Subscriptions waits until its dialog has closed.
@@ -402,6 +402,13 @@ still hold real old data, so never delete or rewrite old rows. Deleting a model 
   its uses back. Unlinked cards are not listed: old rows may be cards nobody has anymore.
 - Leave out perks that must be earned by spending or by a number of rides. Nothing records when they were earned.
 - `LAST_USE` counts four years from the last credit. `ONCE` is a membership to turn on by `endsOn`, not a credit.
+- The Perks tab lists what is left, by the day it ends (`src/lib/perkList.ts`). A credit whose membership isn't on is hidden,
+  and the membership stands in for it.
+- DoorDash is listed on one card per person and Instacart on one per household: the card whose membership was turned on last, else
+  the one worth most. For DoorDash, a card whose credit was used this period comes first.
+- The Global Entry fee is one row per person, whichever of their cards has it. "Use" saves it on the first of them, and one use on
+  any card hides the row.
+- Cards are named on the Perks tab from a guess (`guessProduct`). Nothing is saved until the person confirms it.
 - `CreditCard.plaidAccountId` is `PlaidAccount.id`, not Plaid's own `account_id` that `PlaidAccount.plaidAccountId` holds.
 
 ## MCP server

@@ -2,6 +2,7 @@ import type { Prisma } from '@prisma/client'
 import { toCents } from '@/lib/budget'
 import {
   findProduct,
+  guessProduct,
   setUpKey,
   takesSetUp,
   type CardProduct,
@@ -11,7 +12,7 @@ import {
 import { isoDay, parseDateOnly, possibleToday } from '@/lib/date'
 import { UserFacingError } from '@/lib/errors'
 import { fmtMoney } from '@/lib/format'
-import { perkStatus, type PerkStatus, type PerkUse } from '@/lib/perks'
+import { perkStatus, readPerk, type PerkStatus, type PerkUse } from '@/lib/perks'
 import { prisma } from '@/lib/prisma'
 import { assertMember } from './household'
 import { requireHousehold, type Viewer } from './session'
@@ -65,6 +66,7 @@ export interface CreditAccount {
   institutionName: string
   ownerId: string | null
   cardId: string | null
+  guess: string | null
 }
 
 export interface Cards {
@@ -94,24 +96,6 @@ function historyOf(product: CardProduct, perk: CatalogPerk, rows: readonly PerkR
   }
 }
 
-function perkOn(
-  product: CardProduct,
-  terms: CatalogPerk,
-  rows: readonly PerkRow[],
-  openedDate: Date | null,
-  today: string
-): CardPerk {
-  const history = historyOf(product, terms, rows, openedDate)
-  const status = perkStatus(terms, history, today)
-  const uses = history.uses.filter(
-    ({ day }) =>
-      status.state !== 'unavailable' &&
-      (!status.countedFrom || day >= status.countedFrom) &&
-      (!status.lastDay || day <= status.lastDay)
-  )
-  return { terms, status, setUpOn: history.enrolledAt, uses }
-}
-
 async function readCards(householdId: string) {
   const accounts = await prisma.plaidAccount.findMany({
     where: { item: { householdId }, type: 'credit', balance: { not: null } },
@@ -136,6 +120,7 @@ async function readCards(householdId: string) {
       institutionName: item.institutionName,
       ownerId: item.ownerId,
       cardId: creditCard && findProduct(creditCard.design) ? creditCard.id : null,
+      guess: guessProduct(`${nickname ?? ''} ${name}`)?.slug ?? null,
     })),
     cards: accounts.flatMap(({ id: accountId, name, nickname, mask, creditCard }) => {
       const product = creditCard && findProduct(creditCard.design)
@@ -153,7 +138,7 @@ async function readCards(householdId: string) {
         annualFee: product.annualFee,
         rewardsProgram: product.rewardsProgram,
         openedOn: openedDate && isoDay(openedDate),
-        perks: product.perks.map((terms) => perkOn(product, terms, perks, openedDate, today)),
+        perks: product.perks.map((terms) => readPerk(terms, historyOf(product, terms, perks, openedDate), today)),
       }
     }),
   })
@@ -176,70 +161,83 @@ function assertPastDay(day: string, earliest: string): void {
   if (day < earliest) throw new UserFacingError(`That date is too early: the earliest it can be is ${earliest}`)
 }
 
-export async function chooseCard(
+export interface CardChoice {
+  accountId: string
+  design: string | null
+  ownerId?: string | null
+}
+
+async function linkCard(
+  tx: Prisma.TransactionClient,
   householdId: string,
-  { accountId, design, ownerId }: { accountId: string; design: string | null; ownerId?: string | null }
-): Promise<{ cardId: string | null }> {
+  { accountId, design, ownerId }: CardChoice
+): Promise<void> {
   const product = findProduct(design)
   if (design !== null && !product) throw new UserFacingError('Pick a card from the list')
 
-  return prisma.$transaction(async (tx) => {
-    await tx.$queryRaw`SELECT id FROM "Household" WHERE id = ${householdId} FOR NO KEY UPDATE`
-    const account = await tx.plaidAccount.findFirst({
-      where: { id: accountId, type: 'credit', item: { householdId } },
-      select: { mask: true, item: { select: { ownerId: true } }, creditCard: true },
-    })
-    if (!account) throw new UserFacingError('Credit card account not found')
-    const { mask, item, creditCard: current } = account
-    const unlink = () => tx.creditCard.updateMany({ where: { plaidAccountId: accountId }, data: { plaidAccountId: null } })
-
-    if (!product) {
-      await unlink()
-      return { cardId: null }
-    }
-
-    const cardOwnerId = item.ownerId ?? ownerId ?? current?.ownerId
-    if (!cardOwnerId) throw new UserFacingError('Say whose card this is')
-    await assertMember(householdId, cardOwnerId, tx)
-
-    const lastFour = mask ?? undefined
-    if (current?.design === product.slug) {
-      await tx.creditCard.update({ where: { id: current.id }, data: { ownerId: cardOwnerId, lastFour } })
-      return { cardId: current.id }
-    }
-
-    await unlink()
-    const unlinked = await tx.creditCard.findMany({
-      where: {
-        householdId,
-        ownerId: cardOwnerId,
-        design: product.slug,
-        OR: [{ plaidAccountId: null }, ...(mask ? [{ plaidAccount: { balance: null }, lastFour: mask }] : [])],
-      },
-      orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
-      select: { id: true, lastFour: true, openedDate: true },
-    })
-    const reused =
-      unlinked.find((c) => c.lastFour && c.lastFour === mask) ?? unlinked.find((c) => !c.lastFour || !mask)
-    const linked = {
-      plaidAccountId: accountId,
-      lastFour,
-      openedDate: reused?.openedDate ?? current?.openedDate,
-    }
-    const card = reused
-      ? await tx.creditCard.update({ where: { id: reused.id }, data: linked })
-      : await tx.creditCard.create({
-          data: {
-            ...linked,
-            householdId,
-            ownerId: cardOwnerId,
-            design: product.slug,
-            name: product.name,
-            issuer: product.issuer,
-          },
-        })
-    return { cardId: card.id }
+  const account = await tx.plaidAccount.findFirst({
+    where: { id: accountId, type: 'credit', item: { householdId } },
+    select: { mask: true, item: { select: { ownerId: true } }, creditCard: true },
   })
+  if (!account) throw new UserFacingError('Credit card account not found')
+  const { mask, item, creditCard: current } = account
+  const unlink = () => tx.creditCard.updateMany({ where: { plaidAccountId: accountId }, data: { plaidAccountId: null } })
+
+  if (!product) {
+    await unlink()
+    return
+  }
+
+  const cardOwnerId = item.ownerId ?? ownerId ?? current?.ownerId
+  if (!cardOwnerId) throw new UserFacingError('Say whose card this is')
+  await assertMember(householdId, cardOwnerId, tx)
+
+  const lastFour = mask ?? undefined
+  if (current?.design === product.slug) {
+    await tx.creditCard.update({ where: { id: current.id }, data: { ownerId: cardOwnerId, lastFour } })
+    return
+  }
+
+  await unlink()
+  const unlinked = await tx.creditCard.findMany({
+    where: {
+      householdId,
+      ownerId: cardOwnerId,
+      design: product.slug,
+      OR: [{ plaidAccountId: null }, ...(mask ? [{ plaidAccount: { balance: null }, lastFour: mask }] : [])],
+    },
+    orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+    select: { id: true, lastFour: true, openedDate: true },
+  })
+  const reused =
+    unlinked.find((c) => c.lastFour && c.lastFour === mask) ?? unlinked.find((c) => !c.lastFour || !mask)
+  const linked = {
+    plaidAccountId: accountId,
+    lastFour,
+    openedDate: reused?.openedDate ?? current?.openedDate,
+  }
+  await (reused
+    ? tx.creditCard.update({ where: { id: reused.id }, data: linked })
+    : tx.creditCard.create({
+        data: {
+          ...linked,
+          householdId,
+          ownerId: cardOwnerId,
+          design: product.slug,
+          name: product.name,
+          issuer: product.issuer,
+        },
+      }))
+}
+
+export async function chooseCards(householdId: string, choices: readonly CardChoice[]): Promise<void> {
+  await prisma.$transaction(
+    async (tx) => {
+      await tx.$queryRaw`SELECT id FROM "Household" WHERE id = ${householdId} FOR NO KEY UPDATE`
+      for (const choice of choices) await linkCard(tx, householdId, choice)
+    },
+    { timeout: 20_000 }
+  )
 }
 
 export async function setCardOpened(

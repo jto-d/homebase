@@ -11,6 +11,12 @@ import type { Card } from '@/server/cards'
 import { useHousehold } from '../HouseholdContext'
 import { PanelSection } from '../PanelSection'
 
+export const cardOptions = CARD_CATALOG.map(({ slug, name }) => (
+  <MenuItem key={slug} value={slug}>
+    {name}
+  </MenuItem>
+))
+
 export type LinkedCard = Pick<Card, 'accountId' | 'design' | 'ownerId' | 'openedOn'> & { id: string | null }
 
 export interface CardEdits {
@@ -63,11 +69,7 @@ export function CardSection({
           sx={inputText}
         >
           <MenuItem value="">Not chosen</MenuItem>
-          {CARD_CATALOG.map(({ slug, name }) => (
-            <MenuItem key={slug} value={slug}>
-              {name}
-            </MenuItem>
-          ))}
+          {cardOptions}
         </TextField>
         {design && partner && account.ownerId === null && (
           <TextField

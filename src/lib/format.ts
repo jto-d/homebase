@@ -14,6 +14,10 @@ export function fmtDollars(amount: number): string {
   return '$' + Math.round(Math.abs(amount)).toLocaleString('en-US')
 }
 
+export function fmtShortMoney(amount: number): string {
+  return Number.isInteger(amount) ? fmtDollars(amount) : fmtMoney(amount)
+}
+
 export function fmtNet(n: number): string {
   return (n < 0 ? '−' : '') + fmtDollars(n)
 }
