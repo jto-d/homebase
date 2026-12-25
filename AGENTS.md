@@ -22,10 +22,12 @@ with screenshots of anything visible.
 
 **Run `pnpm lint` before every commit**, and don't commit until it passes.
 
-**Pushing to `main` deploys to production automatically. Migrations don't run with it: the user runs them.**
-Never run one against the live database. When a change includes a migration, say so before pushing and say
-which goes first: a new column has to exist before the code that reads it deploys, and a dropped column has
-to stay until the code that reads it is gone.
+**Pushing to `main` deploys to production automatically. Migrations don't run with it.** Claude runs them from the
+user's own checkout, where `.env` points at the live database, and only after the user approves that specific migration:
+say what it changes, wait for the yes, check `pnpm exec prisma migrate status` lists only what was approved, then run
+`pnpm exec prisma migrate deploy`. Never run `pnpm db:migrate` or `prisma db push` there: they can reset or rewrite live
+data. When a change includes a migration, say so before pushing and say which goes first: a new column has to exist
+before the code that reads it deploys, and a dropped column has to stay until the code that reads it is gone.
 
 ## What Homebase is
 
@@ -324,7 +326,13 @@ split rows instead of building another badge.
 - A price typed by hand is not a price change. Only two different charges are.
 - Marking one cancelled changes nothing at the company. The app never claims it does.
 - Briefing warns 5 days before a yearly renewal, to the payer and to whoever shares it. "Show more" never hides these.
-- Subscriptions change no budget. Budget's line is that person's share of the month.
+- A budget line whose name has the word "Subscriptions" follows them (`subscriptionsLine`): its budget is that person's share of
+  what is due that month. A typed amount replaces it for one month, and clearing it (`budget: null`) goes back.
+- `inBudget: false` keeps a subscription out of that line because another line covers it. Budget's side panel still counts it.
+- `saveExpected` saves the current month's amount after a sync and after any edit to a subscription, so past months don't change
+  with later prices. "Current" is UTC, as for balances.
+- Copying another month's or person's amounts skips that line. A month where nothing else is planned still counts as `empty`.
+- `since` is when a subscription first charged. Without it, one with no statement name would leave the current month once its date passes.
 
 **Plaid**
 

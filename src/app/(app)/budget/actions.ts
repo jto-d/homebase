@@ -22,7 +22,7 @@ export const deleteNode = action(z.object({ id }), ({ householdId }, input) =>
   budget.deleteBudgetNode(householdId, input)
 )
 
-export const setNodeBudget = action(z.object({ id, ...monthFields, budget: amount }), ({ householdId }, input) =>
+export const setNodeBudget = action(z.object({ id, ...monthFields, budget: amount.nullable() }), ({ householdId }, input) =>
   budget.setNodeBudget(householdId, input)
 )
 

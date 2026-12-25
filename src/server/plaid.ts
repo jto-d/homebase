@@ -13,6 +13,7 @@ import { publicMessage, UserFacingError } from '@/lib/errors'
 import { plaidClient, plaid, SIGN_IN_AGAIN, upsertPlaidAccounts } from '@/lib/plaid'
 import { addDays, budgetStartOf, isoDay, monthRange, parseDateOnly, utcToday } from '@/lib/date'
 import { saveBalances } from './balances'
+import { saveExpected } from './expected'
 import { reopenRefunded } from './refunds'
 import { assertMember } from './household'
 import { requireHousehold } from './session'
@@ -66,6 +67,7 @@ export async function syncBanks(householdId: string): Promise<void> {
 
   await Promise.all(items.map((item) => syncBank(item, cutoff)))
   await prisma.$transaction((tx) => saveBalances(tx, householdId))
+  await saveExpected(householdId)
 }
 
 async function claim(id: string): Promise<PlaidItem | null> {

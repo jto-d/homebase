@@ -12,7 +12,7 @@ import MoreHorizIcon from '@mui/icons-material/MoreHoriz'
 import { CatGlyph, Chevron, EditableMoney, ExitList, Row } from '@/components/ui'
 import type { BudgetTreeNode } from '@/lib/budget'
 import { isOver } from '@/lib/closing'
-import { clamp01, fmtDollars } from '@/lib/format'
+import { clamp01, fmtDollars, plural } from '@/lib/format'
 import { COARSE, HOVER, tabularNums, TOUCH_SIZE } from '@/lib/sx'
 import { icon, motion, radius } from '@/lib/tokens'
 import { Left } from './Left'
@@ -92,7 +92,21 @@ function Covered() {
   )
 }
 
-function NodeMenu({ label, addLabel, onAdd, onDelete }: { label: string; addLabel?: string; onAdd: () => void; onDelete: () => void }) {
+function NodeMenu({
+  label,
+  addLabel,
+  onAdd,
+  expected,
+  onUseExpected,
+  onDelete,
+}: {
+  label: string
+  addLabel?: string
+  onAdd: () => void
+  expected?: number
+  onUseExpected?: () => void
+  onDelete: () => void
+}) {
   const [anchor, setAnchor] = useState<HTMLElement | null>(null)
   const choose = (run: () => void) => () => {
     setAnchor(null)
@@ -119,6 +133,7 @@ function NodeMenu({ label, addLabel, onAdd, onDelete }: { label: string; addLabe
         transformOrigin={{ vertical: 'top', horizontal: 'right' }}
         slotProps={{ list: { dense: true } }}
       >
+        {expected != null && onUseExpected && <MenuItem onClick={choose(onUseExpected)}>Use expected {fmtDollars(expected)}</MenuItem>}
         {addLabel && <MenuItem onClick={choose(onAdd)}>{addLabel}</MenuItem>}
         <MenuItem onClick={choose(onDelete)} sx={{ color: 'error.main' }}>
           Delete
@@ -151,7 +166,7 @@ export function BudgetList({
   onAdd: (parentId: string) => void
   onRename: (id: string, label: string) => void
   onDelete: (node: BudgetTreeNode) => void
-  onBudget: (id: string, value: number) => void
+  onBudget: (node: BudgetTreeNode, value: number | null) => void
   onSpent: (id: string, value: number) => void
   onLimit: (node: BudgetTreeNode, value: number) => void
 }) {
@@ -180,6 +195,8 @@ export function BudgetList({
 
   const row = (node: BudgetTreeNode, depth: 1 | 2) => {
     const parent = node.children.length > 0
+    const expected = parent ? null : node.expected
+    const replaced = expected != null && node.budget !== expected.total
     return (
       <Row key={node.id} sx={{ ...line, columnGap: { xs: 0.75, sm: 1.25 }, pl: depth === 2 ? 5 : 1.5 }}>
         <Ring node={node} monthOver={monthOver} />
@@ -188,6 +205,14 @@ export function BudgetList({
         <Row sx={{ ml: 'auto', flex: 'none', columnGap: { xs: 0.25, sm: 1.5 } }}>
           <Box sx={{ display: { xs: 'none', sm: 'block' } }}>
             {isOver(node) && !monthOver && <Covered />}
+            {expected != null && expected.count > 0 && !isOver(node) && (
+              <Typography
+                variant="label"
+                sx={{ display: 'none', color: 'text.secondary', [`@container (min-width: ${LIMIT_FITS}px)`]: { display: 'block' }, ...tabularNums }}
+              >
+                {replaced ? `Expected ${fmtDollars(expected.total)}` : `From ${plural(expected.count, 'subscription')}`}
+              </Typography>
+            )}
             {node.isSavings && node.annualLimit != null && (
               <Row gap={0} sx={{ display: 'none', '& button': { minWidth: 0 }, [`@container (min-width: ${LIMIT_FITS}px)`]: { display: 'flex' } }}>
                 <Typography variant="label" sx={{ color: 'text.secondary', ...tabularNums }}>
@@ -226,7 +251,8 @@ export function BudgetList({
               <EditableMoney
                 label={`${node.label}, budget`}
                 value={node.budget}
-                onChange={(v) => onBudget(node.id, v)}
+                onChange={(v) => onBudget(node, v)}
+                onClear={expected ? () => onBudget(node, null) : undefined}
                 size={13}
                 color="text.secondary"
               />
@@ -239,6 +265,8 @@ export function BudgetList({
             label={node.label}
             addLabel={depth === 1 ? 'Add line' : undefined}
             onAdd={() => add(node.id)}
+            expected={replaced ? expected.total : undefined}
+            onUseExpected={() => onBudget(node, null)}
             onDelete={() => onDelete(node)}
           />
         </Row>

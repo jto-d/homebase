@@ -20,6 +20,8 @@ const fields = {
   names: z.array(z.string().max(100)).max(20),
   unseen: z.boolean(),
   cancelledOn: z.iso.date().nullable(),
+  since: z.iso.date(),
+  inBudget: z.boolean(),
 }
 
 export const add = action(z.object(fields), ({ householdId }, input) => subscriptions.addSubscription(householdId, input))
