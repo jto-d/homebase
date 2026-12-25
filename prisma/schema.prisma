@@ -223,6 +223,11 @@ model Subscription {
   /// date moves on without a charge.
   unseen         Boolean   @default(false)
   cancelledOn    DateTime? @db.Date
+  /// The day it first charges. It counts in no month before this one.
+  since          DateTime  @default(now()) @db.Date
+  /// Counts in the budget line called Subscriptions. False = another line covers
+  /// it, like a gym under Fitness.
+  inBudget       Boolean   @default(true)
   createdAt      DateTime  @default(now())
 
   householdId String
@@ -324,6 +329,9 @@ model BudgetNodeMonth {
   month       Int
   /// Nullable so a contribution-only write doesn't freeze this month's budget at $0.
   budget      Decimal? @db.Decimal(10, 2)
+  /// What this month's subscriptions came to, on the line that follows them. Used
+  /// when `budget` is null, so a past month keeps its amount. See `saveExpected`.
+  expected    Decimal? @db.Decimal(10, 2)
   /// A savings node's manually entered transfer for this month. Only meaningful
   /// on a savings node, where it *replaces* derived spend rather than adding to
   /// it — see `BudgetNode.isSavings`.
