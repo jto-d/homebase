@@ -10,12 +10,14 @@ import AddIcon from '@mui/icons-material/AddOutlined'
 import { LinkBankDialog } from '@/components/LinkBankDialog'
 import { Stack } from '@/components/ui'
 import { attempt } from '@/lib/attempt'
+import { today } from '@/lib/date'
 import { firstName } from '@/lib/members'
 import { clearError, showDone, showError } from '@/lib/notify'
 import { radius, shadow } from '@/lib/tokens'
 import { useHeld } from '@/lib/useHeld'
 import type { Account } from '@/server/accounts'
 import type { ActionResult } from '@/server/action'
+import type { Cards } from '@/server/cards'
 import { BankStatus } from '../BankStatus'
 import { DetailsSheet } from '../DetailsSheet'
 import { useHousehold } from '../HouseholdContext'
@@ -26,13 +28,16 @@ import { AccountList, rowId } from './AccountList'
 import { groupByKind, totalOf } from './accounts'
 import {
   addManualAccount,
+  chooseCard,
   createInvestmentLinkToken,
   deleteManualAccount,
   linkInvestmentAccount,
   renameAccount,
+  setCardOpened,
   setManualBalance,
 } from './actions'
 import { AddAccountDialog } from './AddAccountDialog'
+import type { LinkedCard } from './CardSection'
 import { DeleteAccountDialog } from './DeleteAccountDialog'
 import { Banks, NetWorth, Owners } from './Overview'
 
@@ -48,9 +53,17 @@ function applyEdit(accounts: Account[], edit: Edit): Account[] {
   return accounts.map((a) => (a.id === edit.id ? { ...a, balance: edit.balance, typedAt } : a))
 }
 
-export function AccountsView({ accounts: saved }: { accounts: Account[] }) {
+type CardEdit = Pick<LinkedCard, 'accountId'> & { card: LinkedCard | null }
+
+function applyCardEdit(cards: LinkedCard[], { accountId, card }: CardEdit): LinkedCard[] {
+  return [...cards.filter((c) => c.accountId !== accountId), ...(card ? [card] : [])]
+}
+
+export function AccountsView({ accounts: saved, cards }: { accounts: Account[]; cards: Record<string, Cards> }) {
   const { me, partner, members, banks } = useHousehold()
   const [edited, showEdit] = useOptimistic(saved, applyEdit)
+  const { cards: savedCards } = cards[today()] ?? Object.values(cards).at(-1)!
+  const [linkedCards, showCardEdit] = useOptimistic<LinkedCard[], CardEdit>(savedCards, applyCardEdit)
   const [, startTransition] = useTransition()
   const [adding, setAdding] = useState<'account' | 'bank' | null>(null)
   const [deleting, setDeleting] = useState<Account | null>(null)
@@ -85,15 +98,37 @@ export function AccountsView({ accounts: saved }: { accounts: Account[] }) {
     })
   }
 
-  function save(edit: Edit, fire: () => Promise<ActionResult<unknown>>) {
+  function save(show: () => void, fire: () => Promise<ActionResult<unknown>>) {
     startTransition(async () => {
-      showEdit(edit)
+      show()
       await send(fire())
     })
   }
 
   const onBalance = (a: Account, amount: number) =>
-    save({ id: a.id, balance: a.kind === 'credit' ? 0 - amount : amount }, () => setManualBalance({ id: a.id, amount }))
+    save(
+      () => showEdit({ id: a.id, balance: a.kind === 'credit' ? 0 - amount : amount }),
+      () => setManualBalance({ id: a.id, amount })
+    )
+
+  function onChooseCard(accountId: string, design: string | null, ownerId: string) {
+    const current = linkedCards.find((c) => c.accountId === accountId)
+    const id = current?.design === design ? current.id : null
+    const card = design === null ? null : { id, accountId, design, ownerId, openedOn: current?.openedOn ?? null }
+    save(
+      () => showCardEdit({ accountId, card }),
+      () => chooseCard({ accountId, design, ownerId })
+    )
+  }
+
+  function onCardOpened(cardId: string, day: string | null) {
+    const card = linkedCards.find((c) => c.id === cardId)
+    if (!card) return
+    save(
+      () => showCardEdit({ accountId: card.accountId, card: { ...card, openedOn: day } }),
+      () => setCardOpened({ cardId, day })
+    )
+  }
 
   async function onAdd(input: Parameters<typeof addManualAccount>[0]): Promise<string | null> {
     const { error } = await attempt(addManualAccount(input))
@@ -109,7 +144,7 @@ export function AccountsView({ accounts: saved }: { accounts: Account[] }) {
     const neighbor = (listed[at + 1] ?? listed[at - 1])?.id
     setDeleting(null)
     setOpenId(null)
-    save({ id, deleted: true }, () => deleteManualAccount({ id }))
+    save(() => showEdit({ id, deleted: true }), () => deleteManualAccount({ id }))
     setTimeout(() => focusRow(neighbor))
   }
 
@@ -137,6 +172,9 @@ export function AccountsView({ accounts: saved }: { accounts: Account[] }) {
       onRename={(name) => onRename(open.id, name)}
       onBalance={(amount) => onBalance(open, amount)}
       onDelete={() => setDeleting(open)}
+      card={linkedCards.find((c) => c.accountId === open.id)}
+      onChoose={(design, ownerId) => onChooseCard(open.id, design, ownerId)}
+      onOpened={onCardOpened}
       onClose={close}
     />
   ) : null

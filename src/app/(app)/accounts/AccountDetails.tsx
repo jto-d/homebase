@@ -14,6 +14,7 @@ import { useHousehold } from '../HouseholdContext'
 import { PanelSection } from '../PanelSection'
 import { PayerAvatar } from '../transactions/PayerAvatar'
 import { daysSinceTyped, oldSince, whereHeld } from './accounts'
+import { CardSection, type CardEdits, type LinkedCard } from './CardSection'
 import { PanelHead } from './PanelHead'
 
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
@@ -29,12 +30,15 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
 
 export function AccountDetails({
   account,
+  card,
   onRename,
   onBalance,
   onDelete,
   onClose,
-}: {
+  ...cardEdits
+}: CardEdits & {
   account: Account
+  card: LinkedCard | undefined
   onRename: (name: string) => void
   onBalance: (amount: number) => void
   onDelete: () => void
@@ -125,6 +129,8 @@ export function AccountDetails({
           </Button>
         )}
       </PanelSection>
+
+      {kind === 'credit' && !typedAt && <CardSection account={account} card={card} {...cardEdits} />}
 
       {kind === 'investment' && !typedAt && (
         <PanelSection title="Holdings">

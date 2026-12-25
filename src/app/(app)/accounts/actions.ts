@@ -8,6 +8,7 @@ import {
   renameAccount as rename,
   setManualBalance as setBalance,
 } from '@/server/accounts'
+import { chooseCard as choose, setCardOpened as setOpened } from '@/server/cards'
 import { ACCOUNT_TYPE_NAMES, MAX_BALANCE } from '@/lib/accountTypes'
 import { createPlaidLinkToken, linkedAccount, linkPlaidItem } from '@/server/plaid'
 
@@ -43,4 +44,14 @@ export const setManualBalance = action(
 export const deleteManualAccount = action(
   z.object({ id: z.string() }),
   ({ householdId }, { id }) => deleteManual(householdId, id)
+)
+
+export const chooseCard = action(
+  z.object({ accountId: z.string(), design: z.string().nullable(), ownerId: z.string() }),
+  ({ householdId }, input) => choose(householdId, input)
+)
+
+export const setCardOpened = action(
+  z.object({ cardId: z.string(), day: z.string().nullable() }),
+  ({ householdId }, input) => setOpened(householdId, input)
 )
