@@ -22,10 +22,12 @@ with screenshots of anything visible.
 
 **Run `pnpm lint` before every commit**, and don't commit until it passes.
 
-**Pushing to `main` deploys to production automatically. Migrations don't run with it: the user runs them.**
-Never run one against the live database. When a change includes a migration, say so before pushing and say
-which goes first: a new column has to exist before the code that reads it deploys, and a dropped column has
-to stay until the code that reads it is gone.
+**Pushing to `main` deploys to production automatically. Migrations don't run with it.** Claude runs them from the
+user's own checkout, where `.env` points at the live database, and only after the user approves that specific migration:
+say what it changes, wait for the yes, check `pnpm exec prisma migrate status` lists only what was approved, then run
+`pnpm exec prisma migrate deploy`. Never run `pnpm db:migrate` or `prisma db push` there: they can reset or rewrite live
+data. When a change includes a migration, say so before pushing and say which goes first: a new column has to exist
+before the code that reads it deploys, and a dropped column has to stay until the code that reads it is gone.
 
 ## What Homebase is
 
