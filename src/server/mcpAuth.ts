@@ -2,19 +2,25 @@ import { createHash, timingSafeEqual } from 'node:crypto'
 import { prisma } from '@/lib/prisma'
 import type { Viewer } from './session'
 
+export type Scope = 'full' | 'perks'
+
+const ENTRY = /^\s*([^=\s]+)\s*=\s*([^=:\s]+)(:perks)?\s*$/
+
 const sha256 = (value: string) => createHash('sha256').update(value).digest()
 
-export async function viewerForToken(token: string | undefined): Promise<Viewer | null> {
+export async function accessForToken(
+  token: string | undefined
+): Promise<{ viewer: Viewer; scope: Scope } | null> {
   if (!token) return null
 
   const given = sha256(token)
-  let email: string | null = null
-  for (const pair of (process.env.MCP_TOKENS ?? '').split(',')) {
-    const [known, owner] = pair.split('=').map((part) => part.trim())
-    if (known && owner && timingSafeEqual(sha256(known), given)) email = owner
+  let owner: { email: string; scope: Scope } | null = null
+  for (const entry of (process.env.MCP_TOKENS ?? '').split(',')) {
+    const [, known, email, perks] = ENTRY.exec(entry) ?? []
+    if (known && email && timingSafeEqual(sha256(known), given)) owner = { email, scope: perks ? 'perks' : 'full' }
   }
-  if (!email) return null
+  if (!owner) return null
 
-  const user = await prisma.user.findUnique({ where: { email }, select: { id: true, householdId: true } })
-  return user && { userId: user.id, householdId: user.householdId }
+  const user = await prisma.user.findUnique({ where: { email: owner.email }, select: { id: true, householdId: true } })
+  return user && { viewer: { userId: user.id, householdId: user.householdId }, scope: owner.scope }
 }

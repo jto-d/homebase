@@ -388,7 +388,10 @@ spending questions and set budgets. **Homebase itself never calls an LLM.**
 - Only filed charges count in budgets (`filedWhere` in `budget.ts`). Any new spending query needs that filter.
 - Every tool gets its `Viewer` from the bearer token (`src/server/mcpAuth.ts`), never from an
   argument. `requireHousehold()` reads the browser session and doesn't work here.
-- `MCP_TOKENS` holds one token per person, as `<token>=<email>,<token>=<email>`. Empty rejects everything.
+- `MCP_TOKENS` holds `<token>=<email>` entries separated by commas, each with full access. `<token>=<email>:perks` limits
+  one to card perks, for a shopping agent run by someone else. Any other ending rejects that token. Empty rejects everything.
+- A tool is in `registerPerkTools` only if a perks token may call it; put every other tool in `fullHandler`. A perks
+  token must never get back an email, a charge, or the description of a recorded use.
 - Tool inputs are `z.strictObject`: a misspelled `partnerPercent` must fail, not be ignored.
 - Never return `PlaidItem` fields; the row holds the bank access token.
 
