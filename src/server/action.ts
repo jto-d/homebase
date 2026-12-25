@@ -19,11 +19,11 @@ export function action<S extends z.ZodType, T>(
     if (!input.success) return { error: 'That input is not valid' }
 
     try {
-      const data = await run(viewer, input.data)
-      if (refreshPage) refresh()
-      return { data }
+      return { data: await run(viewer, input.data) }
     } catch (error) {
       return { error: publicMessage(error) }
+    } finally {
+      if (refreshPage) refresh()
     }
   }
 }
