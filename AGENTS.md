@@ -268,6 +268,19 @@ split rows instead of building another badge.
 - Last week shows until Wednesday because weekend charges post late.
 - `/kitchen-sink` shows every Briefing component in development and is a 404 in production. Add new ones there.
 
+**Refunds**
+
+- `Transaction.amount` is what counts: the bill less `refund`. A refund counts in the month of the purchase, so it can change a
+  past month. Use `amount + refund` when you need the price, as subscriptions do.
+- Marking a refund as expected takes the money out at once. `refundSince` says it is still coming, and what is awaited is
+  `refund` less the refunds applied. Briefing asks after 30 days.
+- A fully refunded charge has an `amount` of 0 and counts as filed even with no splits. Its splits stay at 0, with the shares in
+  `refunded`, so that a refund that never comes can be put back exactly. Skip splits of 0 when counting charges.
+- A bank refund changes nothing until a person applies it on Briefing. `matchesFor` only offers charges by the same payer, and
+  a refund that fits no charge, such as a card's statement credit, is saved but never shown.
+- Banks linked before refunds were kept have a cursor past them. `readRefunds` reads the last 60 days once, and takes
+  only refunds, because reading charges again would bring back deleted ones.
+
 **Transactions**
 
 - The page is for reading. Approving a charge happens on Briefing or through an agent, never here; the details
@@ -315,7 +328,8 @@ split rows instead of building another badge.
 
 **Plaid**
 
-- A positive amount is money out. Zero or less is a refund or deposit, and is skipped.
+- A positive amount is money out. Money in is kept as a `Refund` unless Plaid files it under pay, transfers or loan payments
+  (`NOT_REFUNDS`).
 - Pending charges are skipped: their amount and id change before they post.
 - Save a sync cursor only after its writes commit, or a failed sync loses charges.
 - No page calls Plaid. Accounts reads the balances and holdings the last sync saved, so nothing else needs caching

@@ -3,6 +3,7 @@ import { possibleToday } from '@/lib/date'
 import type { Update, UpdateOf } from '@/lib/updates'
 import type { Digest } from '@/server/briefing'
 import type { WaitingNote } from '@/server/notes'
+import type { ArrivedRefund, ExpectedRefund } from '@/server/refunds'
 import type { Bank } from '@/server/plaid'
 
 export const alex = { id: 'u1', name: 'Alex', email: 'alex@example.com', color: 'teal' }
@@ -38,6 +39,8 @@ function charge(id: string, merchant: string, amount: number, more: Partial<Char
     amount,
     date: '2026-12-22',
     originalAmount: null,
+    refund: 0,
+    refundExpected: false,
     ownerId: alex.id,
     account: card,
     note: null,
@@ -211,7 +214,34 @@ export const oldBalance: UpdateOf<'balance'> = {
 
 const updates: Update[] = [renewal, pace, lastMonth, priceRise, runningHigh, lastWeek, oldBalance]
 
+function bought(id: string, merchant: string, date: string, bill: number, more: Partial<ExpectedRefund> = {}): ExpectedRefund {
+  return { id, merchant, date, ownerId: alex.id, bill, room: bill, expected: 0, since: null, filed: true, ...more }
+}
+
+export const awaitedRefund = bought('r1', 'Shoe Shop', '2026-12-18', 89.5, { expected: 89.5, since: '2026-12-20', filed: false })
+
+const refunded = { day: '2026-12-23', ownerId: alex.id }
+
+export const matchedRefund: ArrivedRefund = {
+  ...refunded,
+  id: 'm1',
+  merchant: 'Hardware Store',
+  amount: 132.6,
+  sure: true,
+  options: [bought('r2', 'Hardware Store', '2026-12-20', 132.6)],
+}
+
+export const unclearRefund: ArrivedRefund = {
+  ...refunded,
+  id: 'm2',
+  merchant: 'Corner Market',
+  amount: 12.4,
+  sure: false,
+  options: [bought('r3', 'Corner Market', '2026-12-21', 58.22), bought('r4', 'Corner Market', '2026-12-17', 76.9)],
+}
+
 export const sampleDigest: Digest = {
+  refunds: { arrived: [matchedRefund, unclearRefund], waiting: [awaitedRefund] },
   updates: Object.fromEntries(possibleToday().map((day) => [day, { [alex.id]: updates, [sam.id]: [paceNew] }])),
   agentRanAt: '2026-12-24T14:10:00.000Z',
   leaves: [alex, sam].flatMap(({ id }) => PATHS.map((path) => ({ ownerId: id, path }))),
