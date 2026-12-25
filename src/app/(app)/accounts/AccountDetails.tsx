@@ -8,6 +8,7 @@ import Typography from '@mui/material/Typography'
 import { Dot, EditableMoney, Row } from '@/components/ui'
 import { fmtDollars, fmtMoney, whenRan, whenUpdated } from '@/lib/format'
 import { memberLabel } from '@/lib/members'
+import type { BalanceHistory } from '@/lib/netWorth'
 import { inputText, tabularNums, truncate } from '@/lib/sx'
 import type { Account } from '@/server/accounts'
 import { useHousehold } from '../HouseholdContext'
@@ -15,6 +16,7 @@ import { PanelSection } from '../PanelSection'
 import { PayerAvatar } from '../transactions/PayerAvatar'
 import { daysSinceTyped, oldSince, whereHeld } from './accounts'
 import { CardSection, type CardEdits, type LinkedCard } from './CardSection'
+import { AccountTrend, type RangeChoice } from './Overview'
 import { PanelHead } from './PanelHead'
 
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
@@ -35,14 +37,18 @@ export function AccountDetails({
   onBalance,
   onDelete,
   onClose,
+  history,
+  range,
+  onRange,
   ...cardEdits
-}: CardEdits & {
+}: CardEdits & RangeChoice & {
   account: Account
   card: LinkedCard | undefined
   onRename: (name: string) => void
   onBalance: (amount: number) => void
   onDelete: () => void
   onClose: () => void
+  history: BalanceHistory
 }) {
   const { me, partner, members, banks } = useHousehold()
   const [name, setName] = useState(account.name)
@@ -94,6 +100,8 @@ export function AccountDetails({
           </Button>
         </Box>
       )}
+
+      <AccountTrend account={account} history={history} range={range} onRange={onRange} />
 
       <PanelSection title="Account">
         {partner && (
