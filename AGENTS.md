@@ -269,7 +269,7 @@ split rows instead of building another badge.
 - Buttons that file a charge skip clicks with `e.detail` of 2 or more. The filed group collapses, so the
   second half of a double-click would land on the next group's button.
 - `src/lib/updates.ts` decides which financial updates show, and holds every threshold. An update is a sentence, a
-  reason and at most one button, built on `UpdateShell`. The first three show; the rest are behind a button.
+  reason, a picture and at most one button, built on `UpdateShell`. The first three show; the rest are behind a button.
 - A card credit in its last 7 days comes first, but only if its owner paid for that kind of thing in the past 3 months.
   `kindsOfLine` (`src/lib/lineKinds.ts`) reads the kind from the budget line's own name, never its parent's. Lyft Bikes are not rides.
   It must be on the Perks tab and confirmed as turned on.
@@ -277,7 +277,13 @@ split rows instead of building another badge.
 - The server works updates out for every day it could be for the reader (`possibleToday`), and the browser picks its own.
 - `getDigest` seeds a budget for both people, so a charge can always be split.
 - Last week shows until Wednesday because weekend charges post late.
-- `/kitchen-sink` shows every Briefing component in development and is a 404 in production. Add new ones there.
+- `/kitchen-sink` shows every Briefing component in development and is a 404 in production. Add new ones there, and new pictures to
+  its Pictures section.
+- Every update and group has a picture beside it (`Beside`), from `briefing/pictures`. The picture never holds a fact the sentence or reason
+  leaves out, because `Picture` hides it from screen readers and gives them one line instead.
+- The month line adds up each day's charges (`daily`), without savings, so it ends on the same number as the budget. It stops at the
+  reader's today.
+- The circles beside a split question show how often each split was used, not in what order, so never call them "the last 5".
 
 **Refunds**
 

@@ -20,7 +20,7 @@ const sample = () => toast('Nothing was saved, this is a sample.')
 
 export function UpdateSection() {
   return (
-    <Section id="updates" title="Updates" intro="A sentence, a reason, and at most one button. Each shows only when it has something to say.">
+    <Section id="updates" title="Updates" intro="A sentence, a reason, at most one button, and a picture of the number that matters. Each shows only when it has something to say.">
       <Cell name="CreditsExpire" use="A card credit ends in the next 7 days, and its owner bought that kind of thing in the past 3 months. Always first.">
         <CreditsExpire update={credit} ownerId={alex.id} onUse={sample} />
       </Cell>

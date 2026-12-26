@@ -8,7 +8,7 @@ import { SplitShareDialog } from '@/app/(app)/transactions/SplitShareDialog'
 import { sumMoney } from '@/lib/budget'
 import { plural } from '@/lib/format'
 import { useHeld } from '@/lib/useHeld'
-import { alex, PATHS, sam } from './sample'
+import { alex, iconOf, PATHS, sam } from './sample'
 
 export function DemoDesk({
   charges: initial,
@@ -35,6 +35,7 @@ export function DemoDesk({
     solo,
     other: () => sam.name,
     paths: () => PATHS,
+    icon: (c) => iconOf(c.category),
     approve: (approved) => toast(`Approved ${plural(approved.length, 'charge')}. Nothing was saved, this is a sample.`),
     edit: change,
     customSplit: setSplitFor,
@@ -59,8 +60,8 @@ export function DemoDesk({
           initialCounterpartyAmount={
             toSplit.charges[0]!.partnerPercent == null ? null : sumMoney(toSplit.charges, partnerShare)
           }
-          submitLabel={toSplit.files ? 'File with this split' : 'Save'}
-          unsplitLabel={toSplit.files ? 'File, not split' : 'Not split'}
+          submitLabel={toSplit.files ? 'Approve with this split' : 'Save'}
+          unsplitLabel={toSplit.files ? 'Approve, not split' : 'Not split'}
           onSubmit={async (dollars) => {
             toSplit.onPick((dollars / total(toSplit.charges)) * 100)
             return null

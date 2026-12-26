@@ -7,6 +7,7 @@ import { monthOf } from '@/lib/date'
 import { fmtDay, fmtMoney, monthName } from '@/lib/format'
 import { tabularNums } from '@/lib/sx'
 import type { ArrivedRefund, ExpectedRefund } from '@/server/refunds'
+import { Trip } from './pictures/Trip'
 import { UpdateShell } from './updates/UpdateShell'
 
 function reason(refund: ArrivedRefund, charge: ExpectedRefund): string {
@@ -38,11 +39,14 @@ export function RefundArrived({
     return (
       <UpdateShell
         why={reason(refund, first)}
+        picture={
+          <Trip
+            from={{ title: fmtMoney(first.bill), caption: `Bought ${fmtDay(first.date)}` }}
+            to={{ title: fmtMoney(amount), caption: `Back ${fmtDay(refund.day)}` }}
+          />
+        }
         action={
-          <Row gap={0.5} sx={{ flex: 'none' }}>
-            <Button variant="subtle" size="small" onClick={(e) => e.detail < 2 && (others ? setPicking(true) : onIgnore())}>
-              {others ? 'Different charge' : 'Not this charge'}
-            </Button>
+          <Row gap={0.5} wrap>
             <Button
               variant="outlined"
               size="small"
@@ -50,6 +54,9 @@ export function RefundArrived({
               onClick={(e) => e.detail < 2 && onApply(first.id)}
             >
               Apply refund
+            </Button>
+            <Button variant="subtle" size="small" onClick={(e) => e.detail < 2 && (others ? setPicking(true) : onIgnore())}>
+              {others ? 'Different charge' : 'Not this charge'}
             </Button>
           </Row>
         }
@@ -62,7 +69,7 @@ export function RefundArrived({
   return (
     <UpdateShell
       why={`It arrived ${fmtDay(refund.day)}. Which charge was it for?`}
-      evidence={
+      action={
         <Row gap={1} wrap>
           {options.map((c) => (
             <Button key={c.id} variant="outlined" size="small" onClick={(e) => e.detail < 2 && onApply(c.id)} sx={tabularNums}>

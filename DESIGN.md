@@ -211,7 +211,7 @@ imported: `import { radius, shadow, motion, icon, space } from '@/lib/tokens'`.
 - **warning.main**: Warning alerts.
 - **warning.light**: Tint behind `warning.main`.
 - **success.main**, **success.light**: Success alerts.
-- **chart.spent**: Budget rings, the bars under "Over and under", the spending graph.
+- **chart.spent**: Budget rings, the bars under "Over and under", the spending graph, the pictures on Briefing.
   - Avoid: Icons and controls. It marks data, not actions, use `primary.main`.
 - **chart.warning**: The dot on a notice that needs attention.
 - **chart.over**: Rings and bars over budget, when the whole month is over.
@@ -277,6 +277,10 @@ Below the bar, a page is built from one of two shared parts in `src/app/(app)`:
 - **PanelLayout** for lists: rows run edge to edge with no card around them, and a 340px panel on the right shows a summary
   or the details of the open row. On phones the panel is left out, or goes `above` the list.
 - **PageColumn** for reading: a centered column for Briefing and Settings. Only here do blocks go in a `SurfaceCard`.
+
+On Briefing, each update and group has a picture beside its text, 236px wide, or below it on phones. Only the month gets a
+full-width chart. A picture shows one comparison: `chart.spent` for what matters, `text.disabled` and `outline` for the rest. It doesn't move
+or need a legend, and numbers sit next to what they measure. Leave it out when there is nothing to compare.
 
 Groups in a long list start with a `Band`. A page with nothing to show uses `EmptyState`.
 

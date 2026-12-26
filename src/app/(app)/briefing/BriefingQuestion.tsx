@@ -5,11 +5,15 @@ import Button from '@mui/material/Button'
 import Typography from '@mui/material/Typography'
 import { Row, Stack } from '@/components/ui'
 import { capitalize, fmtMoney } from '@/lib/format'
-import { focusOutline, tabularNums } from '@/lib/sx'
+import { firstName } from '@/lib/members'
+import { tabularNums } from '@/lib/sx'
+import { useHousehold } from '../HouseholdContext'
+import { Beside } from './Beside'
 import type { Desk } from './BriefingView'
 import { ChargeRow } from './ChargeRow'
-import { historyWords, leafName, splitWords, total, type Charge, type ChargeGroup } from './digest'
+import { historyWords, leafName, pastSplits, splitWords, total, type Charge, type ChargeGroup } from './digest'
 import { Expander } from './Expander'
+import { PastSplits } from './pictures/PastSplits'
 import { CategoryWord } from './Word'
 
 function Answers({ charges, desk }: { charges: Charge[]; desk: Desk }) {
@@ -73,56 +77,61 @@ export function BriefingQuestion({ group, desk }: { group: ChargeGroup; desk: De
   const { charges } = group
   const first = charges[0]
   const n = charges.length
+  const { me, members } = useHousehold()
+  const payer = members.find((m) => m.id === first.ownerId) ?? me
+  const payerIsMe = payer.id === me.id
+  const past = desk.solo ? null : pastSplits(first)
   const why = [first.reason, historyWords(charges, desk.other(first))].filter(Boolean)
 
   return (
-    <Stack
-      component="article"
-      tabIndex={-1}
-      gap={1}
-      sx={{ py: 2.5, borderTop: '1px solid', borderColor: 'divider', ...focusOutline }}
-    >
-      <Row justify="between" align="baseline" gap={2}>
-        <Typography variant="panelTitle" component="h3">
-          {ask(first, n, desk.solo)}
-        </Typography>
-        <Typography variant="bodyStrong" sx={tabularNums}>
-          {fmtMoney(total(charges))}
-        </Typography>
-      </Row>
-      {first.note && <Typography variant="body">&ldquo;{first.note}&rdquo;</Typography>}
-      {why.length > 0 && (
-        <Typography variant="body" sx={{ color: 'text.secondary', textWrap: 'pretty' }}>
-          {why.join(' ')}
-        </Typography>
-      )}
-      <Answers charges={charges} desk={desk} />
-      <Expander
-        count={n}
-        actions={
-          <>
-            <Button variant="subtle" size="small" onClick={() => desk.tell(charges)}>
-              {first.note ? 'Change the note' : 'Tell your agent'}
-            </Button>
-            {n === 1 && !first.refundExpected && (
-              <Button variant="subtle" size="small" onClick={() => desk.expectRefund(first)}>
-                Expecting a refund
+    <Beside
+      picture={past && <PastSplits splits={past} whose={payerIsMe ? 'Your' : `${firstName(payer)}’s`} />}
+      below={
+        <Expander
+          count={n}
+          actions={
+            <>
+              <Button variant="subtle" size="small" onClick={() => desk.tell(charges)}>
+                {first.note ? 'Change the note' : 'Tell your agent'}
               </Button>
-            )}
-          </>
-        }
-      >
-        {charges.map((c, i) => (
-          <ChargeRow
-            key={c.id}
-            charge={c}
-            desk={desk}
-            showReason={false}
-            last={i === n - 1}
-            below={n > 1 && <Answers charges={[c]} desk={desk} />}
-          />
-        ))}
-      </Expander>
-    </Stack>
+              {n === 1 && !first.refundExpected && (
+                <Button variant="subtle" size="small" onClick={() => desk.expectRefund(first)}>
+                  Expecting a refund
+                </Button>
+              )}
+            </>
+          }
+        >
+          {charges.map((c, i) => (
+            <ChargeRow
+              key={c.id}
+              charge={c}
+              desk={desk}
+              showReason={false}
+              last={i === n - 1}
+              below={n > 1 && <Answers charges={[c]} desk={desk} />}
+            />
+          ))}
+        </Expander>
+      }
+    >
+      <Stack gap={1} sx={{ minWidth: 0 }}>
+        <Row justify="between" align="baseline" gap={2}>
+          <Typography variant="panelTitle" component="h3">
+            {ask(first, n, desk.solo)}
+          </Typography>
+          <Typography variant="bodyStrong" sx={tabularNums}>
+            {fmtMoney(total(charges))}
+          </Typography>
+        </Row>
+        {first.note && <Typography variant="body">&ldquo;{first.note}&rdquo;</Typography>}
+        {why.length > 0 && (
+          <Typography variant="body" sx={{ color: 'text.secondary', textWrap: 'pretty' }}>
+            {why.join(' ')}
+          </Typography>
+        )}
+        <Answers charges={charges} desk={desk} />
+      </Stack>
+    </Beside>
   )
 }

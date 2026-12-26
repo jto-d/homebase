@@ -37,7 +37,7 @@ export async function getDigest() {
     updates,
     refunds,
     agentRanAt: lastRun._max.agentRanAt?.toISOString() ?? null,
-    leaves: leaves.map(({ ownerId, path }) => ({ ownerId, path })),
+    leaves: leaves.map(({ ownerId, path, icon }) => ({ ownerId, path, icon })),
     notes,
     charges: found.charges.map(({ filed, partnerAmount, payer, category: saved, proposal, ...charge }) => {
       const fits = ({ category, partnerPercent }: Answer) => {

@@ -10,16 +10,19 @@ import type { Bank } from '@/server/plaid'
 export const alex = { id: 'u1', name: 'Alex', email: 'alex@example.com', color: 'teal' }
 export const sam = { id: 'u2', name: 'Sam', email: 'sam@example.com', color: 'amber' }
 
-export const PATHS = [
-  'Housing › Utilities',
-  'Housing › Internet',
-  'Food › Groceries',
-  'Food › Restaurants',
-  'Transport › Transportation',
-  'Transport › Gas',
-  'Health › Medicine / supplements',
-  'Personal › Personal spending',
-]
+const ICONS: Record<string, string> = {
+  'Housing › Utilities': 'bolt',
+  'Housing › Internet': 'wifi',
+  'Food › Groceries': 'local_grocery_store',
+  'Food › Restaurants': 'restaurant',
+  'Transport › Transportation': 'directions_transit',
+  'Transport › Gas': 'local_gas_station',
+  'Health › Medicine / supplements': 'drugstore',
+  'Personal › Personal spending': 'shopping_bag',
+}
+
+export const PATHS = Object.keys(ICONS)
+export const iconOf = (path: string | null) => (path == null ? undefined : ICONS[path])
 
 const card = { name: 'Rewards card', lastFour: '2222' }
 
@@ -131,6 +134,8 @@ export const askedNote = note('n1', 'Present for my cousin', ['i1', 'i2'])
 
 const december = { year: 2026, month: 12 }
 
+const daily = [64, 38, 112, 0, 86, 45, 131, 92, 18, 74, 156, 60, 41, 0, 97, 124, 58, 188, 96, 34, 72, 143, 65, 52]
+
 export const pace: UpdateOf<'pace'> = {
   kind: 'pace',
   id: 'pace',
@@ -138,6 +143,7 @@ export const pace: UpdateOf<'pace'> = {
   planned: 2600,
   spent: 1846,
   left: 754,
+  daily,
   monthGone: 24 / 31,
   daysLeft: 8,
   ending: 204,
@@ -145,7 +151,7 @@ export const pace: UpdateOf<'pace'> = {
   over: [{ label: 'Restaurants', by: 38 }],
 }
 export const paceNew: UpdateOf<'pace'> = { ...pace, ending: null, basedOn: 0, over: [] }
-export const paceOver: UpdateOf<'pace'> = { ...pace, spent: 2718, left: -118, ending: -240, over: [...pace.over, { label: 'Groceries', by: 92 }] }
+export const paceOver: UpdateOf<'pace'> = { ...pace, spent: 2718, left: -118, daily: daily.map((amount, i) => (i === 10 ? amount + 872 : amount)), ending: -240, over: [...pace.over, { label: 'Groceries', by: 92 }] }
 
 function expiring(design: string, perkKey: string, left: number): ExpiringCredit {
   const product = findProduct(design)!
@@ -222,7 +228,7 @@ export const lastMonth: UpdateOf<'close'> = {
   result: 212,
   toMove: 332,
   story: 'Move $120 to Roth IRA, as planned. Move $212 to Emergency Fund.',
-  moves: [{ id: 'roth', before: 0, after: 120 }, { id: 'emergency', before: 0, after: 212 }],
+  moves: [{ id: 'roth', label: 'Roth IRA', before: 0, after: 120 }, { id: 'emergency', label: 'Emergency Fund', before: 0, after: 212 }],
 }
 
 export const oldBalance: UpdateOf<'balance'> = {
@@ -267,7 +273,7 @@ export const sampleDigest: Digest = {
   refunds: { arrived: [matchedRefund, unclearRefund], waiting: [awaitedRefund] },
   updates: Object.fromEntries(possibleToday().map((day) => [day, { [alex.id]: updates, [sam.id]: [paceNew] }])),
   agentRanAt: '2026-12-24T14:10:00.000Z',
-  leaves: [alex, sam].flatMap(({ id }) => PATHS.map((path) => ({ ownerId: id, path }))),
+  leaves: [alex, sam].flatMap(({ id }) => PATHS.map((path) => ({ ownerId: id, path, icon: ICONS[path]! }))),
   notes: [askedNote, note('n2', 'Cash for the dog walker, split it', [])],
   charges: [
     ...sameMerchant,

@@ -34,6 +34,7 @@ export interface TypedAccount {
 export interface MonthData extends MonthSel {
   nodes: BudgetNodeData[]
   income: { amount: number }[]
+  dailySpend: number[]
   waiting: Waiting
 }
 
@@ -108,6 +109,7 @@ function monthPace({ months, spending }: Facts, today: string) {
     planned,
     spent: roundCents(planned - left),
     left,
+    daily: data.dailySpend.slice(0, day),
     monthGone: day / length,
     daysLeft: length - day + 1,
     ending: past.length < 2 ? null : roundCents(left - spent(stillToCome) / past.length),
@@ -132,7 +134,7 @@ function lastMonth({ months }: Facts, today: string) {
     result: close.result,
     toMove: close.waiting.count > 0 ? 0 : close.toMove,
     story: story(close),
-    moves: close.moves.map(({ line, amount }) => ({ id: line.id, before: line.spent, after: roundCents(line.spent + amount) })),
+    moves: close.moves.map(({ line, amount }) => ({ id: line.id, label: line.label, before: line.spent, after: roundCents(line.spent + amount) })),
   }
 }
 

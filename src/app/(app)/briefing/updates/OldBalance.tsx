@@ -3,6 +3,7 @@ import Button from '@mui/material/Button'
 import { EditableMoney } from '@/components/ui'
 import { fmtDay, plural } from '@/lib/format'
 import type { UpdateOf } from '@/lib/updates'
+import { Trip } from '../pictures/Trip'
 import { UpdateShell } from './UpdateShell'
 
 export function OldBalance({ update, onBalance }: { update: UpdateOf<'balance'>; onBalance: (amount: number) => void }) {
@@ -11,6 +12,7 @@ export function OldBalance({ update, onBalance }: { update: UpdateOf<'balance'>;
   return (
     <UpdateShell
       why="No bank updates this account. If it moved, edit the amount here."
+      picture={<Trip from={{ caption: `Checked ${fmtDay(checked)}` }} to={{ caption: 'Today' }} waiting />}
       action={
         <Button
           variant="outlined"

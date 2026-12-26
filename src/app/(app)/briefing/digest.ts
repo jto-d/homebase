@@ -1,4 +1,4 @@
-import { PATH_SEPARATOR, shareCents, sumMoney } from '@/lib/budget'
+import { PATH_SEPARATOR, roundCents, shareCents, sumMoney } from '@/lib/budget'
 import { plural } from '@/lib/format'
 import type { WaitingCharge } from '@/server/briefing'
 
@@ -17,6 +17,9 @@ export interface ChargeGroup {
 export const total = (charges: readonly Charge[]) => sumMoney(charges, (c) => c.amount)
 
 export const partnerShare = (c: Charge) => shareCents(c.amount, c.partnerPercent ?? 0) / 100
+
+export const paidBy = (charges: readonly Charge[], personId: string, meId: string) =>
+  sumMoney(charges, (c) => ((c.ownerId ?? meId) === personId ? roundCents(c.amount - partnerShare(c)) : partnerShare(c)))
 
 export function common<T>(values: readonly T[]): T | undefined {
   return new Set(values).size === 1 ? values[0] : undefined
@@ -63,6 +66,13 @@ export function sortDigest(waiting: readonly WaitingCharge[], edits: Record<stri
     questions: groupBy(pick((c) => !isReady(c) && !withAgent(c)), question),
     withAgent: groupBy(pick((c) => !isReady(c) && withAgent(c)), question),
   }
+}
+
+const MOST_PAST = 24
+
+export function pastSplits({ category, partnerPercent, history }: Charge) {
+  const past = partnerPercent == null && history.find((h) => h.category === category)
+  return past && past.count <= MOST_PAST ? past.splits : null
 }
 
 export function historyWords(charges: readonly Charge[], other: string): string | null {
