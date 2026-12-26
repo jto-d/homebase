@@ -50,12 +50,12 @@ export async function financialUpdates(householdId: string, memberIds: readonly 
       memberIds.map((ownerId) =>
         Promise.all(
           months.map(async (month) => {
-            const { nodes, income, uncategorized, splitUndecided } = await readMonth(householdId, { ...month, ownerId })
+            const { nodes, income, dailySpend, uncategorized, splitUndecided } = await readMonth(householdId, { ...month, ownerId })
             const waiting = {
               count: uncategorized.count + splitUndecided.count,
               total: sumMoney([uncategorized, splitUndecided], (w) => w.total),
             }
-            return { ...month, nodes, income, waiting }
+            return { ...month, nodes, income, dailySpend, waiting }
           })
         )
       )

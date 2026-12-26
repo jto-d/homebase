@@ -103,6 +103,7 @@ export const PATH_SEPARATOR = ' › '
 export interface BudgetLeaf {
   id: string
   path: string
+  icon: string
   ownerId: string
 }
 
@@ -140,14 +141,14 @@ export function subscriptionsLine<T extends { id: string; label: string; parentI
   return nodes.find((n) => n.parentId != null && !parents.has(n.id) && !savings.has(n.id) && /\bsubscriptions\b/i.test(n.label))
 }
 
-type LineData = { id: string; label: string; parentId: string | null; ownerId: string; isSavings: boolean }
+type LineData = { id: string; label: string; icon: string; parentId: string | null; ownerId: string; isSavings: boolean }
 
 export function outsideSavings(nodes: readonly LineData[]): BudgetLeaf[] {
   const paths = nodePaths(nodes)
   const savings = savingsNodeIds(nodes)
   return nodes
     .filter((node) => !savings.has(node.id))
-    .map((node) => ({ id: node.id, path: paths.get(node.id)!, ownerId: node.ownerId }))
+    .map((node) => ({ id: node.id, path: paths.get(node.id)!, icon: node.icon, ownerId: node.ownerId }))
 }
 
 export function budgetLeaves(nodes: readonly LineData[]): BudgetLeaf[] {

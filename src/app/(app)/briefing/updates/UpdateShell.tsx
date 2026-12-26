@@ -1,27 +1,25 @@
 import Typography from '@mui/material/Typography'
-import { Row, Stack } from '@/components/ui'
-import { focusOutline, tabularNums } from '@/lib/sx'
+import { Stack } from '@/components/ui'
+import { tabularNums } from '@/lib/sx'
+import { Beside } from '../Beside'
 
 export function UpdateShell({
   children,
   why,
   action,
-  evidence,
+  picture,
+  below,
 }: {
   children: React.ReactNode
   why?: string
   action?: React.ReactNode
-  evidence?: React.ReactNode
+  picture?: React.ReactNode
+  below?: React.ReactNode
 }) {
   return (
-    <Stack
-      component="article"
-      tabIndex={-1}
-      gap={0.75}
-      sx={{ py: 2.5, borderTop: '1px solid', borderColor: 'divider', ...focusOutline }}
-    >
-      <Row align="baseline" justify="between" gap={1.5} wrap>
-        <Stack gap={0.75} sx={{ flex: '1 1 240px', textWrap: 'pretty', ...tabularNums }}>
+    <Beside picture={picture} align="center" below={below}>
+      <Stack gap={1.5} align="start" sx={{ minWidth: 0, textWrap: 'pretty', ...tabularNums }}>
+        <Stack gap={0.75}>
           <Typography variant="paragraph" component="div">
             {children}
           </Typography>
@@ -32,8 +30,7 @@ export function UpdateShell({
           )}
         </Stack>
         {action}
-      </Row>
-      {evidence}
-    </Stack>
+      </Stack>
+    </Beside>
   )
 }

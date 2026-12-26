@@ -1,10 +1,12 @@
 import Link from 'next/link'
 import Button from '@mui/material/Button'
 import MuiLink from '@mui/material/Link'
+import { addDays } from '@/lib/date'
 import { fmtDay, fmtMoney } from '@/lib/format'
 import { firstName } from '@/lib/members'
 import type { UpdateOf } from '@/lib/updates'
 import { useHousehold } from '../../HouseholdContext'
+import { DayStrip } from '../pictures/DayStrip'
 import { UpdateShell } from './UpdateShell'
 
 export function RenewsSoon({ update, ownerId, onCancelled }: { update: UpdateOf<'renewal'>; ownerId: string; onCancelled: () => void }) {
@@ -27,6 +29,7 @@ export function RenewsSoon({ update, ownerId, onCancelled }: { update: UpdateOf<
   return (
     <UpdateShell
       why={[when, splitWords()].filter(Boolean).join(' ')}
+      picture={<DayStrip from={addDays(day, -days)} day={day} />}
       action={
         <Button
           variant="outlined"

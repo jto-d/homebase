@@ -24,7 +24,7 @@ export function NoteQuestion({
       component="article"
       tabIndex={-1}
       gap={1}
-      sx={{ py: 2.5, borderTop: '1px solid', borderColor: 'divider', ...focusOutline }}
+      sx={{ py: 3, borderTop: '1px solid', borderColor: 'divider', ...focusOutline }}
     >
       <Typography variant="panelTitle" component="h3" sx={{ overflowWrap: 'anywhere' }}>
         &ldquo;{note.text}&rdquo;

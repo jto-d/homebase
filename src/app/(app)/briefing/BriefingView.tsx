@@ -8,7 +8,7 @@ import Typography from '@mui/material/Typography'
 import type { Member } from '@/components/MemberAvatar'
 import { ExitList, ListRow, Row, Stack, SurfaceCard } from '@/components/ui'
 import { attempt } from '@/lib/attempt'
-import { roundCents, sumMoney } from '@/lib/budget'
+import { sumMoney } from '@/lib/budget'
 import { daysAgo, today } from '@/lib/date'
 import { fmtDay, fmtDollars, fmtMoney, fmtShortMoney, plural, whenRan } from '@/lib/format'
 import { firstName } from '@/lib/members'
@@ -38,6 +38,7 @@ import { BriefingQuestion } from './BriefingQuestion'
 import { partnerShare, sortDigest, total, type Charge, type Edit } from './digest'
 import { NoteDialog } from './NoteDialog'
 import { NoteQuestion } from './NoteQuestion'
+import { ShareBar } from './pictures/ShareBar'
 import { RefundArrived } from './RefundArrived'
 import { RefundLate } from './RefundLate'
 import { RefundWaiting } from './RefundWaiting'
@@ -55,6 +56,7 @@ export interface Desk {
   solo: boolean
   other: (charge: Charge) => string
   paths: (charge: Charge) => string[]
+  icon: (charge: Charge) => string | undefined
   approve: (charges: Charge[]) => void
   edit: (charges: Charge[], edit: Edit) => void
   customSplit: (split: CustomSplit) => void
@@ -144,6 +146,7 @@ export function BriefingView({ data }: { data: Digest }) {
     solo: partner == null,
     other: (c) => nameOf(otherOf(c)),
     paths: (c) => data.leaves.filter((l) => l.ownerId === payerOf(c).id).map((l) => l.path),
+    icon: (c) => data.leaves.find((l) => l.ownerId === payerOf(c).id && l.path === c.category)?.icon,
     approve: (charges) => {
       const items = charges.map((c) => ({
         id: c.id,
@@ -326,24 +329,16 @@ export function BriefingView({ data }: { data: Digest }) {
     })
   }
 
-  const adds = (id: string) =>
-    sumMoney(ready, (c) => (payerOf(c).id === id ? roundCents(c.amount - partnerShare(c)) : partnerShare(c)))
   const owedToMe = sumMoney(
     ready.filter((c) => c.ownerId),
     (c) => (c.ownerId === me.id ? partnerShare(c) : -partnerShare(c))
   )
-  const effects = partner
-    ? [
-        `Adds ${[
-          adds(me.id) > 0 ? `${fmtMoney(adds(me.id))} to your budget` : null,
-          adds(partner.id) > 0 ? `${fmtMoney(adds(partner.id))} to ${nameOf(partner)}’s${adds(me.id) > 0 ? '' : ' budget'}` : null,
-        ]
-          .filter(Boolean)
-          .join(' and ')}.`,
-        owedToMe > 0 ? `${nameOf(partner)} owes you ${fmtMoney(owedToMe)} for these.` : null,
-        owedToMe < 0 ? `You owe ${nameOf(partner)} ${fmtMoney(-owedToMe)} for these.` : null,
-      ].filter(Boolean)
-    : []
+  const owed =
+    partner == null || owedToMe === 0
+      ? null
+      : owedToMe > 0
+        ? `${nameOf(partner)} owes you ${fmtMoney(owedToMe)} for these.`
+        : `You owe ${nameOf(partner)} ${fmtMoney(-owedToMe)} for these.`
 
   const nothing = ready.length + questionCount + withAgent.length === 0
   const lead = nothing
@@ -411,14 +406,17 @@ export function BriefingView({ data }: { data: Digest }) {
         )}
 
         {ready.length > 0 && (
-          <Row key="approve" gap={2} wrap sx={{ pt: 2 }}>
-            <Button variant="contained" onClick={(e) => e.detail < 2 && desk.approve(ready)}>
-              {ready.length === 1 ? 'Approve' : `Approve all ${ready.length}`}
-            </Button>
-            <Typography variant="body" sx={{ flex: '1 1 240px', color: 'text.secondary', ...tabularNums }}>
-              {[...effects, 'Nothing counts until you approve it.'].join(' ')}
-            </Typography>
-          </Row>
+          <Stack key="approve" gap={2} sx={{ pt: 2 }}>
+            <Row gap={2} wrap>
+              <Button variant="contained" onClick={(e) => e.detail < 2 && desk.approve(ready)}>
+                {ready.length === 1 ? 'Approve' : `Approve all ${ready.length}`}
+              </Button>
+              <Typography variant="body" sx={{ flex: '1 1 240px', color: 'text.secondary', ...tabularNums }}>
+                {[owed, 'Nothing counts until you approve it.'].filter(Boolean).join(' ')}
+              </Typography>
+            </Row>
+            <ShareBar charges={ready} tall />
+          </Stack>
         )}
 
         {groups.length > 0 && (

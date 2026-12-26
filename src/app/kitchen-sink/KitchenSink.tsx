@@ -12,6 +12,7 @@ import { Section } from './Cell'
 import { DialogSection } from './DialogSection'
 import { IdeasSection } from './IdeasSection'
 import { PartsSection } from './PartsSection'
+import { PictureSection } from './PictureSection'
 import { QuestionSection } from './QuestionSection'
 import { ReadySection } from './ReadySection'
 import { UpdateSection } from './UpdateSection'
@@ -23,6 +24,7 @@ const LINKS = [
   ['updates', 'Updates'],
   ['ready', 'Ready to approve'],
   ['answers', 'Needs an answer'],
+  ['pictures', 'Pictures'],
   ['parts', 'Small parts'],
   ['dialogs', 'Dialogs'],
   ['page', 'Whole page'],
@@ -62,12 +64,15 @@ export function KitchenSink({ digest = sampleDigest }: { digest?: Digest }) {
           <UpdateSection />
           <ReadySection />
           <QuestionSection />
+          <PictureSection />
           <PartsSection />
           <DialogSection />
           <Section id="page" title="The whole page today" intro="The real Briefing page. Its headline, “Approve all” bar, section headings and waiting notes are written into the page, so they can’t be reused yet.">
-            <Suspense>
-              <BriefingView data={digest} />
-            </Suspense>
+            <Box data-scrolled>
+              <Suspense>
+                <BriefingView data={digest} />
+              </Suspense>
+            </Box>
           </Section>
           <IdeasSection />
         </Box>

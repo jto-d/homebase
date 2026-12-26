@@ -26,7 +26,7 @@ export function UpcomingBills() {
   return (
     <Update
       why="After these, about $594 of this month’s budget is still free."
-      evidence={
+      below={
         <Box sx={{ pt: 0.75 }}>
           <SurfaceCard>
             {bills.map(([name, when, amount], i) => (
@@ -65,7 +65,7 @@ export function NetWorth() {
   return (
     <Update
       why="Investments grew $2,100 and you saved $1,300."
-      evidence={
+      below={
         <Box sx={{ pt: 1 }}>
           <Box component="svg" viewBox="0 0 300 56" preserveAspectRatio="none" aria-hidden sx={{ display: 'block', width: '100%', height: 56 }}>
             <polyline points={line} fill="none" stroke={palette.chart.spent} strokeWidth={2} vectorEffect="non-scaling-stroke" />

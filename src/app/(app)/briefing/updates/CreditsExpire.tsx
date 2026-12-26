@@ -5,6 +5,7 @@ import { firstName } from '@/lib/members'
 import type { ExpiringCredit, UpdateOf } from '@/lib/updates'
 import { useHousehold } from '../../HouseholdContext'
 import { SpendButton } from '../../UseButton'
+import { Coupons } from '../pictures/Coupons'
 import { UpdateShell } from './UpdateShell'
 
 const COUNT = ['', 'One', 'Two', 'Three', 'Four', 'Five']
@@ -36,6 +37,7 @@ export function CreditsExpire({
     return (
       <UpdateShell
         why={`${terms.brief.how}, paid with ${terms.brief.paidWith ?? `the ${cardName}`}.`}
+        picture={<Coupons credits={credits} />}
         action={<SpendButton terms={terms} left={left} nextUse={nextUse} outlined onSpend={(amount) => onUse(credit, amount)} />}
       >
         <strong>
@@ -49,7 +51,7 @@ export function CreditsExpire({
   const last = credits.reduce((a, b) => (b.days > a.days ? b : a))
   const by = credits.every((c) => c.days === last.days) ? '' : 'by '
   return (
-    <UpdateShell why={`${names.slice(0, -1).join(', ')} and ${names.at(-1)}.`}>
+    <UpdateShell why={`${names.slice(0, -1).join(', ')} and ${names.at(-1)}.`} picture={<Coupons credits={credits} />}>
       <strong>
         {COUNT[credits.length] ?? credits.length} card credits expire {by}
         {when(last)}.

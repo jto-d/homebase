@@ -16,7 +16,7 @@ export function RefundLate({
   return (
     <UpdateShell
       why={`No refund has matched your ${fmtDay(charge.date)} charge, and it doesn’t count while you wait. If it isn’t coming, the money counts again.`}
-      evidence={
+      action={
         <Row gap={1} wrap>
           <Button variant="outlined" size="small" onClick={(e) => e.detail < 2 && onKeep()}>
             Still waiting

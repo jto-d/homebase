@@ -1,44 +1,35 @@
 import Button from '@mui/material/Button'
-import Typography from '@mui/material/Typography'
-import { Row, Stack } from '@/components/ui'
-import { focusOutline, tabularNums } from '@/lib/sx'
+import { UpdateShell } from '@/app/(app)/briefing/updates/UpdateShell'
 
 export function Update({
   children,
   why,
   action,
   onAction,
-  evidence,
+  picture,
+  below,
 }: {
   children: React.ReactNode
   why?: string
   action?: string
   onAction?: () => void
-  evidence?: React.ReactNode
+  picture?: React.ReactNode
+  below?: React.ReactNode
 }) {
   return (
-    <Stack
-      component="article"
-      tabIndex={-1}
-      gap={0.75}
-      sx={{ py: 2.5, borderTop: '1px solid', borderColor: 'divider', ...focusOutline }}
-    >
-      <Row align="baseline" justify="between" gap={1.5} wrap>
-        <Stack gap={0.75} sx={{ flex: '1 1 240px', textWrap: 'pretty', ...tabularNums }}>
-          <Typography variant="paragraph">{children}</Typography>
-          {why && (
-            <Typography variant="body" sx={{ color: 'text.secondary' }}>
-              {why}
-            </Typography>
-          )}
-        </Stack>
-        {action && (
+    <UpdateShell
+      why={why}
+      picture={picture}
+      below={below}
+      action={
+        action && (
           <Button variant="outlined" size="small" onClick={onAction} sx={{ flex: 'none' }}>
             {action}
           </Button>
-        )}
-      </Row>
-      {evidence}
-    </Stack>
+        )
+      }
+    >
+      {children}
+    </UpdateShell>
   )
 }
