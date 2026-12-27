@@ -56,7 +56,7 @@ export default function RootLayout({
                   fontFamily: 'inherit',
                   position: 'relative',
                   height: 32,
-                  background: palette.primary.main,
+                  background: palette.button.fill,
                   color: palette.primary.contrastText,
                 },
               }}

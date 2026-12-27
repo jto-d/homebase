@@ -22,6 +22,10 @@ export const palette = {
   },
   "divider": "rgba(0,0,0,0.1)",
   "outline": "rgba(0,0,0,0.24)",
+  "button": {
+    "fill": "var(--shade-strong, #724DCE)",
+    "hover": "color-mix(in oklab, var(--shade-strong, #724DCE), black 18%)"
+  },
   "primary": {
     "main": "#1F1F1F",
     "dark": "#3D3D3D",

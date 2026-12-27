@@ -1,7 +1,7 @@
 ---
 version: alpha
 name: Homebase
-description: Shared budgeting for two people. Dense ledgers on one glass sheet over a color gradient, black and grey with graphs in the shades of that gradient, light mode only.
+description: Shared budgeting for two people. Dense ledgers on one glass sheet over a color gradient, black and grey with graphs and main buttons in the shades of that gradient, light mode only.
 omitted:
   - section: components
     reason: Each component documents itself in a .meta.ts file next to its source.
@@ -54,6 +54,9 @@ colors:
     pressed: "rgba(0,0,0,0.1)"
   divider: "rgba(0,0,0,0.1)"
   outline: "rgba(0,0,0,0.24)"
+  button:
+    fill: "var(--shade-strong, {shades.dusk.strong})"
+    hover: "color-mix(in oklab, var(--shade-strong, {shades.dusk.strong}), black 18%)"
   primary:
     main: "{colors.primitive.grey.925}"
     dark: "{colors.primitive.grey.800}"
@@ -188,8 +191,8 @@ file, then run `pnpm ds:theme`. Never edit `tokens.ts` by hand.
 ## Overview
 
 Homebase is a budgeting app for two people. Screens are dense, desktop-first ledgers: one glass
-sheet beside a sidebar, thin dividers, small type, tabular figures. Text, buttons and icons on the sheet are black or grey.
-Graphs and avatars take their color from the gradient behind the sheet, which also shows softly through it. Red is kept for money over budget, errors and delete.
+sheet beside a sidebar, thin dividers, small type, tabular figures. Text, icons and white buttons on the sheet are black or grey.
+Graphs, avatars and the main button take their color from the gradient behind the sheet, which also shows softly through it. Red is kept for money over budget, errors and delete.
 There is no dark mode.
 
 Components use roles, never primitives. Colors go in `sx` as palette paths (`bgcolor:
@@ -218,8 +221,11 @@ imported: `import { radius, shadow, motion, icon, space } from '@/lib/tokens'`.
 - **hover.pressed**: A white button while it's pressed.
 - **divider**: Card borders and row lines. Like the hover colors it is see-through black, so it works on glass and on white.
 - **outline**: The border of a white button and of the selected person.
-- **primary.main**: The main button and focus outlines.
-- **primary.dark**: Hover on the main button.
+- **button.fill**: The main button, and the button in a toast.
+  - Avoid: Renaming it to `main`. MUI would take it for one of its own colors and fail on the CSS variable.
+- **button.hover**: The same button under the pointer or pressed.
+- **primary.main**: Focus outlines, the edges of an inline editor, and the wordmark on login.
+- **primary.dark**: Only there because MUI needs it. Hover on the main button is `button.hover`.
 - **primary.light**: Accent icon tile, edit ring.
   - Avoid: Numbered shades like `primary.50`. MUI resolves them to nothing, use `primary.light`.
 - **primary.contrastText**: Text on a filled button or avatar.
@@ -230,7 +236,7 @@ imported: `import { radius, shadow, motion, icon, space } from '@/lib/tokens'`.
 - **warning.light**: Tint behind `warning.main`.
 - **success.main**, **success.light**: Success alerts.
 - **chart.spent**: Budget rings, the bars under "Over and under", the spending graph, the pictures on Briefing.
-  - Avoid: Icons and controls. It marks data, not actions, use `primary.main`.
+  - Avoid: Icons and controls. It marks data, not actions, use `button.fill` or `text.primary`.
 - **chart.second**: What `chart.spent` is compared with: the other person's share, the usual amount, the other days.
   - Avoid: On its own, or without a number beside it. It's about 2.2:1 on white.
 - **chart.third**: The third part of a bar.
@@ -246,7 +252,7 @@ imported: `import { radius, shadow, motion, icon, space } from '@/lib/tokens'`.
 
 ### Shades
 
-Each gradient has three shades of one color: strong, soft and faint. Use them through `chart.*` and `member.*`, never directly.
+Each gradient has three shades of one color: strong, soft and faint. Use them through `chart.*`, `member.*` and `button.*`, never directly.
 
 - A strong shade has white text on it, so it stays at 4.5:1 or better on white.
 - It must not look like `chart.over`, also to people who can't tell red from green. That's why Dawn, Meadow and Rose are darker than their gradients suggest.
@@ -388,9 +394,9 @@ flex): their padding, color and type are theirs to set.
 
 The theme styles all of these. Don't set a button's color, height, corners or text weight on one.
 
-- **contained**: The black button, for the main action on a page or in a dialog.
+- **contained**: The filled button in the strong shade of the gradient, for the main action on a page or in a dialog.
 - **outlined**: The white button, for every other action that needs to be seen. White with dark text and a
-  gray border, so a row of them never competes with the black one.
+  gray border, so a row of them never competes with the filled one.
 - **subtle**: Cancel, "Show all" and other actions that can wait.
 - Small buttons are 28px high and the rest 32px. The page bar uses small ones. On touch screens all are at least 44px.
 - A button keeps its color while `loading`. Gray means it can't be used.

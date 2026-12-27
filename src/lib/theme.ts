@@ -70,7 +70,7 @@ const busy = '&.MuiButton-loading.Mui-disabled'
 const staysFilled = (['primary', 'error'] as const).map((color) => ({
   props: { variant: 'contained' as const, color },
   style: {
-    [busy]: { backgroundColor: palette[color].main },
+    [busy]: { backgroundColor: color === 'primary' ? palette.button.fill : palette[color].main },
     [`${busy} .MuiButton-loadingIndicator`]: { color: palette.primary.contrastText },
   },
 }))
@@ -118,6 +118,15 @@ export const theme = createTheme({
         },
         { props: { size: 'small' }, style: { minHeight: 28, paddingBlock: 3, lineHeight: 1.4, [COARSE]: { minHeight: TOUCH_SIZE } } },
         ...bordered,
+        {
+          props: { variant: 'contained', color: 'primary' },
+          style: {
+            backgroundColor: palette.button.fill,
+            '&:hover': { backgroundColor: palette.button.fill },
+            [HOVER]: { '&:hover': { backgroundColor: palette.button.hover } },
+            '&:active': { backgroundColor: palette.button.hover },
+          },
+        },
         ...staysFilled,
         {
           props: { variant: 'outlined' },
