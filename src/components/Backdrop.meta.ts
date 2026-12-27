@@ -5,7 +5,7 @@ export const backdropMeta = {
   whenNotToUse: [
     {
       when: 'Coloring a card, a button or a graph',
-      why: 'The gradient stays behind the page. Graphs and avatars use its shades, and cards and buttons stay black, grey or white.',
+      why: 'The gradient stays behind the page. Graphs, avatars and main buttons use its shades through their own roles, and cards stay white.',
       instead: 'chart.* for graphs, or another role from DESIGN.md',
     },
   ],
