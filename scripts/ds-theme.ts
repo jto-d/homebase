@@ -38,6 +38,7 @@ export function readDesign() {
     motion: Record<string, { duration: string; timingFunction: string }>
     shadows: Record<string, string>
     gradients: Record<string, string>
+    shades: Record<string, Record<string, string>>
     icons: Record<string, string>
     deprecated: { typography: Record<string, string> }
   }
@@ -66,6 +67,7 @@ export function generateTokens(): string {
     ['space', named(design.spacing)],
     ['shadow', design.shadows],
     ['gradient', design.gradients],
+    ['shades', design.shades],
     ['motion', mapValues(design.motion, (m) => `${m.duration} ${m.timingFunction}`)],
     ['icon', mapValues(design.icons, parseFloat)],
     [

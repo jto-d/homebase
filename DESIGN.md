@@ -1,7 +1,7 @@
 ---
 version: alpha
 name: Homebase
-description: Shared budgeting for two people. Dense ledgers on one glass sheet, black and grey over a color gradient, light mode only.
+description: Shared budgeting for two people. Dense ledgers on one glass sheet over a color gradient, black and grey with graphs in the shades of that gradient, light mode only.
 omitted:
   - section: components
     reason: Each component documents itself in a .meta.ts file next to its source.
@@ -70,12 +70,14 @@ colors:
     main: "{colors.primitive.grey.700}"
     light: "{colors.primitive.grey.150}"
   chart:
-    spent: "{colors.primitive.grey.900}"
+    spent: "var(--shade-strong, {shades.dusk.strong})"
+    second: "var(--shade-soft, {shades.dusk.soft})"
+    third: "var(--shade-faint, {shades.dusk.faint})"
     warning: "{colors.primitive.grey.700}"
     over: "{colors.primitive.red.500}"
   member:
-    teal: "{colors.primitive.grey.850}"
-    amber: "{colors.primitive.grey.300}"
+    teal: "var(--shade-strong, {shades.dusk.strong})"
+    amber: "var(--shade-soft, {shades.dusk.soft})"
   memberText:
     teal: "{colors.primitive.white}"
     amber: "{colors.primitive.grey.950}"
@@ -152,6 +154,15 @@ gradients:
   silver: "linear-gradient(180deg, #FAFAFB00 10%, #FAFAFB4D 42%, #FAFAFBA6 60%, #FAFAFBE6 80%, #FAFAFB 100%), radial-gradient(60% 45% at 35% 52%, #EAEBECB3 0%, #EAEBEC00 100%), linear-gradient(90deg, #CBCCCF 0%, #CCCED0 15%, #D2D3D6 30%, #DBDCDE 45%, #DADBDD 60%, #D1D2D5 80%, #CCCED1 100%)"
   cobalt: "linear-gradient(180deg, #FAFBFE00 10%, #FAFBFE4D 42%, #FAFBFEA6 60%, #FAFBFEE6 80%, #FAFBFE 100%), radial-gradient(60% 45% at 35% 52%, #D4ECFDB3 0%, #D4ECFD00 100%), linear-gradient(90deg, #ACCAFE 0%, #AECBFF 15%, #B3D2FF 30%, #B9DCFE 45%, #B8D9FF 60%, #B7CDFF 80%, #B7C7FF 100%)"
   rose: "linear-gradient(180deg, #FEFBFB00 10%, #FEFBFB4D 42%, #FEFBFBA6 60%, #FEFBFBE6 80%, #FEFBFB 100%), radial-gradient(60% 45% at 35% 52%, #FFE5DCB3 0%, #FFE5DC00 100%), linear-gradient(90deg, #FEBDCD 0%, #FFBECD 15%, #FFC6CE 30%, #FFD1CB 45%, #FFCDCD 60%, #FCC5D4 80%, #F8C1DA 100%)"
+# One set for each gradient. `Backdrop` puts the current one in `--shade-*`, and components read them as chart and member roles.
+shades:
+  dusk: { strong: "#724DCE", soft: "#AFA2EB", faint: "#D7D2F7" }
+  lagoon: { strong: "#007384", soft: "#85B8C2", faint: "#C4DDE2" }
+  dawn: { strong: "#8D4302", soft: "#D0A388", faint: "#EAD2C4" }
+  meadow: { strong: "#095C34", soft: "#93B99F", faint: "#CADDD0" }
+  silver: { strong: "#4A4D54", soft: "#ACAEB2", faint: "#D6D7DA" }
+  cobalt: { strong: "#2564E0", soft: "#88AEF4", faint: "#C4D8FC" }
+  rose: { strong: "#AD1B6C", soft: "#E292B4", faint: "#F4CADA" }
 icons:
   sm: 14px
   md: 16px
@@ -177,8 +188,8 @@ file, then run `pnpm ds:theme`. Never edit `tokens.ts` by hand.
 ## Overview
 
 Homebase is a budgeting app for two people. Screens are dense, desktop-first ledgers: one glass
-sheet beside a sidebar, thin dividers, small type, tabular figures. Everything on the sheet is black or grey.
-Red is kept for money over budget, errors and delete. The one other color is the gradient behind the sheet, which shows softly through it.
+sheet beside a sidebar, thin dividers, small type, tabular figures. Text, buttons and icons on the sheet are black or grey.
+Graphs and avatars take their color from the gradient behind the sheet, which also shows softly through it. Red is kept for money over budget, errors and delete.
 There is no dark mode.
 
 Components use roles, never primitives. Colors go in `sx` as palette paths (`bgcolor:
@@ -191,7 +202,7 @@ imported: `import { radius, shadow, motion, icon, space } from '@/lib/tokens'`.
 - **text.secondary**: Sub-lines, sentences, and icon buttons at rest.
 - **text.tertiary**: Inactive tabs, counts, zero amounts.
   - Avoid: On the bare gradient. Use `sidebar.text` there.
-- **text.disabled**: Disabled controls, faint row icons, unused rings, planned lines on graphs, and what is over under "Over and under" while the month isn't.
+- **text.disabled**: Disabled controls, faint row icons, unused rings, guide lines on graphs such as what was planned, and what is over under "Over and under" while the month isn't.
   - Avoid: Text people need to read. It's 2.5:1 on white, use `text.tertiary`.
 - **background.default**: Behind everything, before the gradient.
 - **background.paper**: What must be solid: dialogs, menus, toasts, the thumb in a control track, inline editors.
@@ -220,15 +231,26 @@ imported: `import { radius, shadow, motion, icon, space } from '@/lib/tokens'`.
 - **success.main**, **success.light**: Success alerts.
 - **chart.spent**: Budget rings, the bars under "Over and under", the spending graph, the pictures on Briefing.
   - Avoid: Icons and controls. It marks data, not actions, use `primary.main`.
+- **chart.second**: What `chart.spent` is compared with: the other person's share, the usual amount, the other days.
+  - Avoid: On its own, or without a number beside it. It's about 2.2:1 on white.
+- **chart.third**: The third part of a bar.
 - **chart.warning**: The dot on a notice that needs attention.
 - **chart.over**: Rings and bars over budget, when the whole month is over.
 - **member.teal**, **member.amber**: Member avatars only, through `MemberAvatar`. The names are what the database
-  stores. The first is dark grey and the second light grey.
+  stores. The first is the strong shade and the second the soft one, the same as each person's part of a bar.
 - **memberText.teal**, **memberText.amber**: The initial on each avatar.
 - **sidebar.text**: Sidebar links and icons.
 - **sidebar.active**, **sidebar.hover**: Sidebar rows over the gradient.
 - **sidebar.floating**, **sidebar.floatingActive**: The sidebar and its rows when it opens over the page.
 - **scrim**: Behind dialogs.
+
+### Shades
+
+Each gradient has three shades of one color: strong, soft and faint. Use them through `chart.*` and `member.*`, never directly.
+
+- A strong shade has white text on it, so it stays at 4.5:1 or better on white.
+- It must not look like `chart.over`, also to people who can't tell red from green. That's why Dawn, Meadow and Rose are darker than their gradients suggest.
+- Silver's shades are grey.
 
 ### Gradients
 
@@ -244,7 +266,7 @@ or `text.primary`. Each person picks theirs under Settings, and each device reme
 - **gradient.cobalt**: Clear blue.
 - **gradient.rose**: Pink to soft coral.
 
-All of them go white toward the bottom. A new one keeps `sidebar.text` at 4.5:1 or better where it is darkest. With high contrast or reduced transparency on, the gradient is replaced by plain grey
+All of them go white toward the bottom. A new one needs its own shades, and keeps `sidebar.text` at 4.5:1 or better where it is darkest. With high contrast or reduced transparency on, the gradient is replaced by plain grey
 and the sheet is solid white.
 
 ## Typography
@@ -292,7 +314,7 @@ Below the bar, a page is built from one of two shared parts in `src/app/(app)`:
 - **PageColumn** for reading: a centered column for Briefing and Settings. Only here do blocks go in a `SurfaceCard`.
 
 On Briefing, each update and group has a picture beside its text, 236px wide, or below it on phones. Only the month gets a
-full-width chart. A picture shows one comparison: `chart.spent` for what matters, `text.disabled` and `outline` for the rest. It doesn't move
+full-width chart. A picture shows one comparison: `chart.spent` for what matters, `chart.second` and `chart.third` for the rest. It doesn't move
 or need a legend, and numbers sit next to what they measure. Leave it out when there is nothing to compare.
 
 Groups in a long list start with a `Band`. A page with nothing to show uses `EmptyState`.

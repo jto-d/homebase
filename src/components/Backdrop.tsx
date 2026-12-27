@@ -1,10 +1,11 @@
 'use client'
 
 import Box from '@mui/material/Box'
+import GlobalStyles from '@mui/material/GlobalStyles'
 import Typography from '@mui/material/Typography'
 import { capitalize } from '@/lib/format'
 import { HOVER, SOLID } from '@/lib/sx'
-import { gradient, motion, radius } from '@/lib/tokens'
+import { gradient, motion, radius, shades } from '@/lib/tokens'
 import { useStored } from '@/lib/useStored'
 import { Row, Stack } from './ui'
 
@@ -15,19 +16,23 @@ const useColor = () => useStored('homebase.color', COLORS)
 
 export function Backdrop() {
   const [color] = useColor()
+  const { strong, soft, faint } = shades[color]
   return (
-    <Box
-      aria-hidden
-      sx={{
-        position: 'fixed',
-        inset: 0,
-        zIndex: -1,
-        bgcolor: 'background.control',
-        backgroundImage: gradient[color],
-        backgroundSize: 'max(100%, 1000px) 100%',
-        [SOLID]: { backgroundImage: 'none' },
-      }}
-    />
+    <>
+      <GlobalStyles styles={{ ':root': { '--shade-strong': strong, '--shade-soft': soft, '--shade-faint': faint } }} />
+      <Box
+        aria-hidden
+        sx={{
+          position: 'fixed',
+          inset: 0,
+          zIndex: -1,
+          bgcolor: 'background.control',
+          backgroundImage: gradient[color],
+          backgroundSize: 'max(100%, 1000px) 100%',
+          [SOLID]: { backgroundImage: 'none' },
+        }}
+      />
+    </>
   )
 }
 

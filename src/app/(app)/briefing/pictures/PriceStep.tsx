@@ -11,7 +11,7 @@ export function PriceStep({ day, was, now, same }: { day: string; was: number; n
   return (
     <Picture label={`${fmtShortMoney(was)} a month for ${same} months, now ${fmtShortMoney(now)}.`}>
       <Row align="stretch" sx={{ height: 64 }}>
-        <Row align="end" sx={{ flex: 1, borderBottom: '2px solid', borderColor: 'text.disabled', pb: 0.5 }}>
+        <Row align="end" sx={{ flex: 1, borderBottom: '2px solid', borderColor: 'chart.second', pb: 0.5 }}>
           <Caption>{fmtShortMoney(was)}</Caption>
         </Row>
         <Box sx={{ width: last, mt: 3.5, borderTop: '2px solid', borderLeft: '2px solid', borderColor: 'chart.spent', position: 'relative' }}>

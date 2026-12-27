@@ -4,7 +4,6 @@ import { toast } from 'sonner'
 import { ListRow, Row, Stack, SurfaceCard } from '@/components/ui'
 import { fmtDollars, fmtMoney } from '@/lib/format'
 import { tabularNums } from '@/lib/sx'
-import { palette } from '@/lib/tokens'
 import { Update } from './Update'
 
 const sample = () => toast('This is an idea, so the button does nothing yet.')
@@ -68,7 +67,7 @@ export function NetWorth() {
       below={
         <Box sx={{ pt: 1 }}>
           <Box component="svg" viewBox="0 0 300 56" preserveAspectRatio="none" aria-hidden sx={{ display: 'block', width: '100%', height: 56 }}>
-            <polyline points={line} fill="none" stroke={palette.chart.spent} strokeWidth={2} vectorEffect="non-scaling-stroke" />
+            <Box component="polyline" points={line} fill="none" stroke="currentColor" strokeWidth={2} vectorEffect="non-scaling-stroke" sx={{ color: 'chart.spent' }} />
           </Box>
           <Row justify="between" sx={{ pt: 0.5 }}>
             <Typography variant="label" sx={{ color: 'text.secondary' }}>
