@@ -10,7 +10,7 @@ import AddIcon from '@mui/icons-material/AddOutlined'
 import MoreHorizIcon from '@mui/icons-material/MoreHoriz'
 import { Row } from '@/components/ui'
 import { COARSE, glassBlur, TOUCH_SIZE } from '@/lib/sx'
-import { icon, radius } from '@/lib/tokens'
+import { icon, motion, radius } from '@/lib/tokens'
 import { TOGGLE_ID, useSidebar } from './SidebarContext'
 import { SidebarToggle } from './SidebarToggle'
 
@@ -42,8 +42,8 @@ export function PageHeader({ heading, people, menu, add }: PageHeaderProps) {
         flex: 'none',
         minHeight: { xs: 52, md: 'var(--page-bar)' },
         py: { xs: 0.5, md: 0 },
-        pl: 2.5,
-        pr: { xs: 2.5, md: 1.5 },
+        px: 2.5,
+        transition: `background-color ${motion.fast}`,
         '[data-scrolled] &': glassBlur,
         borderBottom: '1px solid',
         borderColor: 'divider',
@@ -58,60 +58,62 @@ export function PageHeader({ heading, people, menu, add }: PageHeaderProps) {
       {people && (
         <Box sx={{ order: { xs: 1, md: 0 }, width: { xs: '100%', md: 'auto' }, ml: { md: 'auto' }, pb: { xs: 1, md: 0 } }}>{people}</Box>
       )}
-      <Row sx={{ gap: 0.75, ml: { xs: 'auto', md: people ? 0 : 'auto' } }}>
-        {menu && (
-          <>
-            <IconButton
-              aria-label="More actions"
-              aria-haspopup="menu"
-              aria-expanded={anchor != null}
-              onClick={(e) => setAnchor(e.currentTarget)}
-              sx={{ width: 28, height: 28, borderRadius: radius.inner, color: 'text.secondary', [COARSE]: { mr: add ? 0 : -1.25 } }}
+      {(menu || add) && (
+        <Row sx={{ gap: 0.75, ml: { xs: 'auto', md: people ? 0 : 'auto' } }}>
+          {menu && (
+            <>
+              <IconButton
+                aria-label="More actions"
+                aria-haspopup="menu"
+                aria-expanded={anchor != null}
+                onClick={(e) => setAnchor(e.currentTarget)}
+                sx={{ width: 28, height: 28, borderRadius: radius.inner, color: 'text.secondary', mr: { md: add ? 0 : -0.75 }, [COARSE]: { mr: add ? 0 : -1.25 } }}
+              >
+                <MoreHorizIcon sx={{ fontSize: icon.xl }} />
+              </IconButton>
+              <Menu
+                anchorEl={anchor}
+                open={anchor != null}
+                onClose={() => setAnchor(null)}
+                anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
+                transformOrigin={{ vertical: 'top', horizontal: 'right' }}
+              >
+                {menu.map(({ label, disabled, onClick }) => (
+                  <MenuItem
+                    key={label}
+                    disabled={disabled}
+                    onClick={() => {
+                      setAnchor(null)
+                      onClick()
+                    }}
+                  >
+                    {label}
+                  </MenuItem>
+                ))}
+              </Menu>
+            </>
+          )}
+          {add && (
+            <Button
+              variant="contained"
+              size="small"
+              aria-label={add.label}
+              startIcon={<AddIcon />}
+              onClick={add.onClick}
+              sx={{
+                minWidth: { xs: 28, sm: 64 },
+                px: { xs: 0, sm: 1.25 },
+                [COARSE]: { minWidth: TOUCH_SIZE },
+                '& .MuiButton-startIcon': { mr: { xs: 0, sm: 0.75 }, ml: { xs: 0, sm: -0.5 } },
+              }}
             >
-              <MoreHorizIcon sx={{ fontSize: icon.xl }} />
-            </IconButton>
-            <Menu
-              anchorEl={anchor}
-              open={anchor != null}
-              onClose={() => setAnchor(null)}
-              anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
-              transformOrigin={{ vertical: 'top', horizontal: 'right' }}
-            >
-              {menu.map(({ label, disabled, onClick }) => (
-                <MenuItem
-                  key={label}
-                  disabled={disabled}
-                  onClick={() => {
-                    setAnchor(null)
-                    onClick()
-                  }}
-                >
-                  {label}
-                </MenuItem>
-              ))}
-            </Menu>
-          </>
-        )}
-        {add && (
-          <Button
-            variant="contained"
-            size="small"
-            aria-label={add.label}
-            startIcon={<AddIcon />}
-            onClick={add.onClick}
-            sx={{
-              minWidth: { xs: 28, sm: 64 },
-              px: { xs: 0, sm: 1.25 },
-              [COARSE]: { minWidth: TOUCH_SIZE },
-              '& .MuiButton-startIcon': { mr: { xs: 0, sm: 0.75 }, ml: { xs: 0, sm: -0.5 } },
-            }}
-          >
-            <Box component="span" sx={{ display: { xs: 'none', sm: 'inline' } }}>
-              {add.label}
-            </Box>
-          </Button>
-        )}
-      </Row>
+              <Box component="span" sx={{ display: { xs: 'none', sm: 'inline' } }}>
+                {add.label}
+              </Box>
+            </Button>
+          )}
+        </Row>
+      )}
     </Row>
   )
 }

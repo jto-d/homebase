@@ -31,6 +31,7 @@ const noticeRow = {
   cursor: 'pointer',
   transition: `color ${motion.fast}`,
   [HOVER]: { '&:hover': { color: 'text.primary' } },
+  '&:active': { bgcolor: 'hover.control' },
   ...tabularNums,
   ...focusRing,
 }

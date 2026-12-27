@@ -12,6 +12,7 @@ export function DetailsSheet({ label, onClose, children }: { label: string; onCl
       anchor="bottom"
       open={children != null}
       onClose={onClose}
+      sx={{ pointerEvents: children == null ? 'none' : undefined }}
       slotProps={{
         transition: { onExited: forget },
         paper: {

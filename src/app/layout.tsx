@@ -29,7 +29,7 @@ const toasterStyle = {
 } as React.CSSProperties
 
 export const metadata: Metadata = {
-  title: 'Homebase',
+  title: { default: 'Homebase', template: '%s · Homebase' },
   description: 'A shared budget for two',
 }
 

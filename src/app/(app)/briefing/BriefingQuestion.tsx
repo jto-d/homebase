@@ -120,7 +120,7 @@ export function BriefingQuestion({ group, desk }: { group: ChargeGroup; desk: De
           <Typography variant="panelTitle" component="h3">
             {ask(first, n, desk.solo)}
           </Typography>
-          <Typography variant="bodyStrong" sx={tabularNums}>
+          <Typography variant="bodyStrong" sx={{ flex: 'none', ...tabularNums }}>
             {fmtMoney(total(charges))}
           </Typography>
         </Row>

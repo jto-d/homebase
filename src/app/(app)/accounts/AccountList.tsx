@@ -1,5 +1,5 @@
 import Box from '@mui/material/Box'
-import { CatGlyph, Dot, Row } from '@/components/ui'
+import { CatGlyph, Dot, ExitList, Row } from '@/components/ui'
 import { fmtNet } from '@/lib/format'
 import { COARSE, HOVER, tabularNums, TOUCH_SIZE, truncate } from '@/lib/sx'
 import { radius } from '@/lib/tokens'
@@ -114,29 +114,33 @@ export function AccountList({
   return (
     <Box sx={{ minWidth: 0 }}>
       <BankNotices />
-      {groupByKind(accounts).map(({ kind, label, icon, items }, i) => (
-        <Box
-          key={kind}
-          component="section"
-          aria-label={label}
-          sx={{ py: 1, borderTop: i > 0 ? '1px solid' : 'none', borderColor: 'divider' }}
-        >
-          <Box sx={{ ...line, typography: 'bodyStrong' }}>
-            <Mark>
-              <Box sx={{ display: 'flex', '&& > *': { bgcolor: 'transparent' } }}>
-                <CatGlyph icon={icon} size={30} />
+      <ExitList grow>
+        {groupByKind(accounts).map(({ kind, label, icon, items }, i) => (
+          <Box
+            key={kind}
+            component="section"
+            aria-label={label}
+            sx={{ py: 1, borderTop: i > 0 ? '1px solid' : 'none', borderColor: 'divider' }}
+          >
+            <Box sx={{ ...line, typography: 'bodyStrong' }}>
+              <Mark>
+                <Box sx={{ display: 'flex', '&& > *': { bgcolor: 'transparent' } }}>
+                  <CatGlyph icon={icon} size={30} />
+                </Box>
+              </Mark>
+              {label}
+              <Box component="span" sx={{ ml: 'auto', ...tabularNums }}>
+                {fmtNet(totalOf(items))}
               </Box>
-            </Mark>
-            {label}
-            <Box component="span" sx={{ ml: 'auto', ...tabularNums }}>
-              {fmtNet(totalOf(items))}
             </Box>
+            <ExitList grow>
+              {items.map((a) => (
+                <AccountRow key={a.id} account={a} selected={a.id === selectedId} onSelect={() => onSelect(a.id)} />
+              ))}
+            </ExitList>
           </Box>
-          {items.map((a) => (
-            <AccountRow key={a.id} account={a} selected={a.id === selectedId} onSelect={() => onSelect(a.id)} />
-          ))}
-        </Box>
-      ))}
+        ))}
+      </ExitList>
     </Box>
   )
 }

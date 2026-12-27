@@ -3,9 +3,11 @@
 import { useState } from 'react'
 import Button from '@mui/material/Button'
 import TextField from '@mui/material/TextField'
+import useMediaQuery from '@mui/material/useMediaQuery'
 import { AppDialog, Row, Stack } from '@/components/ui'
-import { roundCents, toCents } from '@/lib/budget'
+import { parseMoney, roundCents, toCents } from '@/lib/budget'
 import { fmtDay, fmtMoney, typedMoney } from '@/lib/format'
+import { inputText } from '@/lib/sx'
 import { space } from '@/lib/tokens'
 import { useSubmit } from '@/lib/useSubmit'
 
@@ -24,7 +26,8 @@ export function RefundDialog({
 }) {
   const [typed, setTyped] = useState(typedMoney(charge.amount))
   const { saving, error, submit } = useSubmit(onClose)
-  const amount = roundCents(Number(typed.replace(/[$,\s]/g, '')) || 0)
+  const hasKeyboard = useMediaQuery('(pointer: fine)', { noSsr: true })
+  const amount = parseMoney(typed) ?? 0
   const tooMuch = toCents(amount) > toCents(charge.amount)
   const kept = roundCents(charge.amount - amount)
   const help = tooMuch
@@ -54,16 +57,17 @@ export function RefundDialog({
         <TextField
           label="Refund amount"
           size="small"
-          autoFocus
+          autoFocus={hasKeyboard}
           value={typed}
           onFocus={(e) => e.target.select()}
           onChange={(e) => setTyped(e.target.value)}
           error={error != null || tooMuch}
           helperText={error ?? help}
           slotProps={{ htmlInput: { inputMode: 'decimal' } }}
+          sx={inputText}
         />
         <Row justify="end" gap={1}>
-          <Button variant="subtle" size="small" onClick={onClose}>
+          <Button variant="subtle" size="small" disabled={saving} onClick={onClose}>
             Cancel
           </Button>
           <Button type="submit" variant="contained" size="small" loading={saving} disabled={amount <= 0 || tooMuch}>

@@ -50,6 +50,7 @@ export function AccountMenu({ wide = false }: { wide?: boolean }) {
             cursor: 'pointer',
             transition: `background-color ${motion.fast}`,
             [HOVER]: { '&:hover': { bgcolor: floating ? 'sidebar.floatingActive' : 'sidebar.hover' } },
+            '&:active': { bgcolor: floating ? 'sidebar.floatingActive' : 'sidebar.active' },
             ...focusRing,
           }}
         >

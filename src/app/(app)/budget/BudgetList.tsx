@@ -258,7 +258,7 @@ export function BudgetList({
               />
             )}
           </Row>
-          <Box sx={{ width: 56, textAlign: 'right' }}>
+          <Box sx={{ minWidth: 56, textAlign: 'right' }}>
             <Left node={node} monthOver={monthOver} />
           </Box>
           <NodeMenu
@@ -297,7 +297,7 @@ export function BudgetList({
                     <AddIcon sx={{ fontSize: icon.md }} />
                   </IconButton>
                 </Box>
-                <Box sx={{ width: 56, textAlign: 'right' }}>
+                <Box sx={{ minWidth: 56, textAlign: 'right' }}>
                   <Left onBand node={group} monthOver={monthOver} />
                 </Box>
                 <NodeMenu label={group.label} addLabel="Add category" onAdd={() => add(group.id)} onDelete={() => onDelete(group)} />

@@ -7,12 +7,15 @@ import Stack from '@mui/material/Stack'
 import TextField from '@mui/material/TextField'
 import Typography from '@mui/material/Typography'
 import { AppDialog, Row } from '@/components/ui'
+import { parseMoney } from '@/lib/budget'
 import { today } from '@/lib/date'
+import { typedMoney } from '@/lib/format'
 import { memberLabel } from '@/lib/members'
 import { inputText } from '@/lib/sx'
 import { space } from '@/lib/tokens'
 import { useSubmit } from '@/lib/useSubmit'
 import type { Member } from '@/components/MemberAvatar'
+import { MAX_AMOUNT, TOO_LARGE } from '../transactions/amount'
 
 interface SettleUpDialogProps {
   open: boolean
@@ -32,7 +35,7 @@ interface SettleUpDialogProps {
 
 export function SettleUpDialog({ open, onClose, onExited, debtor, creditor, amountOwed, onSubmit }: SettleUpDialogProps) {
   const [fromUserId, setFromUserId] = useState(debtor.id)
-  const [amount, setAmount] = useState(String(amountOwed))
+  const [amount, setAmount] = useState(typedMoney(amountOwed))
   const [date, setDate] = useState(() => today())
   const [note, setNote] = useState('')
   const { saving, error, setError, submit } = useSubmit(onClose)
@@ -40,19 +43,20 @@ export function SettleUpDialog({ open, onClose, onExited, debtor, creditor, amou
   const toUserId = fromUserId === debtor.id ? creditor.id : debtor.id
 
   function handleSubmit() {
-    const value = Number(amount)
-    if (!Number.isFinite(value) || value <= 0) {
-      setError('Enter an amount more than $0')
+    const value = parseMoney(amount)
+    if (!value || value > MAX_AMOUNT) {
+      setError(value ? TOO_LARGE : 'Enter an amount more than $0')
       return
     }
     submit(() => onSubmit({ fromUserId, toUserId, amount: value, date, note: note.trim() || null }))
   }
 
   return (
-    <AppDialog open={open} onClose={onClose} onExited={onExited} title="Settle up" width={420}>
+    <AppDialog open={open} onClose={() => !saving && onClose()} onExited={onExited} title="Settle up" width={420}>
       <Stack
         spacing={2}
         component="form"
+        onChange={() => setError(null)}
         onSubmit={(e: React.FormEvent) => {
           e.preventDefault()
           handleSubmit()
@@ -96,7 +100,7 @@ export function SettleUpDialog({ open, onClose, onExited, debtor, creditor, amou
           </Typography>
         )}
         <Row justify="end" gap={1}>
-          <Button variant="subtle" size="small" onClick={onClose}>
+          <Button variant="subtle" size="small" disabled={saving} onClick={onClose}>
             Cancel
           </Button>
           <Button type="submit" variant="contained" size="small" loading={saving}>

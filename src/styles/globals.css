@@ -19,6 +19,7 @@ html,
 body {
   padding: 0;
   margin: 0;
+  -webkit-tap-highlight-color: transparent;
   font-family: var(--font-inter), Inter, system-ui, sans-serif;
 }
 
@@ -30,6 +31,18 @@ body {
 
 *::-webkit-scrollbar {
   display: none;
+}
+
+a,
+button,
+input,
+textarea {
+  touch-action: manipulation;
+}
+
+button {
+  -webkit-user-select: none;
+  user-select: none;
 }
 
 /* Undo is on a timer, so it gets a 44px target around its 32px button. */

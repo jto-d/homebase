@@ -35,20 +35,32 @@ interface FormProps {
 
 export function SubscriptionDialog({ editing, onExited, ...form }: FormProps & { editing: Editing | null; onExited: () => void }) {
   const [held, forget] = useHeld(editing)
+  const { saving, error, setError, submit } = useSubmit(form.onClose)
   if (!held) return null
   const sub = held === 'new' ? null : held
   function handleExited() {
     forget()
+    setError(null)
     onExited()
   }
   return (
-    <AppDialog open={editing != null} onClose={form.onClose} onExited={handleExited} title={sub ? sub.name : 'Add a subscription'}>
-      <SubscriptionForm key={sub?.id ?? 'new'} sub={sub} {...form} />
+    <AppDialog
+      open={editing != null}
+      onClose={() => !saving && form.onClose()}
+      onExited={handleExited}
+      title={sub ? sub.name : 'Add a subscription'}
+    >
+      <SubscriptionForm key={sub?.id ?? 'new'} sub={sub} saving={saving} error={error} submit={submit} {...form} />
     </AppDialog>
   )
 }
 
-function Status({ sub, onCancelled, onStillPaying }: Pick<FormProps, 'onCancelled' | 'onStillPaying'> & { sub: TrackedSubscription }) {
+function Status({
+  sub,
+  saving,
+  onCancelled,
+  onStillPaying,
+}: Pick<FormProps, 'onCancelled' | 'onStillPaying'> & { sub: TrackedSubscription; saving: boolean }) {
   if (sub.missing) {
     return (
       <Stack align="start" gap={1.5} sx={{ p: 2, bgcolor: 'background.control', borderRadius: radius.field }}>
@@ -57,10 +69,10 @@ function Status({ sub, onCancelled, onStillPaying }: Pick<FormProps, 'onCancelle
           it. It may have stopped, or changed its name or card.
         </Typography>
         <Row gap={1} wrap>
-          <Button variant="outlined" size="small" onClick={() => onStillPaying(sub)}>
+          <Button variant="outlined" size="small" disabled={saving} onClick={() => onStillPaying(sub)}>
             Still paying
           </Button>
-          <Button variant="outlined" size="small" onClick={() => onCancelled(sub)}>
+          <Button variant="outlined" size="small" disabled={saving} onClick={() => onCancelled(sub)}>
             I cancelled it
           </Button>
         </Row>
@@ -83,7 +95,7 @@ function Status({ sub, onCancelled, onStillPaying }: Pick<FormProps, 'onCancelle
           </Typography>
         )}
       </Stack>
-      <Row gap={0.5} sx={{ ml: { xs: -1.25, sm: 0 } }}>
+      <Row gap={0.5} sx={{ ml: sub.last ? -1.25 : 0 }}>
         {sub.last && (
           <Button
             component={Link}
@@ -95,7 +107,7 @@ function Status({ sub, onCancelled, onStillPaying }: Pick<FormProps, 'onCancelle
             See charges
           </Button>
         )}
-        <Button variant="outlined" size="small" onClick={() => onCancelled(sub)}>
+        <Button variant="outlined" size="small" disabled={saving} onClick={() => onCancelled(sub)}>
           I cancelled it
         </Button>
       </Row>
@@ -103,7 +115,17 @@ function Status({ sub, onCancelled, onStillPaying }: Pick<FormProps, 'onCancelle
   )
 }
 
-function SubscriptionForm({ sub, budgetLine, onClose, onSave, onDelete, ...status }: FormProps & { sub: TrackedSubscription | null }) {
+function SubscriptionForm({
+  sub,
+  budgetLine,
+  saving,
+  error,
+  submit,
+  onClose,
+  onSave,
+  onDelete,
+  ...status
+}: FormProps & Pick<ReturnType<typeof useSubmit>, 'saving' | 'error' | 'submit'> & { sub: TrackedSubscription | null }) {
   const { me, partner, members } = useHousehold()
   const { otherThan } = useSplitWords()
   const hasKeyboard = useMediaQuery('(pointer: fine)', { noSsr: true })
@@ -119,7 +141,6 @@ function SubscriptionForm({ sub, budgetLine, onClose, onSave, onDelete, ...statu
   const [inBudget, setInBudget] = useState(sub?.inBudget ?? true)
   const [typedNames, setNames] = useState(sub?.names.join(', ') ?? '')
   const [checked, setChecked] = useState(false)
-  const { saving, error, submit } = useSubmit(onClose)
 
   const noPrice = typedPrice.trim() === ''
   const price = noPrice ? null : parseMoney(typedPrice)
@@ -168,7 +189,7 @@ function SubscriptionForm({ sub, budgetLine, onClose, onSave, onDelete, ...statu
   return (
     <Box component="form" noValidate onSubmit={handleSubmit} sx={{ px: space.dialogInset, pt: 0.75, pb: space.dialogInset, overflowY: 'auto' }}>
       <Stack gap={2}>
-        {sub && <Status sub={sub} {...status} />}
+        {sub && <Status sub={sub} saving={saving} {...status} />}
         <TextField
           id="subscription-name"
           label="Name"

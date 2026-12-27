@@ -11,5 +11,11 @@ export function clearError() {
 }
 
 export function showDone(message: string, undo?: () => void) {
-  toast(message, undo && { duration: 20_000, action: { label: 'Undo', onClick: undo } })
+  let undone = false
+  function undoOnce() {
+    if (undone) return
+    undone = true
+    undo?.()
+  }
+  toast(message, undo && { duration: 20_000, action: { label: 'Undo', onClick: undoOnce } })
 }

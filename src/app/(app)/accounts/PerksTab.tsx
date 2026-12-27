@@ -106,8 +106,8 @@ export function PerksTab({
   return (
     <PanelLayout onKeyDown={onKeyDown} label={open ? 'Perk details' : 'Fees'} panel={details ?? fees}>
       <Box sx={{ minWidth: 0 }}>
-        {groups.length === 0 && <NothingToUse cards={cards.filter(isShown)} perks={perks} person={person} />}
         <ExitList key={person?.id} grow>
+          {groups.length === 0 && <NothingToUse key="empty" cards={cards.filter(isShown)} perks={perks} person={person} />}
           {groups.map(({ key, title, items, undated }, i) => (
             <Box
               key={key}

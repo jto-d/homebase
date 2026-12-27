@@ -29,6 +29,7 @@ export function PerkRow({
         borderRadius: radius.inner,
         bgcolor: selected ? 'hover.control' : 'transparent',
         [HOVER]: { '&:hover': { bgcolor: selected ? 'hover.control' : 'hover.row' } },
+        '&:has(> button:active)': { bgcolor: 'hover.control' },
       }}
     >
       <Box

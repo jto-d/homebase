@@ -1,6 +1,6 @@
 'use client'
 
-import { useOptimistic, useState, useTransition } from 'react'
+import { useOptimistic, useRef, useState, useTransition } from 'react'
 import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
 import IconButton from '@mui/material/IconButton'
@@ -16,7 +16,7 @@ import type { MonthSel } from '@/lib/date'
 import { fmtDay, fmtMoney, monthLabel } from '@/lib/format'
 import { firstName } from '@/lib/members'
 import { clearError, showDone, showError } from '@/lib/notify'
-import { tabularNums } from '@/lib/sx'
+import { focusOutline, tabularNums } from '@/lib/sx'
 import { useHeld } from '@/lib/useHeld'
 import type { SplitMonth } from '@/server/split'
 import { useHousehold } from '../HouseholdContext'
@@ -32,9 +32,11 @@ export function SplitView({ month, data }: { month: MonthSel; data: SplitMonth }
   const [, startTransition] = useTransition()
   const [gone, hide] = useOptimistic<string[], string>([], (prev, id) => [...prev, id])
   const [settleOpen, setSettleOpen] = useState(false)
+  const balance = useRef<HTMLParagraphElement>(null)
   const [settling, doneSettling] = useHeld(settleOpen || null)
 
   function remove({ id, ...settlement }: SplitMonth['settlements'][number]) {
+    balance.current?.focus({ preventScroll: true })
     startTransition(async () => {
       hide(id)
       const { error } = await attempt(deleteSettlement({ id }))
@@ -72,7 +74,8 @@ export function SplitView({ month, data }: { month: MonthSel; data: SplitMonth }
   const debtor = members.find((m) => m.id === outstanding.debtorUserId) ?? me
   const creditor = members.find((m) => m.id === outstanding.creditorUserId) ?? partner
 
-  const labelFor = (userId: string) => (userId === me.id ? 'you' : firstName(partner))
+  const partnerName = <bdi>{firstName(partner)}</bdi>
+  const labelFor = (userId: string) => (userId === me.id ? 'you' : partnerName)
 
   return (
     <Stack sx={{ flex: 1 }}>
@@ -82,10 +85,14 @@ export function SplitView({ month, data }: { month: MonthSel; data: SplitMonth }
         <Row justify="between" align="center" gap={2} sx={{ px: 2.5, py: 2.5, borderBottom: '1px solid', borderColor: 'divider' }}>
           <Row gap={1.5} align="center">
             {!square && <MemberAvatar member={debtor} size={40} />}
-            <Typography variant="title">
-              {square
-                ? 'You’re settled up'
-                : `${debtor.id === me.id ? 'You' : firstName(debtor)} ${debtor.id === me.id ? 'owe' : 'owes'} ${creditor.id === me.id ? 'you' : firstName(creditor)} ${fmtMoney(outstanding.amount)}`}
+            <Typography ref={balance} tabIndex={-1} variant="title" sx={{ overflowWrap: 'anywhere', ...focusOutline }}>
+              {square ? (
+                'You’re settled up'
+              ) : (
+                <>
+                  {debtor.id === me.id ? 'You owe' : <>{partnerName} owes</>} {labelFor(creditor.id)} {fmtMoney(outstanding.amount)}
+                </>
+              )}
             </Typography>
           </Row>
           {!square && (
@@ -104,10 +111,10 @@ export function SplitView({ month, data }: { month: MonthSel; data: SplitMonth }
           items.map((item) => (
             <ListRow key={item.transactionId}>
               <Stack sx={{ flex: 1, minWidth: 0 }}>
-                <Typography variant="bodyStrong" noWrap>
+                <Typography variant="bodyStrong" sx={{ overflowWrap: 'anywhere' }}>
                   {item.merchant}
                 </Typography>
-                <Typography variant="label" noWrap sx={{ color: 'text.secondary' }}>
+                <Typography variant="label" sx={{ color: 'text.secondary', overflowWrap: 'anywhere' }}>
                   {fmtDay(item.date)} · Paid by {labelFor(item.payerUserId)}
                   {item.owed !== item.amount && ` · ${fmtMoney(item.amount)} total`}
                 </Typography>
@@ -127,11 +134,11 @@ export function SplitView({ month, data }: { month: MonthSel; data: SplitMonth }
                 {settlements.map((s) => (
                   <ListRow key={s.id}>
                     <Stack sx={{ flex: 1, minWidth: 0 }}>
-                      <Typography variant="bodyStrong" noWrap>
-                        {s.fromUserId === me.id ? 'You' : firstName(partner)} paid{' '}
+                      <Typography variant="bodyStrong" sx={{ overflowWrap: 'anywhere' }}>
+                        {s.fromUserId === me.id ? 'You' : partnerName} paid{' '}
                         {labelFor(s.toUserId)}
                       </Typography>
-                      <Typography variant="label" noWrap sx={{ color: 'text.secondary' }}>
+                      <Typography variant="label" sx={{ color: 'text.secondary', overflowWrap: 'anywhere' }}>
                         {fmtDay(s.date)}
                         {s.note ? ` · ${s.note}` : ''}
                       </Typography>

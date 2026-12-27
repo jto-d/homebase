@@ -62,7 +62,7 @@ const bordered = (['contained', 'outlined'] as const).flatMap((variant) => [
       '& .MuiButton-startIcon': { marginLeft: -4, marginRight: 6 },
     },
   },
-  { props: { variant, size: 'small' as const }, style: { padding: '3px 10px' } },
+  { props: { variant, size: 'small' as const }, style: { paddingInline: 10 } },
   { props: { variant, size: 'medium' as const }, style: { minHeight: 32, padding: '5px 12px', [COARSE]: { minHeight: TOUCH_SIZE } } },
 ])
 
@@ -114,9 +114,9 @@ export const theme = createTheme({
         },
         {
           props: { variant: 'subtle', size: 'small' },
-          style: { padding: '4px 10px', fontSize: typography.body.fontSize },
+          style: { paddingInline: 10, fontSize: typography.body.fontSize },
         },
-        { props: { size: 'small' }, style: { minHeight: 28, [COARSE]: { minHeight: TOUCH_SIZE } } },
+        { props: { size: 'small' }, style: { minHeight: 28, paddingBlock: 3, lineHeight: 1.4, [COARSE]: { minHeight: TOUCH_SIZE } } },
         ...bordered,
         ...staysFilled,
         {
@@ -142,7 +142,7 @@ export const theme = createTheme({
       styleOverrides: { root: { ...pressable, [COARSE]: { minWidth: TOUCH_SIZE, minHeight: TOUCH_SIZE } } },
     },
     MuiMenuItem: {
-      styleOverrides: { root: typography.paragraph },
+      styleOverrides: { root: { ...typography.paragraph, [COARSE]: { minHeight: TOUCH_SIZE } } },
     },
     MuiPaper: {
       defaultProps: { elevation: 0 },

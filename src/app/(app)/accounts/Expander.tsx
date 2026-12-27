@@ -40,6 +40,7 @@ export function Expander({
           cursor: 'pointer',
           touchAction: 'manipulation',
           [HOVER]: { '&:hover': { bgcolor: 'hover.row' } },
+          '&:active': { bgcolor: 'hover.control' },
           ...tabularNums,
           ...focusRing,
         }}

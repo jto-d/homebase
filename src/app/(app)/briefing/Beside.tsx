@@ -25,6 +25,7 @@ export function Beside({
         py: 3,
         borderTop: '1px solid',
         borderColor: 'divider',
+        overflowWrap: 'anywhere',
         ...focusOutline,
       }}
     >

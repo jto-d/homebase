@@ -345,6 +345,7 @@ split rows instead of building another badge.
   It keeps the statement names, in case charges show up again. Changing the names or the date clears it.
 - `billDay` keeps the 31st through short months. Editing keeps it unless the date changed.
 - A subscription counts only from its first charge on. A price nobody knows is left out of totals, and the page says so.
+- Groups are ordered by yearly cost, counting what was cancelled today, so marking one cancelled doesn't reorder the list under the reader.
 - A price typed by hand is not a price change. Only two different charges are.
 - Marking one cancelled changes nothing at the company. The app never claims it does.
 - Briefing warns 5 days before a yearly renewal, to the payer and to whoever shares it. "Show more" never hides these.

@@ -1,7 +1,7 @@
 'use client'
 
 import Box from '@mui/material/Box'
-import { COARSE, focusOutline, press, TOUCH_SIZE } from '@/lib/sx'
+import { COARSE, focusOutline, HOVER, press, TOUCH_SIZE } from '@/lib/sx'
 import { motion, radius, shadow, space } from '@/lib/tokens'
 
 interface SegmentedOption {
@@ -58,7 +58,8 @@ export function Segmented({ value, onChange, options, fullWidth }: SegmentedProp
               boxShadow: active ? shadow.raised : 'none',
               transition: ['background-color', 'color', 'box-shadow', 'transform'].map((p) => `${p} ${motion.fast}`).join(', '),
               ...press,
-              ...focusOutline,
+              [HOVER]: { '&:hover': { color: 'text.primary' } },
+              '&:focus-visible': { ...focusOutline['&:focus-visible'], outlineOffset: '-2px' },
             }}
           >
             {o.label}

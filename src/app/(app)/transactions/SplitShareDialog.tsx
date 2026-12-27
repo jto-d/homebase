@@ -51,7 +51,7 @@ export function SplitShareDialog({
   const payerShare = roundCents(amount - counterpartyShare)
 
   return (
-    <AppDialog open={open} onClose={onClose} onExited={onExited} title={`Split ${merchant}`} subtitle={fmtMoney(amount)} width={420}>
+    <AppDialog open={open} onClose={() => !saving && onClose()} onExited={onExited} title={`Split ${merchant}`} subtitle={fmtMoney(amount)} width={420}>
       <Stack gap={2.5} sx={{ px: space.dialogInset, pb: space.dialogInset }}>
         <Box sx={{ px: 0.75 }}>
           <Slider
@@ -103,7 +103,7 @@ export function SplitShareDialog({
             {unsplitLabel}
           </Button>
           <Row gap={1}>
-            <Button variant="subtle" size="small" onClick={onClose}>
+            <Button variant="subtle" size="small" disabled={saving} onClick={onClose}>
               Cancel
             </Button>
             <Button variant="contained" size="small" loading={saving} onClick={() => submit(() => onSubmit(counterpartyShare))}>
