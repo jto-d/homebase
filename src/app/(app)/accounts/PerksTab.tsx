@@ -99,7 +99,7 @@ export function PerksTab({
   }
 
   const details = open ? (
-    <PerkDetails key={open.id} perk={open} onUndo={edits.onUndo} onOpenAccount={onOpenAccount} onClose={close} />
+    <PerkDetails key={open.id} perk={open} edits={edits} onOpenAccount={onOpenAccount} onClose={close} />
   ) : null
   const fees = <CardFees cards={cards.filter(isShown)} person={person} />
 

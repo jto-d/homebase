@@ -5,6 +5,8 @@ import { useRouter, useSearchParams } from 'next/navigation'
 import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
 import Typography from '@mui/material/Typography'
+import AccountBalanceIcon from '@mui/icons-material/AccountBalanceOutlined'
+import { LinkBankDialog } from '@/components/LinkBankDialog'
 import type { Member } from '@/components/MemberAvatar'
 import { ExitList, ListRow, Row, Stack, SurfaceCard } from '@/components/ui'
 import { attempt } from '@/lib/attempt'
@@ -28,7 +30,7 @@ import { PageColumn } from '../PageColumn'
 import { PageHeader } from '../PageHeader'
 import { PersonSwitch } from '../PersonSwitch'
 import { cancel } from '../subscriptions/actions'
-import { expectRefund, finishRefund, undoRefund } from '../transactions/actions'
+import { createLinkToken, expectRefund, finishRefund, linkBank, undoRefund } from '../transactions/actions'
 import { DeleteTransactionDialog } from '../transactions/DeleteTransactionDialog'
 import { RefundDialog } from '../transactions/RefundDialog'
 import { SplitShareDialog } from '../transactions/SplitShareDialog'
@@ -67,7 +69,7 @@ export interface Desk {
 }
 
 export function BriefingView({ data }: { data: Digest }) {
-  const { me, partner, members, waitingCount } = useHousehold()
+  const { me, partner, members, waitingCount, banks } = useHousehold()
   const router = useRouter()
   const loadedCount = data.charges.filter((c) => c.ownerId === me.id || c.ownerId === null).length
   useEffect(() => {
@@ -75,6 +77,8 @@ export function BriefingView({ data }: { data: Digest }) {
   }, [loadedCount, waitingCount, router])
   const asked = useSearchParams().get('ownerId')
   const person = members.find((m) => m.id === asked)?.id ?? me.id
+  const [cameEmpty] = useState(data.charges.length === 0)
+  const [linkOpen, setLinkOpen] = useState(false)
   const [edits, setEdits] = useState<Record<string, Edit>>({})
   const [deleting, setDeleting] = useState<Charge | null>(null)
   const [noteFor, setNoteFor] = useState<Charge[] | null>(null)
@@ -341,8 +345,11 @@ export function BriefingView({ data }: { data: Digest }) {
         : `You owe ${nameOf(partner)} ${fmtMoney(-owedToMe)} for these.`
 
   const nothing = ready.length + questionCount + withAgent.length === 0
+  const isNew = nothing && cameEmpty && banks.length === 0
   const lead = nothing
-    ? 'Everything is approved.'
+    ? isNew
+      ? 'Nothing to approve yet.'
+      : 'Everything is approved.'
     : ready.length > 0
       ? `${plural(ready.length, 'charge')} sorted and ready.`
       : questionCount > 0
@@ -369,7 +376,16 @@ export function BriefingView({ data }: { data: Digest }) {
               </Box>
             )}
           </Typography>
-          {partner && (
+          {isNew ? (
+            <Stack align="start" gap={2}>
+              <Typography variant="paragraph" sx={{ color: 'text.secondary' }}>
+                Charges show up here once your bank reports them.
+              </Typography>
+              <Button variant="outlined" startIcon={<AccountBalanceIcon />} onClick={() => setLinkOpen(true)}>
+                Link a bank
+              </Button>
+            </Stack>
+          ) : partner && (
             <Typography variant="body" sx={{ color: 'text.secondary' }}>
               {data.agentRanAt
                 ? `Your agent last ran ${whenRan(data.agentRanAt)}.`
@@ -533,6 +549,21 @@ export function BriefingView({ data }: { data: Digest }) {
           </Stack>
         )}
       </ExitList>
+
+      {cameEmpty && (
+        <LinkBankDialog
+          open={linkOpen}
+          onClose={() => setLinkOpen(false)}
+          members={members}
+          meId={me.id}
+          createLinkToken={async () => (await send(createLinkToken({}))) ?? null}
+          onLinked={async (input) => {
+            const { error } = await attempt(linkBank(input))
+            if (error) showError(error)
+            return !error
+          }}
+        />
+      )}
 
       {toDelete && (
         <DeleteTransactionDialog

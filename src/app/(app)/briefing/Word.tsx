@@ -4,11 +4,10 @@ import { useState } from 'react'
 import Box from '@mui/material/Box'
 import Menu from '@mui/material/Menu'
 import MenuItem from '@mui/material/MenuItem'
-import Typography from '@mui/material/Typography'
-import { PATH_SEPARATOR } from '@/lib/budget'
 import { capitalize } from '@/lib/format'
 import { COARSE, focusOutline, HOVER } from '@/lib/sx'
 import { motion, radius } from '@/lib/tokens'
+import { CategoryItem } from '../transactions/CategoryItem'
 import { leafName, splitWords } from './digest'
 
 function Word({
@@ -73,20 +72,15 @@ export function CategoryWord({
     <Word text={value ? leafName(value) : 'Pick a category'} label="Category">
       {(close) =>
         paths.map((path) => (
-          <MenuItem
+          <CategoryItem
             key={path}
+            path={path}
             selected={path === value}
             onClick={() => {
               onChange(path)
               close()
             }}
-            sx={{ justifyContent: 'space-between', gap: 3, whiteSpace: 'normal', overflowWrap: 'anywhere' }}
-          >
-            {leafName(path)}
-            <Typography variant="label" component="span" sx={{ flex: 'none', color: 'text.secondary' }}>
-              {path.split(PATH_SEPARATOR)[0]}
-            </Typography>
-          </MenuItem>
+          />
         ))
       }
     </Word>

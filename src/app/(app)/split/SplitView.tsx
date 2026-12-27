@@ -13,7 +13,7 @@ import { MemberAvatar } from '@/components/MemberAvatar'
 import { Band, EmptyState, ExitList, ListRow, Row, Stack } from '@/components/ui'
 import { attempt } from '@/lib/attempt'
 import type { MonthSel } from '@/lib/date'
-import { fmtDay, fmtMoney, monthLabel } from '@/lib/format'
+import { fmtDay, fmtMoney, monthLabel, monthName } from '@/lib/format'
 import { firstName } from '@/lib/members'
 import { clearError, showDone, showError } from '@/lib/notify'
 import { focusOutline, tabularNums } from '@/lib/sx'
@@ -67,7 +67,7 @@ export function SplitView({ month, data }: { month: MonthSel; data: SplitMonth }
     )
   }
 
-  const { outstanding, items } = data
+  const { outstanding, monthNet, items } = data
   const settlements = data.settlements.filter((s) => !gone.includes(s.id))
   const square = outstanding.amount === 0
 
@@ -85,15 +85,20 @@ export function SplitView({ month, data }: { month: MonthSel; data: SplitMonth }
         <Row justify="between" align="center" gap={2} sx={{ px: 2.5, py: 2.5, borderBottom: '1px solid', borderColor: 'divider' }}>
           <Row gap={1.5} align="center">
             {!square && <MemberAvatar member={debtor} size={40} />}
-            <Typography ref={balance} tabIndex={-1} variant="title" sx={{ overflowWrap: 'anywhere', ...focusOutline }}>
-              {square ? (
-                'You’re settled up'
-              ) : (
-                <>
-                  {debtor.id === me.id ? 'You owe' : <>{partnerName} owes</>} {labelFor(creditor.id)} {fmtMoney(outstanding.amount)}
-                </>
-              )}
-            </Typography>
+            <Stack sx={{ minWidth: 0 }}>
+              <Typography ref={balance} tabIndex={-1} variant="title" sx={{ overflowWrap: 'anywhere', ...focusOutline }}>
+                {square ? (
+                  'You’re settled up'
+                ) : (
+                  <>
+                    {debtor.id === me.id ? 'You owe' : <>{partnerName} owes</>} {labelFor(creditor.id)} {fmtMoney(outstanding.amount)}
+                  </>
+                )}
+              </Typography>
+              <Typography variant="label" sx={{ color: 'text.secondary' }}>
+                Across all months
+              </Typography>
+            </Stack>
           </Row>
           {!square && (
             <Button variant="contained" onClick={() => setSettleOpen(true)} sx={{ flex: 'none' }}>
@@ -102,7 +107,21 @@ export function SplitView({ month, data }: { month: MonthSel; data: SplitMonth }
           )}
         </Row>
 
-        <Band title="Shared charges" />
+        <Band title="Shared charges">
+          {monthNet.amount > 0 && (
+            <Row justify="end" sx={{ flex: '1 1 0', minWidth: 0, whiteSpace: 'pre' }}>
+              {monthNet.debtorUserId === me.id && 'You owe '}
+              <Typography variant="label" component="bdi" noWrap>
+                {firstName(partner)}
+              </Typography>
+              {`${monthNet.debtorUserId === me.id ? '' : ' owes you'} ${fmtMoney(monthNet.amount)}`}
+              <Box component="span" sx={{ display: { xs: 'none', sm: 'inline' } }}>
+                {` in ${monthName(month)},`}
+              </Box>
+              {' before payments'}
+            </Row>
+          )}
+        </Band>
         {items.length === 0 ? (
           <Typography variant="paragraph" sx={{ color: 'text.secondary', px: 2.5, py: 2.5 }}>
             No shared charges in {monthLabel(month.year, month.month)}.
@@ -119,9 +138,14 @@ export function SplitView({ month, data }: { month: MonthSel; data: SplitMonth }
                   {item.owed !== item.amount && ` · ${fmtMoney(item.amount)} total`}
                 </Typography>
               </Stack>
-              <Typography variant="bodyStrong" sx={{ width: 96, textAlign: 'right', ...tabularNums }}>
-                {fmtMoney(item.owed)}
-              </Typography>
+              <Stack sx={{ flex: 'none', minWidth: 96, maxWidth: 128, textAlign: 'right' }}>
+                <Typography variant="bodyStrong" sx={tabularNums}>
+                  {fmtMoney(item.owed)}
+                </Typography>
+                <Typography variant="label" sx={{ color: 'text.secondary', overflowWrap: 'anywhere' }}>
+                  {item.payerUserId === me.id ? <>{partnerName} owes</> : 'You owe'}
+                </Typography>
+              </Stack>
             </ListRow>
           ))
         )}

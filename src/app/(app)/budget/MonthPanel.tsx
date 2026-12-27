@@ -95,7 +95,18 @@ function pace(month: MonthSel, left: number, waitingCount: number): string {
   return left > 0 ? `${days}, ${fmtDollars(left / daysLeft)} a day` : days
 }
 
-export function MonthPanel({
+const plannedSpending = ({ budgeted, savings }: BudgetTotals) => roundCents(budgeted - savings)
+const hasSpending = (totals: BudgetTotals) => plannedSpending(totals) > 0 || totals.spendingRemaining < 0
+const hasEnded = (month: MonthSel) => monthOrdinal(month) < monthOrdinal(currentMonth())
+
+interface PanelProps {
+  month: MonthSel
+  totals: BudgetTotals
+  subscriptions: SubscriptionData
+  ownerId: string
+}
+
+export function MonthSummary({
   month,
   roots,
   totals,
@@ -105,49 +116,29 @@ export function MonthPanel({
   dailySpend,
   subscriptions,
   ownerId,
-  income,
-  adding,
-  naming,
-  onNaming,
   briefingHref,
   summaryRef,
+  notices,
   onSettle,
-  onAddIncome,
-  onRenameIncome,
-  onSetIncome,
-  onRemoveIncome,
-}: {
-  month: MonthSel
+}: PanelProps & {
   roots: BudgetTreeNode[]
-  totals: BudgetTotals
   monthOver: boolean
   close: Closing | null
   waitingCount: number
   dailySpend: number[]
-  subscriptions: SubscriptionData
-  ownerId: string
-  income: { id: string; label: string; amount: number }[]
-  adding: boolean
-  naming: string | null
-  onNaming: () => void
   briefingHref: string
   summaryRef: React.Ref<HTMLDivElement>
+  notices?: React.ReactNode
   onSettle: () => void
-  onAddIncome: () => void
-  onRenameIncome: (id: string, label: string) => void
-  onSetIncome: (id: string, amount: number) => void
-  onRemoveIncome: (source: { id: string; label: string; amount: number }) => void
 }) {
   const left = totals.spendingRemaining
-  const planned = roundCents(totals.budgeted - totals.savings)
-  const ended = monthOrdinal(month) < monthOrdinal(currentMonth())
+  const planned = plannedSpending(totals)
+  const ended = hasEnded(month)
   const overs = roots.flatMap(leavesOf).filter(isOver)
   const overBy = -sumMoney(overs, leftOf)
-  const showsSpending = !close && (planned > 0 || left < 0)
-  const subscriptionsLine = !ended && <SubscriptionsLine data={subscriptions} month={month} ownerId={ownerId} />
 
   return (
-    <Box>
+    <>
       <Stack ref={summaryRef} tabIndex={-1} gap={0.75} sx={{ px: 2.5, py: 2.5, ...focusRing }}>
         <Typography variant="body" sx={{ color: 'text.secondary' }}>
           {monthOver ? 'Over budget' : ended ? 'Under budget' : 'Left to spend'}
@@ -168,6 +159,7 @@ export function MonthPanel({
           )
         )}
       </Stack>
+      {notices}
       {!totals.empty && (
         <PanelSection title="Over and under">
           <OverUnderBars roots={roots} monthOver={monthOver} overBy={overBy} slack={roundCents(left + overBy)} />
@@ -178,17 +170,46 @@ export function MonthPanel({
           <Sums close={close} monthOver={monthOver} />
         </PanelSection>
       ) : (
-        showsSpending && (
+        hasSpending(totals) && (
           <PanelSection title="Spending">
             <Row gap={3} sx={{ pb: 1.5 }}>
               <Key color="text.disabled" name="Planned" value={planned} />
               <Key color="chart.spent" name="Spent" value={roundCents(planned - left)} />
             </Row>
             <SpendingGraph month={month} dailySpend={dailySpend} planned={planned} />
-            {subscriptionsLine}
+            {!ended && <SubscriptionsLine data={subscriptions} month={month} ownerId={ownerId} />}
           </PanelSection>
         )
       )}
+    </>
+  )
+}
+
+export function MonthPlan({
+  month,
+  totals,
+  subscriptions,
+  ownerId,
+  income,
+  adding,
+  naming,
+  onNaming,
+  onAddIncome,
+  onRenameIncome,
+  onSetIncome,
+  onRemoveIncome,
+}: PanelProps & {
+  income: { id: string; label: string; amount: number }[]
+  adding: boolean
+  naming: string | null
+  onNaming: () => void
+  onAddIncome: () => void
+  onRenameIncome: (id: string, label: string) => void
+  onSetIncome: (id: string, amount: number) => void
+  onRemoveIncome: (source: { id: string; label: string; amount: number }) => void
+}) {
+  return (
+    <>
       <PanelSection
         title="Income"
         action={
@@ -224,7 +245,7 @@ export function MonthPanel({
         )}
       </PanelSection>
       <PanelSection title="Plan">
-        <Fact label="Spending">{fmtDollars(planned)}</Fact>
+        <Fact label="Spending">{fmtDollars(plannedSpending(totals))}</Fact>
         <Fact label="Savings">{fmtDollars(totals.savings)}</Fact>
         {totals.income > 0 && (
           <Fact label={totals.surplus < 0 ? 'Planned over income' : 'Unbudgeted income'}>
@@ -233,8 +254,8 @@ export function MonthPanel({
             </Box>
           </Fact>
         )}
-        {!showsSpending && subscriptionsLine}
+        {!hasEnded(month) && !hasSpending(totals) && <SubscriptionsLine data={subscriptions} month={month} ownerId={ownerId} />}
       </PanelSection>
-    </Box>
+    </>
   )
 }

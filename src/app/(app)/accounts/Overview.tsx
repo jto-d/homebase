@@ -19,7 +19,13 @@ export interface RangeChoice {
   onRange: (range: string) => void
 }
 
-export function NetWorth({ accounts, history, range, onRange }: RangeChoice & { accounts: Account[]; history: BalanceHistory }) {
+export function NetWorth({
+  accounts,
+  history,
+  parts,
+  range,
+  onRange,
+}: RangeChoice & { accounts: Account[]; history: BalanceHistory; parts: boolean }) {
   const [hovered, setHover] = useState<number | null>(null)
   const trend = balanceTrend(history, accounts, today(), range)
   const hover = hovered != null && hovered < trend.days.length ? hovered : null
@@ -50,9 +56,11 @@ export function NetWorth({ accounts, history, range, onRange }: RangeChoice & { 
           </Typography>
         )}
       </Stack>
-      <PanelSection title="What it’s made of">
-        <Bars rows={groupByKind(accounts).map((g) => ({ label: g.kind === 'credit' ? 'Cards' : g.label, value: totalOf(g.items) }))} />
-      </PanelSection>
+      {parts && (
+        <PanelSection title="What it’s made of">
+          <Bars rows={groupByKind(accounts).map((g) => ({ label: g.kind === 'credit' ? 'Cards' : g.label, value: totalOf(g.items) }))} />
+        </PanelSection>
+      )}
     </>
   )
 }

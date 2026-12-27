@@ -88,7 +88,7 @@ export function MonthStepper({
         bgcolor: 'background.control',
         border: '1px solid',
         borderColor: 'divider',
-        borderRadius: radius.control,
+        borderRadius: radius.field,
       }}
     >
       {previous}

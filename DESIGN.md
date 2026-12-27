@@ -191,7 +191,7 @@ imported: `import { radius, shadow, motion, icon, space } from '@/lib/tokens'`.
 - **text.secondary**: Sub-lines, sentences, and icon buttons at rest.
 - **text.tertiary**: Inactive tabs, counts, zero amounts.
   - Avoid: On the bare gradient. Use `sidebar.text` there.
-- **text.disabled**: Disabled controls, faint row icons, unused rings and planned lines on graphs.
+- **text.disabled**: Disabled controls, faint row icons, unused rings, planned lines on graphs, and what is over under "Over and under" while the month isn't.
   - Avoid: Text people need to read. It's 2.5:1 on white, use `text.tertiary`.
 - **background.default**: Behind everything, before the gradient.
 - **background.paper**: What must be solid: dialogs, menus, toasts, the thumb in a control track, inline editors.
@@ -278,7 +278,7 @@ renders black, use `sx={{ color: 'text.secondary' }}`.
 page does. So anything sticky inside a page sits at `top: 'var(--page-bar)'`, which is 0 on phones.
 
 The sidebar holds every page. It can be hidden with its button or `[`, and each device remembers that. Below 1160px
-it opens over the page instead of beside it, because names on Budget and Subscriptions would be cut off. Below 900px a
+it opens over the page instead of beside it, because names on Budget and Subscriptions would be cut off. A click outside then only closes it. Below 900px a
 tab bar replaces it. Only Briefing shows a number there, because it is the one page that waits for an answer.
 
 Every page starts with `PageHeader`, a 44px bar that stays on top. It holds the page name and month, `PersonSwitch` when
@@ -287,7 +287,8 @@ the page can show one person, and at most one filled button. Everything else goe
 Below the bar, a page is built from one of two shared parts in `src/app/(app)`:
 
 - **PanelLayout** for lists: rows run edge to edge with no card around them, and a 340px panel on the right shows a summary
-  or the details of the open row. On phones the panel is left out, or goes `above` the list.
+  or the details of the open row. On phones the panel is left out, or goes `above` the list. Budget then keeps only its summary above, and puts
+  Income and Plan below the list.
 - **PageColumn** for reading: a centered column for Briefing and Settings. Only here do blocks go in a `SurfaceCard`.
 
 On Briefing, each update and group has a picture beside its text, 236px wide, or below it on phones. Only the month gets a
@@ -313,8 +314,8 @@ footers share the same 20px side inset, so their edges line up.
 ## Shapes
 
 - **radius.inner**: Icon buttons, segments, inline editors.
-- **radius.control**: Buttons, and the tracks of segmented and month controls.
-- **radius.field**: Text fields, alerts, menus. This is MUI's default shape.
+- **radius.control**: Buttons.
+- **radius.field**: Text fields, alerts, menus, and the tracks of segmented and month controls, whose thumb is `radius.inner`. This is MUI's default shape.
 - **radius.card**: Cards, and the sheet.
 - **radius.sheet**: The top corners of the sheet on phones.
 - **radius.dialog**: Dialogs.

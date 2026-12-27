@@ -93,9 +93,11 @@ function BudgetSkeleton() {
           <PanelSectionBones>
             <Bone block height={128} />
           </PanelSectionBones>
-          <PanelSectionBones>
-            <FactBones count={3} />
-          </PanelSectionBones>
+          <Box sx={wideOnly}>
+            <PanelSectionBones>
+              <FactBones count={3} />
+            </PanelSectionBones>
+          </Box>
         </>
       }
     >
@@ -185,9 +187,11 @@ function AccountsSkeleton() {
             <Box sx={{ px: 2.5, pb: 2.5, mt: -0.5 }}>
               <Bone block height={172} />
             </Box>
-            <PanelSectionBones>
-              <FactBones count={4} />
-            </PanelSectionBones>
+            <Box sx={wideOnly}>
+              <PanelSectionBones>
+                <FactBones count={4} />
+              </PanelSectionBones>
+            </Box>
           </>
         }
       >
@@ -244,7 +248,10 @@ function SplitSkeleton() {
       <Row justify="between" gap={2} sx={{ px: 2.5, py: 2.5, ...line }}>
         <Row gap={1.5}>
           <Bone round width={40} height={40} />
-          <Bone type="title" width={180} />
+          <Stack>
+            <Bone type="title" width={180} />
+            <Bone type="label" width={104} />
+          </Stack>
         </Row>
         <Bone block width={84} height={32} />
       </Row>
@@ -255,7 +262,10 @@ function SplitSkeleton() {
             <Bone type="bodyStrong" width={nameAt(i)} />
             <Bone type="label" width={nameAt(i + 2) + 32} />
           </Stack>
-          <Bone type="bodyStrong" width={56} />
+          <Stack align="end">
+            <Bone type="bodyStrong" width={56} />
+            <Bone type="label" width={60} />
+          </Stack>
         </ListRow>
       ))}
     </>

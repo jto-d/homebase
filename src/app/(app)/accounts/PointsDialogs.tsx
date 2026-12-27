@@ -5,7 +5,7 @@ import MenuItem from '@mui/material/MenuItem'
 import TextField from '@mui/material/TextField'
 import Typography from '@mui/material/Typography'
 import useMediaQuery from '@mui/material/useMediaQuery'
-import { AppDialog, Stack } from '@/components/ui'
+import { AppDialog, Row, Stack } from '@/components/ui'
 import { today } from '@/lib/date'
 import { fmtPoints } from '@/lib/format'
 import { firstName } from '@/lib/members'
@@ -26,11 +26,15 @@ function SaveForm({
   saving,
   error,
   onSubmit,
+  onClose,
+  onDelete,
   children,
 }: {
   saving: boolean
   error: string | null
   onSubmit: () => void
+  onClose: () => void
+  onDelete?: () => void
   children: React.ReactNode
 }) {
   return (
@@ -41,7 +45,7 @@ function SaveForm({
         e.preventDefault()
         onSubmit()
       }}
-      sx={{ px: space.dialogInset, pt: 0.5, pb: 2.5, overflowY: 'auto' }}
+      sx={{ px: space.dialogInset, pt: 0.5, pb: space.dialogInset, overflowY: 'auto' }}
     >
       <Stack gap={2}>
         {children}
@@ -50,9 +54,19 @@ function SaveForm({
             {error}
           </Typography>
         )}
-        <Button type="submit" variant="contained" fullWidth loading={saving}>
-          Save
-        </Button>
+        <Row justify="end" gap={1}>
+          {onDelete && (
+            <Button color="error" size="small" disabled={saving} onClick={onDelete} sx={{ mr: 'auto', ml: -0.75 }}>
+              Delete
+            </Button>
+          )}
+          <Button variant="subtle" size="small" onClick={onClose} disabled={saving}>
+            Cancel
+          </Button>
+          <Button type="submit" variant="contained" size="small" loading={saving}>
+            Save
+          </Button>
+        </Row>
       </Stack>
     </Box>
   )
@@ -81,6 +95,7 @@ export function BalanceDialog({
       <SaveForm
         saving={saving}
         error={error}
+        onClose={dialog.onClose}
         onSubmit={() => {
           setChecked(true)
           if (balance !== null) submit(() => onSave(program, balance))
@@ -147,6 +162,14 @@ export function RedemptionDialog({
       <SaveForm
         saving={saving}
         error={error}
+        onClose={dialog.onClose}
+        onDelete={
+          old &&
+          (() => {
+            dialog.onClose()
+            onDelete(old)
+          })
+        }
         onSubmit={() => {
           setChecked(true)
           if (!points || Object.values(wrong).some(Boolean)) return
@@ -185,19 +208,6 @@ export function RedemptionDialog({
           sx={inputText}
         />
       </SaveForm>
-      {old && (
-        <Button
-          color="error"
-          disabled={saving}
-          onClick={() => {
-            dialog.onClose()
-            onDelete(old)
-          }}
-          sx={{ mx: space.dialogInset, mt: -1.5, mb: 2 }}
-        >
-          Delete
-        </Button>
-      )}
     </AppDialog>
   )
 }

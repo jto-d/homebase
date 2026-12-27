@@ -14,6 +14,7 @@ import { memberLabel } from '@/lib/members'
 import { tabularNums } from '@/lib/sx'
 import { space } from '@/lib/tokens'
 import { useSubmit } from '@/lib/useSubmit'
+import { useHousehold } from '../HouseholdContext'
 
 interface SplitShareDialogProps {
   open: boolean
@@ -42,6 +43,7 @@ export function SplitShareDialog({
   submitLabel = 'Save',
   unsplitLabel,
 }: SplitShareDialogProps) {
+  const { me } = useHousehold()
   const [pct, setPct] = useState(
     initialCounterpartyAmount == null ? 50 : (toCents(initialCounterpartyAmount) / toCents(amount)) * 100
   )
@@ -49,15 +51,21 @@ export function SplitShareDialog({
 
   const counterpartyShare = shareCents(amount, pct) / 100
   const payerShare = roundCents(amount - counterpartyShare)
+  const iPaid = payer.id === me.id
+  const sides = [
+    { member: payer, share: payerShare },
+    { member: counterparty, share: counterpartyShare },
+  ]
+  if (!iPaid) sides.reverse()
 
   return (
     <AppDialog open={open} onClose={() => !saving && onClose()} onExited={onExited} title={`Split ${merchant}`} subtitle={fmtMoney(amount)} width={420}>
       <Stack gap={2.5} sx={{ px: space.dialogInset, pb: space.dialogInset }}>
         <Box sx={{ px: 0.75 }}>
           <Slider
-            aria-label={`${memberLabel(counterparty)}’s share`}
-            value={Math.round(pct)}
-            onChange={(_e, v) => setPct(v as number)}
+            aria-label="Your share"
+            value={iPaid ? 100 - Math.round(pct) : Math.round(pct)}
+            onChange={(_e, v) => setPct(iPaid ? 100 - (v as number) : (v as number))}
             step={1}
             min={0}
             max={100}
@@ -67,29 +75,20 @@ export function SplitShareDialog({
           />
         </Box>
 
-        <Row justify="between" sx={{ px: 0.25 }}>
-          <Row gap={1}>
-            <MemberAvatar member={counterparty} size={26} />
-            <Stack gap={0}>
-              <Typography variant="label" sx={{ color: 'text.secondary' }}>
-                {memberLabel(counterparty)}
-              </Typography>
-              <Typography variant="bodyStrong" sx={tabularNums}>
-                {fmtMoney(counterpartyShare)}
-              </Typography>
-            </Stack>
-          </Row>
-          <Row gap={1}>
-            <Stack gap={0} sx={{ alignItems: 'flex-end' }}>
-              <Typography variant="label" sx={{ color: 'text.secondary' }}>
-                {memberLabel(payer)}
-              </Typography>
-              <Typography variant="bodyStrong" sx={tabularNums}>
-                {fmtMoney(payerShare)}
-              </Typography>
-            </Stack>
-            <MemberAvatar member={payer} size={26} />
-          </Row>
+        <Row justify="between" gap={2} sx={{ px: 0.25 }}>
+          {sides.map(({ member, share }, i) => (
+            <Row key={member.id} gap={1} sx={i === 0 ? { flex: 'none' } : { minWidth: 0, flexDirection: 'row-reverse', textAlign: 'end' }}>
+              <MemberAvatar member={member} size={26} />
+              <Stack align={i === 0 ? 'start' : 'end'} sx={{ minWidth: 0 }}>
+                <Typography variant="label" sx={{ color: 'text.secondary', overflowWrap: 'anywhere' }}>
+                  {i === 0 ? 'You' : memberLabel(member)}
+                </Typography>
+                <Typography variant="bodyStrong" sx={tabularNums}>
+                  {fmtMoney(share)}
+                </Typography>
+              </Stack>
+            </Row>
+          ))}
         </Row>
 
         {error && (

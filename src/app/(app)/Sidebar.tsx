@@ -1,7 +1,6 @@
 'use client'
 
 import Box from '@mui/material/Box'
-import ClickAwayListener from '@mui/material/ClickAwayListener'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { Row, Stack } from '@/components/ui'
@@ -99,5 +98,10 @@ export function Sidebar() {
       </Box>
     </Stack>
   )
-  return floating ? <ClickAwayListener onClickAway={dismiss}>{nav}</ClickAwayListener> : nav
+  return (
+    <>
+      {floating && <Box aria-hidden onClick={dismiss} sx={{ display: { xs: 'none', md: 'block' }, position: 'fixed', inset: 0, zIndex: 'drawer' }} />}
+      {nav}
+    </>
+  )
 }

@@ -4,6 +4,8 @@ import { useOptimistic, useRef, useState, useTransition } from 'react'
 import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
 import Typography from '@mui/material/Typography'
+import useMediaQuery from '@mui/material/useMediaQuery'
+import type { Theme } from '@mui/material/styles'
 import { MonthStepper } from '@/components/MonthStepper'
 import { AppDialog, Row, Stack } from '@/components/ui'
 import { attempt } from '@/lib/attempt'
@@ -28,7 +30,7 @@ import { useUrlState } from '../useUrlState'
 import { BudgetList } from './BudgetList'
 import { DeleteNodeDialog, type PendingDelete } from './DeleteNodeDialog'
 import { MonthNotices } from './MonthNotices'
-import { MonthPanel } from './MonthPanel'
+import { MonthPlan, MonthSummary } from './MonthPanel'
 import * as actions from './actions'
 
 type Amounts = Record<string, number>
@@ -198,6 +200,34 @@ export function BudgetView({
   const partnerSource = other && other.id !== me.id ? `${firstName(other)}’s` : 'your'
   const canCopy = budgetStart == null || monthOrdinal(month) > monthOrdinal(budgetStart)
   const briefingHref = `/briefing?ownerId=${ownerId}`
+  const isPhone = useMediaQuery((theme: Theme) => theme.breakpoints.down('md'))
+  const shared = { month, totals, subscriptions, ownerId }
+  const notices = (
+    <MonthNotices
+      month={month}
+      empty={empty}
+      onCopy={canCopy && !lastEmpty ? copyFromNotice : undefined}
+      lastClose={ahead === 0 ? lastClose : null}
+      onOpenLast={() => go(last)}
+      waiting={close ? null : waiting}
+      briefingHref={briefingHref}
+    />
+  )
+  const plan = (
+    <MonthPlan
+      {...shared}
+      income={income}
+      adding={adding}
+      naming={naming}
+      onNaming={() => setNaming(null)}
+      onAddIncome={addIncome}
+      onRenameIncome={(id, label) => run(() => actions.renameIncome({ id, label }), { show: () => showName({ [id]: label }) })}
+      onSetIncome={(id, amount) =>
+        run(() => actions.setIncomeAmount({ id, amount }), { show: () => override({ [`income:${id}`]: amount }) })
+      }
+      onRemoveIncome={removeIncome}
+    />
+  )
 
   return (
     <Stack sx={{ flex: 1 }}>
@@ -223,41 +253,24 @@ export function BudgetView({
           above
           label="Month summary"
           panel={
-            <MonthPanel
-              month={month}
-              roots={roots}
-              totals={totals}
-              monthOver={monthOver}
-              close={close}
-              waitingCount={waiting.count}
-              dailySpend={data.dailySpend}
-              subscriptions={subscriptions}
-              ownerId={ownerId}
-              income={income}
-              adding={adding}
-              naming={naming}
-              onNaming={() => setNaming(null)}
-              briefingHref={briefingHref}
-              summaryRef={summary}
-              onSettle={settle}
-              onAddIncome={addIncome}
-              onRenameIncome={(id, label) => run(() => actions.renameIncome({ id, label }), { show: () => showName({ [id]: label }) })}
-              onSetIncome={(id, amount) =>
-                run(() => actions.setIncomeAmount({ id, amount }), { show: () => override({ [`income:${id}`]: amount }) })
-              }
-              onRemoveIncome={removeIncome}
-            />
+            <>
+              <MonthSummary
+                {...shared}
+                roots={roots}
+                monthOver={monthOver}
+                close={close}
+                waitingCount={waiting.count}
+                dailySpend={data.dailySpend}
+                briefingHref={briefingHref}
+                summaryRef={summary}
+                notices={isPhone && notices}
+                onSettle={settle}
+              />
+              {!isPhone && plan}
+            </>
           }
         >
-          <MonthNotices
-            month={month}
-            empty={empty}
-            onCopy={canCopy && !lastEmpty ? copyFromNotice : undefined}
-            lastClose={ahead === 0 ? lastClose : null}
-            onOpenLast={() => go(last)}
-            waiting={close ? null : waiting}
-            briefingHref={briefingHref}
-          />
+          {!isPhone && notices}
           <BudgetList
             ownerId={ownerId}
             roots={roots}
@@ -278,6 +291,7 @@ export function BudgetView({
             onSpent={(id, amount) => contribute([{ id, amount }])}
             onLimit={setLimit}
           />
+          {isPhone && <Box sx={{ mt: 2 }}>{plan}</Box>}
         </PanelLayout>
       </LoadingArea>
 
