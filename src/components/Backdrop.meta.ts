@@ -17,7 +17,7 @@ export const backdropMeta = {
 export const colorSwitchMeta = {
   component: 'ColorSwitch',
   whenNotToUse: [],
-  aliases: ['theme picker', 'color picker'],
+  aliases: ['theme picker', 'color picker', 'swatches', 'palettes'],
   replaces: [],
   example: '<ColorSwitch />',
 } satisfies ComponentMeta
