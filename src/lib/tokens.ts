@@ -42,13 +42,15 @@ export const palette = {
     "light": "#F0F0F0"
   },
   "chart": {
-    "spent": "#262626",
+    "spent": "var(--shade-strong, #724DCE)",
+    "second": "var(--shade-soft, #AFA2EB)",
+    "third": "var(--shade-faint, #D7D2F7)",
     "warning": "#484848",
     "over": "#EF4444"
   },
   "member": {
-    "teal": "#2E2E2E",
-    "amber": "#D4D4D4"
+    "teal": "var(--shade-strong, #724DCE)",
+    "amber": "var(--shade-soft, #AFA2EB)"
   },
   "memberText": {
     "teal": "#FFFFFF",
@@ -231,6 +233,44 @@ export const gradient = {
   "silver": "linear-gradient(180deg, #FAFAFB00 10%, #FAFAFB4D 42%, #FAFAFBA6 60%, #FAFAFBE6 80%, #FAFAFB 100%), radial-gradient(60% 45% at 35% 52%, #EAEBECB3 0%, #EAEBEC00 100%), linear-gradient(90deg, #CBCCCF 0%, #CCCED0 15%, #D2D3D6 30%, #DBDCDE 45%, #DADBDD 60%, #D1D2D5 80%, #CCCED1 100%)",
   "cobalt": "linear-gradient(180deg, #FAFBFE00 10%, #FAFBFE4D 42%, #FAFBFEA6 60%, #FAFBFEE6 80%, #FAFBFE 100%), radial-gradient(60% 45% at 35% 52%, #D4ECFDB3 0%, #D4ECFD00 100%), linear-gradient(90deg, #ACCAFE 0%, #AECBFF 15%, #B3D2FF 30%, #B9DCFE 45%, #B8D9FF 60%, #B7CDFF 80%, #B7C7FF 100%)",
   "rose": "linear-gradient(180deg, #FEFBFB00 10%, #FEFBFB4D 42%, #FEFBFBA6 60%, #FEFBFBE6 80%, #FEFBFB 100%), radial-gradient(60% 45% at 35% 52%, #FFE5DCB3 0%, #FFE5DC00 100%), linear-gradient(90deg, #FEBDCD 0%, #FFBECD 15%, #FFC6CE 30%, #FFD1CB 45%, #FFCDCD 60%, #FCC5D4 80%, #F8C1DA 100%)"
+} as const
+
+export const shades = {
+  "dusk": {
+    "strong": "#724DCE",
+    "soft": "#AFA2EB",
+    "faint": "#D7D2F7"
+  },
+  "lagoon": {
+    "strong": "#007384",
+    "soft": "#85B8C2",
+    "faint": "#C4DDE2"
+  },
+  "dawn": {
+    "strong": "#8D4302",
+    "soft": "#D0A388",
+    "faint": "#EAD2C4"
+  },
+  "meadow": {
+    "strong": "#095C34",
+    "soft": "#93B99F",
+    "faint": "#CADDD0"
+  },
+  "silver": {
+    "strong": "#4A4D54",
+    "soft": "#ACAEB2",
+    "faint": "#D6D7DA"
+  },
+  "cobalt": {
+    "strong": "#2564E0",
+    "soft": "#88AEF4",
+    "faint": "#C4D8FC"
+  },
+  "rose": {
+    "strong": "#AD1B6C",
+    "soft": "#E292B4",
+    "faint": "#F4CADA"
+  }
 } as const
 
 export const motion = {

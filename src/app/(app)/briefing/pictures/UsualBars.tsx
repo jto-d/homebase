@@ -23,7 +23,7 @@ export function UsualBars({ spent, usual }: { spent: number; usual: number }) {
               sx={{
                 height: 12,
                 width: `${(amount / most) * 100}%`,
-                bgcolor: strong ? 'chart.spent' : 'text.disabled',
+                bgcolor: strong ? 'chart.spent' : 'chart.second',
                 borderTopRightRadius: radius.inner,
                 borderBottomRightRadius: radius.inner,
               }}
