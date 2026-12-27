@@ -12,7 +12,8 @@ export const palette = {
     "bar": "rgba(255,255,255,0.92)",
     "glass": "rgba(255,255,255,0.55)",
     "sunken": "rgba(255,255,255,0.45)",
-    "control": "rgba(0,0,0,0.05)"
+    "control": "rgba(0,0,0,0.05)",
+    "skeleton": "rgba(0,0,0,0.08)"
   },
   "hover": {
     "row": "rgba(0,0,0,0.025)",

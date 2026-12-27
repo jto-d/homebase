@@ -148,6 +148,9 @@ On the client:
   which blocks edits to the old month while the next one loads.
 - Never call `history.pushState` in the same moment as an action, before or after: Next drops the refreshed data.
   Subscriptions waits until its dialog has closed.
+- Every page shares one `loading.tsx`. It draws the page's real header and picks grey shapes from `PageSkeleton` by path, so a new
+  page needs an entry there. On a full load, `ShellSkeleton` stands in for the whole app until the browser takes over.
+- `(app)/layout.tsx` checks the login before it sends `ShellSkeleton`, because once a response has started it can't redirect properly.
 - `useStored` keeps a choice on one device, such as the gradient or the hidden sidebar. It isn't in the database, so the other person never sees it.
 - Edits that must not flicker back (amounts) use `useOptimistic`.
 - Errors go to `showError` and undo to `showDone` (`src/lib/notify.ts`). A dialog shows its own error and submits

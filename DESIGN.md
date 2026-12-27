@@ -47,6 +47,7 @@ colors:
     glass: "rgba(255,255,255,0.55)"
     sunken: "rgba(255,255,255,0.45)"
     control: "rgba(0,0,0,0.05)"
+    skeleton: "rgba(0,0,0,0.08)"
   hover:
     row: "rgba(0,0,0,0.025)"
     control: "rgba(0,0,0,0.06)"
@@ -200,6 +201,7 @@ imported: `import { radius, shadow, motion, icon, space } from '@/lib/tokens'`.
 - **background.glass**: Cards and white buttons.
 - **background.sunken**: `Band`, and footers inside a card.
 - **background.control**: Group rows on Budget, segmented and month tracks, count pills, neutral icon tile.
+- **background.skeleton**: The grey shapes of a page that is loading, through `Bone`.
 - **hover.row**: Hover on white rows and inline editors.
 - **hover.control**: Hover on icon buttons, white buttons, subtle buttons and sunken bands. Also a selected row or person.
 - **hover.pressed**: A white button while it's pressed.
@@ -343,6 +345,8 @@ and opening an inline editor.
 
 Feedback follows the same rules everywhere:
 
+- A page that is loading shows its real page bar over a `PageSkeleton`: grey shapes where its rows, panel and charts
+  will be, at the same heights. Another month or person dims what is there with `LoadingArea` instead.
 - A button that waits for the server uses `loading`. An edit that shows at once doesn't.
 - A dialog shows its own error. Everything else uses `showError`, never an alert that pushes the page down.
 - What can be undone happens at once, with `showDone`. What can't asks first.
