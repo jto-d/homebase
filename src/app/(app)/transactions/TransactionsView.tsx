@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useOptimistic, useState, useTransition } from 'react'
+import { useCallback, useLayoutEffect, useOptimistic, useRef, useState, useTransition } from 'react'
 import Link from 'next/link'
 import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
@@ -14,7 +14,7 @@ import { MonthStepper } from '@/components/MonthStepper'
 import { Band, EmptyState, Row, Stack } from '@/components/ui'
 import { attempt } from '@/lib/attempt'
 import { roundCents, sumMoney } from '@/lib/budget'
-import type { MonthSel } from '@/lib/date'
+import { monthOrdinal, type MonthSel } from '@/lib/date'
 import { dayHeading, fmtMoney, monthLabel, plural } from '@/lib/format'
 import { clearError, showDone, showError } from '@/lib/notify'
 import { tabularNums } from '@/lib/sx'
@@ -65,6 +65,19 @@ export function TransactionsView({ list, data }: { list: MonthSel & { ownerId: s
     ...prev,
     [id]: { ...prev[id], ...edit },
   }))
+
+  const page = useRef<HTMLDivElement>(null)
+  const steppedTo = useRef<number | null>(null)
+  const loadedMonth = monthOrdinal(list)
+  useLayoutEffect(() => {
+    if (steppedTo.current === loadedMonth) page.current?.closest('main')?.scrollTo(0, 0)
+    steppedTo.current = null
+  }, [loadedMonth])
+
+  function step(month: MonthSel) {
+    steppedTo.current = monthOrdinal(month)
+    go({ ...month, q: '' })
+  }
 
   const query = list.q.trim()
   const charges = data.charges.filter((c) => !edits[c.id]?.gone).map((c) => (edits[c.id] ? { ...c, ...edits[c.id] } : c))
@@ -172,10 +185,10 @@ export function TransactionsView({ list, data }: { list: MonthSel & { ownerId: s
   ) : null
 
   return (
-    <Stack sx={{ flex: 1 }}>
+    <Stack ref={page} sx={{ flex: 1 }}>
       <PageHeader
         heading={
-          <MonthStepper title="Transactions" value={shown} onChange={(month) => go({ ...month, q: '' })} min={budgetStart} />
+          <MonthStepper title="Transactions" value={shown} onChange={step} min={budgetStart} />
         }
         people={
           partner && (

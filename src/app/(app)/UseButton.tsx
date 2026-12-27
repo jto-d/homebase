@@ -41,12 +41,18 @@ export function SpendButton({
   )
 }
 
-export function UseButton({ perk, onUse, onTurnOn }: PerkActions & { perk: ListedPerk }) {
+export function UseButton({ perk, outlined, onUse, onTurnOn }: PerkActions & { perk: ListedPerk; outlined?: boolean }) {
   const { terms, status } = perk
   if (terms.period === 'ONCE') {
     return (
-      <AskDate text="Mark on" about={perkName(perk)} question="When did you turn it on?" onSave={(day) => onTurnOn(perk, day)} />
+      <AskDate
+        text="Mark on"
+        about={perkName(perk)}
+        question="When did you turn it on?"
+        outlined={outlined}
+        onSave={(day) => onTurnOn(perk, day)}
+      />
     )
   }
-  return <SpendButton terms={terms} left={status.left} nextUse={status.nextUse} onSpend={(amount) => onUse(perk, amount)} />
+  return <SpendButton terms={terms} left={status.left} nextUse={status.nextUse} outlined={outlined} onSpend={(amount) => onUse(perk, amount)} />
 }

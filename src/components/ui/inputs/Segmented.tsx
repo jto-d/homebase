@@ -24,7 +24,7 @@ export function Segmented({ value, onChange, options, fullWidth }: SegmentedProp
         p: space.trackInset,
         gap: 0.25,
         bgcolor: 'background.control',
-        borderRadius: radius.control,
+        borderRadius: radius.field,
         border: '1px solid',
         borderColor: 'divider',
       }}

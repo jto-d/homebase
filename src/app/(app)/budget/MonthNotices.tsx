@@ -12,6 +12,14 @@ import { icon, motion } from '@/lib/tokens'
 import { focusRing } from '../navItems'
 import { ROW } from './BudgetList'
 
+const line = {
+  border: 0,
+  borderStyle: 'solid',
+  borderColor: 'divider',
+  borderTopWidth: { xs: '1px', md: 0 },
+  borderBottomWidth: { xs: 0, md: '1px' },
+}
+
 const noticeRow = {
   display: 'flex',
   alignItems: 'center',
@@ -19,9 +27,7 @@ const noticeRow = {
   width: '100%',
   ...ROW,
   px: 2.5,
-  border: 0,
-  borderBottom: '1px solid',
-  borderColor: 'divider',
+  ...line,
   bgcolor: 'transparent',
   color: 'text.secondary',
   typography: 'body',
@@ -69,7 +75,7 @@ export function MonthNotices({
   return (
     <>
       {empty && (
-        <Row gap={2} wrap justify="between" sx={{ px: 2.5, py: 1.5, borderBottom: '1px solid', borderColor: 'divider' }}>
+        <Row gap={2} wrap justify="between" sx={{ px: 2.5, py: 1.5, ...line }}>
           <Typography variant="body">Nothing planned for {monthName(month)} yet</Typography>
           {onCopy && (
             <Button variant="contained" size="small" onClick={onCopy}>

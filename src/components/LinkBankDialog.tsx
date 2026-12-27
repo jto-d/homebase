@@ -9,6 +9,7 @@ import TextField from '@mui/material/TextField'
 import Typography from '@mui/material/Typography'
 import { AppDialog, Row } from '@/components/ui'
 import { memberLabel } from '@/lib/members'
+import { inputText } from '@/lib/sx'
 import { space } from '@/lib/tokens'
 import type { Member } from '@/components/MemberAvatar'
 
@@ -87,7 +88,7 @@ export function LinkBankDialog({
       width={420}
     >
       <Stack spacing={2} sx={{ px: space.dialogInset, pt: 0.5, pb: space.dialogInset }}>
-        <TextField label="Belongs to" size="small" select value={owner} onChange={(e) => setOwner(e.target.value)}>
+        <TextField label="Belongs to" size="small" select value={owner} onChange={(e) => setOwner(e.target.value)} sx={inputText}>
           {members.map((m) => (
             <MenuItem key={m.id} value={m.id}>
               {memberLabel(m)}

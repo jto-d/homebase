@@ -33,6 +33,11 @@ export const press = {
 
 export const inputText = {
   '& .MuiInputBase-input': { fontSize: 14, [COARSE]: { fontSize: 16 } },
+  '& input': { height: 23 },
+  '& .MuiInputLabel-root:not(.MuiInputLabel-shrink)': {
+    transform: 'translate(14px, 10px) scale(0.875)',
+    [COARSE]: { transform: 'translate(14px, 9px) scale(1)' },
+  },
   '& .MuiInputBase-input::placeholder': { color: 'text.tertiary', opacity: 1 },
 } satisfies SxProps<Theme>
 

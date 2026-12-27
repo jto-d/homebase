@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
 import Typography from '@mui/material/Typography'
 import { Row, Stack } from '@/components/ui'
@@ -43,7 +44,9 @@ function Answers({ charges, desk }: { charges: Charge[]; desk: Desk }) {
         </Row>
       )}
       <Row gap={1} wrap sx={{ typography: 'body' }}>
-        <CategoryWord value={category} paths={desk.paths(first)} onChange={setPicked} />
+        <Box sx={{ minWidth: 0, flexBasis: { xs: desk.solo ? 'auto' : '100%', md: 'auto' } }}>
+          <CategoryWord value={category} paths={desk.paths(first)} onChange={setPicked} />
+        </Box>
         <Button variant="outlined" size="small" disabled={!category} onClick={(e) => e.detail < 2 && file(category!, 0)}>
           {desk.solo ? 'Approve' : capitalize(splitWords(0, other))}
         </Button>

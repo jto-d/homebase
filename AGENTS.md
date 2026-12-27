@@ -312,6 +312,7 @@ split rows instead of building another badge.
 - Everything about an account opens in one place: the side panel, or a bottom sheet on a phone. Nothing opens inside the list.
 - The panel shows net worth over time until an account is picked, then only that account. It leaves out whose accounts they are,
   because the person switch shows that, and when each bank last synced, because a bank that fails says so above the list.
+- On a phone net worth leaves out what it's made of, because the list right below has the same totals.
 - The list shows whole dollars and says when a balance was updated only if it is old. The details show cents.
 
 **Accounts entered by hand**

@@ -254,7 +254,7 @@ export function SubscriptionsView({ data, budgetLine }: { data: SubscriptionData
                   sx={{ borderTop: i > 0 ? '1px solid' : 'none', borderColor: 'divider' }}
                 >
                   <Band title={type}>
-                    {subs.some((s) => s.price != null) && (
+                    {subs.length > 1 && subs.some((s) => s.price != null) && (
                       <span>{month ? `${fmtMoney(sumMoney(subs, (s) => shareOf(s, view)))} in ${monthName(month)}` : `${fmtDollars(yearly)} a year`}</span>
                     )}
                   </Band>

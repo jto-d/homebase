@@ -29,12 +29,12 @@ export function OverUnderBars({
   const room = Math.max(...groups.map((g) => g.under), 0)
   const scale = 100 / (most + room || 1)
   const zero = most * scale
-  const red = monthOver ? 'chart.over' : 'text.tertiary'
+  const overColor = monthOver ? 'chart.over' : 'text.disabled'
 
   return (
     <Stack gap={0.5}>
       <Row gap={3} sx={{ pb: 1 }}>
-        <Key color={red} name="Over" value={overBy} />
+        <Key color={overColor} name="Over" value={overBy} />
         <Key color="chart.spent" name="Left" value={slack} />
       </Row>
       {groups.map(({ group, over, under }) => (
@@ -47,7 +47,7 @@ export function OverUnderBars({
             {group.label}
           </Box>
           <Box sx={{ position: 'relative', height: 28 }}>
-            <Box sx={{ position: 'absolute', top: 8, height: 12, right: `${100 - zero}%`, width: `${over * scale}%`, borderTopLeftRadius: radius.inner, borderBottomLeftRadius: radius.inner, bgcolor: red }} />
+            <Box sx={{ position: 'absolute', top: 8, height: 12, right: `${100 - zero}%`, width: `${over * scale}%`, borderTopLeftRadius: radius.inner, borderBottomLeftRadius: radius.inner, bgcolor: overColor }} />
             <Box sx={{ position: 'absolute', top: 8, height: 12, left: `${zero}%`, width: `${under * scale}%`, borderTopRightRadius: radius.inner, borderBottomRightRadius: radius.inner, bgcolor: 'chart.spent' }} />
             <Box sx={{ position: 'absolute', top: 0, bottom: 0, left: `${zero}%`, width: '1px', bgcolor: 'divider' }} />
           </Box>

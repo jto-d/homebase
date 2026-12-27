@@ -238,7 +238,14 @@ export function AccountsView({
     />
   ) : null
   const netWorth = (
-    <NetWorth key={view} accounts={accounts} history={{ ...history, accounts: history.accounts.filter(inView) }} range={range} onRange={setRange} />
+    <NetWorth
+      key={view}
+      accounts={accounts}
+      history={{ ...history, accounts: history.accounts.filter(inView) }}
+      parts={!isPhone}
+      range={range}
+      onRange={setRange}
+    />
   )
 
   const tabs = <Segmented value={tab} onChange={(next) => goTo(next)} options={options} />

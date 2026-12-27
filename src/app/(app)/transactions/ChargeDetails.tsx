@@ -6,7 +6,6 @@ import Alert from '@mui/material/Alert'
 import Button from '@mui/material/Button'
 import IconButton from '@mui/material/IconButton'
 import MuiLink from '@mui/material/Link'
-import MenuItem from '@mui/material/MenuItem'
 import TextField from '@mui/material/TextField'
 import Typography from '@mui/material/Typography'
 import CloseIcon from '@mui/icons-material/Close'
@@ -19,6 +18,7 @@ import { icon } from '@/lib/tokens'
 import { useHeld } from '@/lib/useHeld'
 import type { Charge } from '@/server/transactions'
 import { useHousehold } from '../HouseholdContext'
+import { CategoryItem } from './CategoryItem'
 import { PayerAvatar } from './PayerAvatar'
 import { RefundDialog } from './RefundDialog'
 import { SplitShareDialog } from './SplitShareDialog'
@@ -166,17 +166,14 @@ export function ChargeDetails({
             label="Category"
             value={category}
             onChange={(e) => onCategory(e.target.value)}
+            slotProps={{ select: { renderValue: () => category } }}
             sx={inputText}
           >
             {!categories.includes(category) && (
-              <MenuItem value={category} disabled>
-                {category}
-              </MenuItem>
+              <CategoryItem path={category} value={category} disabled />
             )}
             {categories.map((path) => (
-              <MenuItem key={path} value={path}>
-                {path}
-              </MenuItem>
+              <CategoryItem key={path} path={path} value={path} />
             ))}
           </TextField>
           {other && (
