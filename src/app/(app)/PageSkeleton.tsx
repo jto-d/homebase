@@ -3,7 +3,7 @@
 import { usePathname } from 'next/navigation'
 import Box from '@mui/material/Box'
 import { Bone, ListRow, Row, Stack, SurfaceCard } from '@/components/ui'
-import { COARSE, TOUCH_SIZE } from '@/lib/sx'
+import { COARSE, listInset, roundedRowInset, TOUCH_SIZE } from '@/lib/sx'
 import { radius } from '@/lib/tokens'
 import { Beside } from './briefing/Beside'
 import { PageColumn } from './PageColumn'
@@ -14,13 +14,13 @@ const nameAt = (i: number) => NAMES[i % NAMES.length]!
 const times = <T,>(count: number, render: (i: number) => T) => Array.from({ length: count }, (_, i) => render(i))
 
 const line = { borderBottom: '1px solid', borderColor: 'divider' }
-const row = { minHeight: 36, [COARSE]: { minHeight: TOUCH_SIZE }, px: 1.5, mx: 1 }
+const row = { minHeight: 36, [COARSE]: { minHeight: TOUCH_SIZE }, ...roundedRowInset, mx: 1 }
 const wideOnly = { display: { xs: 'none', md: 'block' } }
 const phoneOnly = { display: { md: 'none' } }
 
 function BandBones() {
   return (
-    <Row justify="between" sx={{ height: 32, px: 2.5, bgcolor: 'background.sunken', ...line }}>
+    <Row justify="between" sx={{ height: 32, ...listInset, bgcolor: 'background.sunken', ...line }}>
       <Bone type="label" width={88} />
       <Bone type="label" width={56} />
     </Row>
@@ -127,7 +127,7 @@ function BudgetSkeleton() {
 
 function LedgerRows({ count, height }: { count: number; height: number }) {
   return times(count, (i) => (
-    <Row key={i} gap={2} sx={{ minHeight: { xs: 52, md: height }, px: 2.5 }}>
+    <Row key={i} gap={2} sx={{ minHeight: { xs: 52, md: height }, ...listInset }}>
       <Stack sx={{ flex: 1, minWidth: 0 }}>
         <Bone type="bodyStrong" width={nameAt(i)} />
         <Box sx={phoneOnly}>
@@ -160,7 +160,7 @@ function TransactionsSkeleton() {
   return (
     <>
       <Box
-        sx={{ display: 'flex', flexDirection: { xs: 'column', md: 'row' }, justifyContent: { xs: 'center', md: 'space-between' }, alignItems: { md: 'center' }, gap: 1.5, minHeight: { xs: 88, md: 41 }, px: 2.5, ...line }}
+        sx={{ display: 'flex', flexDirection: { xs: 'column', md: 'row' }, justifyContent: { xs: 'center', md: 'space-between' }, alignItems: { md: 'center' }, gap: 1.5, minHeight: { xs: 88, md: 41 }, ...listInset, ...line }}
       >
         <Bone width={148} />
         <Bone width={196} />
@@ -220,7 +220,7 @@ function SubscriptionsSkeleton() {
           gridTemplateColumns: { xs: 'minmax(0, 1fr)', md: '232px minmax(0, 1fr)' },
           columnGap: 3.5,
           rowGap: 2,
-          px: 2.5,
+          ...listInset,
           pt: 2.5,
           pb: 1.5,
           ...line,
@@ -241,7 +241,7 @@ function SubscriptionsSkeleton() {
 function SplitSkeleton() {
   return (
     <>
-      <Row justify="between" gap={2} sx={{ px: 2.5, py: 2.5, ...line }}>
+      <Row justify="between" gap={2} sx={{ ...listInset, py: 2.5, ...line }}>
         <Row gap={1.5}>
           <Bone round width={40} height={40} />
           <Bone type="title" width={180} />

@@ -1,6 +1,7 @@
 import Box from '@mui/material/Box'
 import useMediaQuery from '@mui/material/useMediaQuery'
 import type { Theme } from '@mui/material/styles'
+import { PANEL_WIDTH } from '@/lib/sx'
 
 export function PanelLayout({
   label,
@@ -23,11 +24,11 @@ export function PanelLayout({
       sx={{
         flex: 1,
         display: 'grid',
-        gridTemplateColumns: { xs: 'minmax(0, 1fr)', md: hasPanel ? 'minmax(0, 1fr) 340px' : 'minmax(0, 1fr)' },
+        gridTemplateColumns: { xs: 'minmax(0, 1fr)', md: hasPanel ? `minmax(0, 1fr) ${PANEL_WIDTH}px` : 'minmax(0, 1fr)' },
         alignContent: { xs: 'start', md: 'stretch' },
       }}
     >
-      <Box sx={{ minWidth: 0, pb: 8 }}>{children}</Box>
+      <Box sx={{ '--panel-half': hasPanel ? `${PANEL_WIDTH / 2}px` : '0px', minWidth: 0, pb: 8 }}>{children}</Box>
       {hasPanel && (
         <Box
           component="aside"

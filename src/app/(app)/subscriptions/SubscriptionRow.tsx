@@ -3,7 +3,7 @@ import { Row } from '@/components/ui'
 import { currentMonth, monthOrdinal, type MonthSel } from '@/lib/date'
 import { fmtDay, fmtDollars, fmtMoney } from '@/lib/format'
 import { dayInMonth, shareOf, yearlyShare, type TrackedSubscription } from '@/lib/subscriptions'
-import { COARSE, HOVER, tabularNums, TOUCH_SIZE, truncate } from '@/lib/sx'
+import { COARSE, HOVER, listInset, tabularNums, TOUCH_SIZE, truncate } from '@/lib/sx'
 import { focusRing } from '../navItems'
 import { PayerAvatar } from '../transactions/PayerAvatar'
 import { NextCharge } from './NextCharge'
@@ -64,7 +64,7 @@ export function SubscriptionRow({
         width: '100%',
         minHeight: 40,
         [COARSE]: { minHeight: TOUCH_SIZE },
-        px: 2.5,
+        ...listInset,
         py: { xs: 1, md: 0 },
         border: 0,
         bgcolor: 'transparent',

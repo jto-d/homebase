@@ -16,7 +16,7 @@ import type { MonthSel } from '@/lib/date'
 import { fmtDay, fmtMoney, monthLabel } from '@/lib/format'
 import { firstName } from '@/lib/members'
 import { clearError, showDone, showError } from '@/lib/notify'
-import { tabularNums } from '@/lib/sx'
+import { listInset, tabularNums } from '@/lib/sx'
 import { useHeld } from '@/lib/useHeld'
 import type { SplitMonth } from '@/server/split'
 import { useHousehold } from '../HouseholdContext'
@@ -79,7 +79,7 @@ export function SplitView({ month, data }: { month: MonthSel; data: SplitMonth }
       <PageHeader heading={<MonthStepper title="Split" value={shown} onChange={go} min={budgetStart} />} />
 
       <LoadingArea loading={loading}>
-        <Row justify="between" align="center" gap={2} sx={{ px: 2.5, py: 2.5, borderBottom: '1px solid', borderColor: 'divider' }}>
+        <Row justify="between" align="center" gap={2} sx={{ ...listInset, py: 2.5, borderBottom: '1px solid', borderColor: 'divider' }}>
           <Row gap={1.5} align="center">
             {!square && <MemberAvatar member={debtor} size={40} />}
             <Typography variant="title">
@@ -97,7 +97,7 @@ export function SplitView({ month, data }: { month: MonthSel; data: SplitMonth }
 
         <Band title="Shared charges" />
         {items.length === 0 ? (
-          <Typography variant="paragraph" sx={{ color: 'text.secondary', px: 2.5, py: 2.5 }}>
+          <Typography variant="paragraph" sx={{ color: 'text.secondary', ...listInset, py: 2.5 }}>
             No shared charges in {monthLabel(month.year, month.month)}.
           </Typography>
         ) : (

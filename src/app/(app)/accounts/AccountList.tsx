@@ -1,7 +1,7 @@
 import Box from '@mui/material/Box'
 import { CatGlyph, Dot, Row } from '@/components/ui'
 import { fmtNet } from '@/lib/format'
-import { COARSE, HOVER, tabularNums, TOUCH_SIZE, truncate } from '@/lib/sx'
+import { COARSE, HOVER, listInset, roundedRowInset, tabularNums, TOUCH_SIZE, truncate } from '@/lib/sx'
 import { radius } from '@/lib/tokens'
 import type { Account } from '@/server/accounts'
 import { BankSignIn } from '../BankSignIn'
@@ -19,7 +19,7 @@ const line = {
   minHeight: 36,
   [COARSE]: { minHeight: TOUCH_SIZE },
   mx: 1,
-  px: 1.5,
+  ...roundedRowInset,
   borderRadius: radius.inner,
 }
 
@@ -35,7 +35,7 @@ function BankNotices() {
       <Row
         key={b.id}
         gap={1}
-        sx={{ minHeight: 44, px: 2.5, py: 0.75, borderBottom: '1px solid', borderColor: 'divider', typography: 'body', color: 'text.secondary' }}
+        sx={{ minHeight: 44, ...listInset, py: 0.75, borderBottom: '1px solid', borderColor: 'divider', typography: 'body', color: 'text.secondary' }}
       >
         <Mark>
           <Dot size={6} color="chart.warning" />

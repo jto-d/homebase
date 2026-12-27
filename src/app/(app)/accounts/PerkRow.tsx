@@ -1,7 +1,7 @@
 import Box from '@mui/material/Box'
 import { Row } from '@/components/ui'
 import { perkCard, perkName, perkNote, perkValue, type ListedPerk } from '@/lib/perkList'
-import { HOVER, tabularNums, truncate } from '@/lib/sx'
+import { HOVER, insetEnd, insetStart, tabularNums, truncate } from '@/lib/sx'
 import { radius } from '@/lib/tokens'
 import { useHousehold } from '../HouseholdContext'
 import { focusRing } from '../navItems'
@@ -25,7 +25,10 @@ export function PerkRow({
   return (
     <Row
       sx={{
+        position: 'relative',
         mx: 1,
+        pl: insetStart(8),
+        pr: insetEnd(20),
         borderRadius: radius.inner,
         bgcolor: selected ? 'hover.control' : 'transparent',
         [HOVER]: { '&:hover': { bgcolor: selected ? 'hover.control' : 'hover.row' } },
@@ -45,9 +48,9 @@ export function PerkRow({
           alignItems: 'center',
           columnGap: 1,
           minHeight: { xs: 52, sm: 40 },
+          px: 0,
           py: { xs: 0.5, sm: 0 },
-          pl: 1.5,
-          pr: 0,
+          '&::before': { content: '""', position: 'absolute', inset: 0 },
           border: 0,
           borderRadius: radius.inner,
           bgcolor: 'transparent',
@@ -70,7 +73,7 @@ export function PerkRow({
         </Box>
         <Box sx={{ textAlign: 'end', ...tabularNums }}>{perkValue(perk)}</Box>
       </Box>
-      <Row justify="end" sx={{ width: ACTION_WIDTH, pr: 1.5, flex: 'none' }}>
+      <Row justify="end" sx={{ position: 'relative', width: ACTION_WIDTH, pr: 1.5, flex: 'none' }}>
         <UseButton perk={perk} {...actions} />
       </Row>
     </Row>

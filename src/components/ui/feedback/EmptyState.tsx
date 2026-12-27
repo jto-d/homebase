@@ -1,9 +1,10 @@
 import Typography from '@mui/material/Typography'
+import { listInset } from '@/lib/sx'
 import { Stack } from '../layout/Flex'
 
 export function EmptyState({ title, action, children }: { title?: string; action?: React.ReactNode; children?: React.ReactNode }) {
   return (
-    <Stack align="start" gap={2} sx={{ px: 2.5, py: 5 }}>
+    <Stack align="start" gap={2} sx={{ ...listInset, py: 5 }}>
       <Stack gap={0.5}>
         {title && (
           <Typography variant="panelTitle" component="h2">

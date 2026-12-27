@@ -1,6 +1,6 @@
 import { Flex } from '../layout/Flex'
 import type { FlexProps } from '../layout/Flex'
-import { HOVER, type LayoutSx } from '@/lib/sx'
+import { HOVER, type LayoutSx, listInset } from '@/lib/sx'
 
 interface ListRowProps extends Omit<FlexProps, 'sx' | 'direction'> {
   last?: boolean
@@ -19,7 +19,7 @@ export function ListRow({
     <Flex
       align={align}
       sx={{
-        px: 2.5,
+        ...listInset,
         py: 1.5,
         borderBottom: last ? 'none' : '1px solid',
         borderColor: 'divider',

@@ -6,7 +6,7 @@ import Typography from '@mui/material/Typography'
 import { Chevron, Eyebrow, ExitList, ListRow, Stack } from '@/components/ui'
 import { fmtDollars, fmtMoney, fmtNearDay } from '@/lib/format'
 import { shareOf, yearlyTotal, type TrackedSubscription } from '@/lib/subscriptions'
-import { HOVER, tabularNums } from '@/lib/sx'
+import { HOVER, listInset, tabularNums } from '@/lib/sx'
 import { focusRing } from '../navItems'
 
 export function CancelledList({
@@ -36,7 +36,7 @@ export function CancelledList({
           gap: 1.25,
           width: '100%',
           minHeight: 44,
-          px: 2.5,
+          ...listInset,
           py: 1,
           border: 0,
           borderTop: first ? 0 : '1px solid',

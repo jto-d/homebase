@@ -10,7 +10,7 @@ import { monthOf, today } from '@/lib/date'
 import { fmtNearDay, fmtPoints } from '@/lib/format'
 import { firstName } from '@/lib/members'
 import { balanceNow, totalPoints, type Points, type PointsProgram, type Redemption } from '@/lib/points'
-import { HOVER, tabularNums, truncate } from '@/lib/sx'
+import { HOVER, listInset, roundedRowInset, tabularNums, truncate } from '@/lib/sx'
 import { radius } from '@/lib/tokens'
 import { useHeld } from '@/lib/useHeld'
 import { useHousehold } from '../HouseholdContext'
@@ -37,7 +37,7 @@ function RedemptionRow({ redemption, program, onEdit }: { redemption: Redemption
         columnGap: 1,
         width: 'calc(100% - 16px)',
         mx: 1,
-        px: 1.5,
+        ...roundedRowInset,
         minHeight: 52,
         border: 0,
         borderRadius: radius.inner,
@@ -127,7 +127,7 @@ export function PointsTab({ points, person, edits }: { points: Points; person: M
   return (
     <PanelLayout label="Left to use" panel={balances}>
       <Box sx={{ minWidth: 0, pb: 1 }}>
-        <Row justify="between" align="start" gap={2} sx={{ px: 2.5, py: 2.5 }}>
+        <Row justify="between" align="start" gap={2} sx={{ ...listInset, py: 2.5 }}>
           <Stack gap={0.75}>
             <Typography variant="body" component="h2" sx={{ m: 0, color: 'text.secondary' }}>
               Points used
@@ -142,14 +142,14 @@ export function PointsTab({ points, person, edits }: { points: Points; person: M
           </Button>
         </Row>
         {redemptions.length === 0 && (
-          <Typography variant="body" sx={{ px: 2.5, py: 2.5, borderTop: '1px solid', borderColor: 'divider', color: 'text.secondary' }}>
+          <Typography variant="body" sx={{ ...listInset, py: 2.5, borderTop: '1px solid', borderColor: 'divider', color: 'text.secondary' }}>
             When you book something with points, log it here.
           </Typography>
         )}
         <ExitList key={person?.id} grow>
           {years.map((year) => (
             <Box key={year} component="section" aria-label={`${year}`} sx={{ py: 1, borderTop: '1px solid', borderColor: 'divider' }}>
-              <Row justify="between" sx={{ px: 2.5, minHeight: 40, typography: 'bodyStrong', ...tabularNums }}>
+              <Row justify="between" sx={{ ...listInset, minHeight: 40, typography: 'bodyStrong', ...tabularNums }}>
                 {year}
                 <span>{fmtPoints(totalPoints(usedIn(year)))}</span>
               </Row>

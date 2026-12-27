@@ -13,13 +13,13 @@ import { CatGlyph, Chevron, EditableMoney, ExitList, Row } from '@/components/ui
 import type { BudgetTreeNode } from '@/lib/budget'
 import { isOver } from '@/lib/closing'
 import { clamp01, fmtDollars, plural } from '@/lib/format'
-import { COARSE, HOVER, tabularNums, TOUCH_SIZE } from '@/lib/sx'
+import { COARSE, HOVER, insetStart, listInset, roundedRowInset, tabularNums, TOUCH_SIZE } from '@/lib/sx'
 import { icon, motion, radius } from '@/lib/tokens'
 import { Left } from './Left'
 import { Name } from './Name'
 
 export const ROW = { minHeight: 36, [COARSE]: { minHeight: TOUCH_SIZE } }
-const line = { ...ROW, px: 1.5, mx: 1, borderRadius: radius.inner, [HOVER]: { '&:hover': { bgcolor: 'hover.row' }, '&:hover .act': { opacity: 1 } } }
+const line = { ...ROW, ...roundedRowInset, mx: 1, borderRadius: radius.inner, [HOVER]: { '&:hover': { bgcolor: 'hover.row' }, '&:hover .act': { opacity: 1 } } }
 const quietAction = {
   width: 28,
   height: 28,
@@ -198,7 +198,7 @@ export function BudgetList({
     const expected = parent ? null : node.expected
     const replaced = expected != null && node.budget !== expected.total
     return (
-      <Row key={node.id} sx={{ ...line, columnGap: { xs: 0.75, sm: 1.25 }, pl: depth === 2 ? 5 : 1.5 }}>
+      <Row key={node.id} sx={{ ...line, columnGap: { xs: 0.75, sm: 1.25 }, ...(depth === 2 && { pl: insetStart(-20) }) }}>
         <Ring node={node} monthOver={monthOver} />
         <Name startNaming={naming === node.id} onNaming={onNaming} value={node.label} onChange={(v) => onRename(node.id, v)} />
         {parent && chevron(node)}
@@ -316,7 +316,7 @@ export function BudgetList({
                   ))}
                 </ExitList>
                 {group.children.length === 0 && (
-                  <Typography variant="body" sx={{ px: 2.5, py: 1, color: 'text.tertiary' }}>
+                  <Typography variant="body" sx={{ ...listInset, py: 1, color: 'text.tertiary' }}>
                     No categories yet
                   </Typography>
                 )}

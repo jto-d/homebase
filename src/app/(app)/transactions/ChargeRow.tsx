@@ -5,7 +5,7 @@ import { Dot, Row } from '@/components/ui'
 import { fmtMoney } from '@/lib/format'
 import { firstName } from '@/lib/members'
 import { roundCents } from '@/lib/budget'
-import { COARSE, HOVER, tabularNums, TOUCH_SIZE, truncate } from '@/lib/sx'
+import { COARSE, HOVER, listInset, tabularNums, TOUCH_SIZE, truncate } from '@/lib/sx'
 import type { Charge } from '@/server/transactions'
 import { useHousehold } from '../HouseholdContext'
 import { focusRing } from '../navItems'
@@ -71,7 +71,7 @@ export function ChargeRow({
         width: '100%',
         minHeight: 36,
         [COARSE]: { minHeight: TOUCH_SIZE },
-        px: 2.5,
+        ...listInset,
         py: { xs: 1, md: 0 },
         border: 0,
         textAlign: 'start',

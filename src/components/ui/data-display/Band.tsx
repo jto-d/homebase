@@ -1,5 +1,5 @@
 import Box from '@mui/material/Box'
-import { glassBlur, tabularNums } from '@/lib/sx'
+import { glassBlur, listInset, tabularNums } from '@/lib/sx'
 import { Row } from '../layout/Flex'
 
 export function Band({ title, children }: { title: string; children?: React.ReactNode }) {
@@ -12,7 +12,7 @@ export function Band({ title, children }: { title: string; children?: React.Reac
         top: 'var(--page-bar)',
         zIndex: 1,
         height: 32,
-        px: 2.5,
+        ...listInset,
         bgcolor: 'background.sunken',
         '[data-scrolled] &': glassBlur,
         borderBottom: '1px solid',

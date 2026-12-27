@@ -28,7 +28,7 @@ import {
   type SubscriptionType,
   type TrackedSubscription,
 } from '@/lib/subscriptions'
-import { focusOutline, tabularNums } from '@/lib/sx'
+import { focusOutline, listInset, tabularNums } from '@/lib/sx'
 import type { ActionResult } from '@/server/action'
 import { useHousehold } from '../HouseholdContext'
 import { PageHeader } from '../PageHeader'
@@ -181,7 +181,7 @@ export function SubscriptionsView({ data, budgetLine }: { data: SubscriptionData
               alignItems: 'end',
               columnGap: 3.5,
               rowGap: 2,
-              px: 2.5,
+              ...listInset,
               pt: 2.5,
               pb: active.length > 0 ? 1.5 : 2.5,
               ...line,
@@ -194,7 +194,7 @@ export function SubscriptionsView({ data, budgetLine }: { data: SubscriptionData
             {active.length > 0 && <YearGraph subs={active} view={view} month={month} onPick={setMonth} />}
           </Box>
           {month && (
-            <Row justify="between" gap={2} sx={{ minHeight: 48, px: 2.5, ...line, ...tabularNums }}>
+            <Row justify="between" gap={2} sx={{ minHeight: 48, ...listInset, ...line, ...tabularNums }}>
               <Typography variant="panelTitle" component="h2">
                 {monthLabel(month.year, month.month)}, {fmtDollars(monthTotal(active, view, month))}
               </Typography>
@@ -218,7 +218,7 @@ export function SubscriptionsView({ data, budgetLine }: { data: SubscriptionData
                 display: { xs: 'none', md: 'grid' },
                 gridTemplateColumns: columns(partner != null),
                 columnGap: 2,
-                px: 2.5,
+                ...listInset,
                 py: 1.25,
                 typography: 'label',
                 color: 'text.secondary',

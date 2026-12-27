@@ -9,7 +9,7 @@ import { moveMonths, today } from '@/lib/date'
 import { fmtNearDay, fmtShortMoney } from '@/lib/format'
 import { firstName } from '@/lib/members'
 import { groupPerks, isLeft, listPerks, totalLeft, type ListedPerk } from '@/lib/perkList'
-import { tabularNums } from '@/lib/sx'
+import { insetEnd, insetStart, listInset, tabularNums } from '@/lib/sx'
 import type { Card } from '@/server/cards'
 import { DetailsSheet } from '../DetailsSheet'
 import { useHousehold } from '../HouseholdContext'
@@ -30,7 +30,7 @@ function NothingToUse({ cards, perks, person }: { cards: Card[]; perks: ListedPe
   const whose = person && person.id !== me.id ? `${firstName(person)}’s` : person || !partner ? 'your' : 'these'
 
   return (
-    <Stack gap={0.5} sx={{ px: 2.5, py: 3 }}>
+    <Stack gap={0.5} sx={{ ...listInset, py: 3 }}>
       <Typography variant="panelTitle" component="h2">
         {cards.length === 0 ? 'No cards here yet' : perks.length === 0 ? 'No perks to keep track of' : 'Nothing left to use'}
       </Typography>
@@ -115,7 +115,7 @@ export function PerksTab({
               aria-label={title}
               sx={{ py: 1, borderTop: i > 0 ? '1px solid' : 'none', borderColor: 'divider' }}
             >
-              <Row sx={{ minHeight: 40, pl: 2.5, pr: 1, typography: 'bodyStrong' }}>
+              <Row sx={{ minHeight: 40, pl: insetStart(), pr: insetEnd(12), typography: 'bodyStrong' }}>
                 <Box component="h2" sx={{ flex: 1, m: 0, typography: 'bodyStrong' }}>
                   {title}
                 </Box>
@@ -127,7 +127,7 @@ export function PerksTab({
                 <Box sx={{ width: ACTION_WIDTH, flex: 'none' }} />
               </Row>
               {undated.map((card) => (
-                <Row key={card.id} gap={1} sx={{ minHeight: 40, px: 2.5, typography: 'body', color: 'text.secondary' }}>
+                <Row key={card.id} gap={1} sx={{ minHeight: 40, ...listInset, typography: 'body', color: 'text.secondary' }}>
                   {partner && (
                     <Box sx={{ width: 26, flex: 'none' }}>
                       <PayerAvatar ownerId={card.ownerId} />

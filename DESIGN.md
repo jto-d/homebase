@@ -287,7 +287,10 @@ the page can show one person, and at most one filled button. Everything else goe
 Below the bar, a page is built from one of two shared parts in `src/app/(app)`:
 
 - **PanelLayout** for lists: rows run edge to edge with no card around them, and a 340px panel on the right shows a summary
-  or the details of the open row. On phones the panel is left out, or goes `above` the list.
+  or the details of the open row. On phones the panel is left out, or goes `above` the list. Past 1000px a list's contents
+  stop at 960px and sit in the middle of the sheet, while its lines, bands and hover still reach the edges. The list moves
+  left only when the panel needs the room, so opening details on a large screen moves nothing. Use `listInset` for a row,
+  `roundedRowInset` for a row with an 8px margin, and `abovePanelInset` for a row above a `PanelLayout`, all from `src/lib/sx.ts`.
 - **PageColumn** for reading: a centered column for Briefing and Settings. Only here do blocks go in a `SurfaceCard`.
 
 On Briefing, each update and group has a picture beside its text, 236px wide, or below it on phones. Only the month gets a
@@ -297,7 +300,7 @@ or need a legend, and numbers sit next to what they measure. Leave it out when t
 Groups in a long list start with a `Band`. A page with nothing to show uses `EmptyState`.
 
 Spacing is a multiple of 8px, written as the MUI number (`px: 2.5` is 20px). Rows, headers and
-footers share the same 20px side inset, so their edges line up.
+footers share the same 20px side inset, so their edges line up. In lists that inset grows with the window, as above.
 
 - **space.dialogInset**: Side padding inside a dialog.
 - **space.trackInset**: Between a control track and the thumb inside it.

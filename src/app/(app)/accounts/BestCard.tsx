@@ -11,7 +11,7 @@ import { today } from '@/lib/date'
 import { earnedName, ownedProducts, POINT_CENTS, POINT_NAMES, rateName, type Earned } from '@/lib/earning'
 import { capitalize, fmtNearDay, fmtPercent } from '@/lib/format'
 import { firstName } from '@/lib/members'
-import { HOVER, tabularNums } from '@/lib/sx'
+import { HOVER, listInset, roundedRowInset, tabularNums } from '@/lib/sx'
 import { radius } from '@/lib/tokens'
 import type { BudgetLine } from '@/server/budget'
 import type { Card } from '@/server/cards'
@@ -56,7 +56,7 @@ function LineRow({ row, isPhone, selected, onSelect }: { row: BestCardRow; isPho
         alignItems: 'center',
         width: 'calc(100% - 16px)',
         mx: 1,
-        px: 1.5,
+        ...roundedRowInset,
         '&:not(:first-of-type)': { mt: startsLine ? 0.5 : 0 },
         minHeight: { xs: 56, md: 44 },
         border: 0,
@@ -183,7 +183,7 @@ export function BestCard({ cards, lines, person }: { cards: Card[]; lines: Budge
       panel={comparison ?? <PointValues />}
     >
       <Box component="section" aria-label="Best card to use" sx={{ minWidth: 0, pb: 1 }}>
-        <Row justify="between" sx={{ px: 2.5, pt: 2, pb: 1 }}>
+        <Row justify="between" sx={{ ...listInset, pt: 2, pb: 1 }}>
           <Typography variant="panelTitle" component="h2">
             Best card to use
           </Typography>

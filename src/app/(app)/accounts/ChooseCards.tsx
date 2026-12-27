@@ -7,7 +7,7 @@ import Typography from '@mui/material/Typography'
 import { Row, Stack } from '@/components/ui'
 import { plural } from '@/lib/format'
 import { memberLabel } from '@/lib/members'
-import { inputText, truncate } from '@/lib/sx'
+import { abovePanelInset, inputText, truncate } from '@/lib/sx'
 import type { CreditAccount } from '@/server/cards'
 import { useHousehold } from '../HouseholdContext'
 import { PayerAvatar } from '../transactions/PayerAvatar'
@@ -43,7 +43,7 @@ export function ChooseCards({
 
   if (!open) {
     return (
-      <Row justify="between" gap={2} sx={{ px: 2.5, py: 1, borderBottom: '1px solid', borderColor: 'divider', typography: 'body', color: 'text.secondary' }}>
+      <Row justify="between" gap={2} sx={{ ...abovePanelInset, py: 1, borderBottom: '1px solid', borderColor: 'divider', typography: 'body', color: 'text.secondary' }}>
         {plural(accounts.length, 'card')} not named yet, so {accounts.length === 1 ? 'it isn’t' : 'they aren’t'} counted here.
         <Button size="small" onClick={() => setOpen(true)}>
           Choose
@@ -59,7 +59,7 @@ export function ChooseCards({
 
   return (
     <Box component="section" aria-label="Choose cards" sx={{ borderBottom: '1px solid', borderColor: 'divider' }}>
-      <Row justify="between" gap={2} wrap sx={{ px: 2.5, py: 2 }}>
+      <Row justify="between" gap={2} wrap sx={{ ...abovePanelInset, py: 2 }}>
         <Stack gap={0.5} sx={{ flex: '1 1 280px' }}>
           <Typography variant="panelTitle" component="h2">
             Which cards are these?
@@ -76,7 +76,7 @@ export function ChooseCards({
         const { design, ownerId: chosenOwner } = choices[i]!
         const account = mask ? `${name} ending ${mask}` : name
         return (
-          <Row key={id} gap={1} sx={{ minHeight: 56, px: 2.5, py: 1, borderTop: '1px solid', borderColor: 'divider' }}>
+          <Row key={id} gap={1} sx={{ minHeight: 56, ...abovePanelInset, py: 1, borderTop: '1px solid', borderColor: 'divider' }}>
             {partner && (
               <Box sx={{ width: 26, flex: 'none' }}>
                 <PayerAvatar ownerId={ownerId} />

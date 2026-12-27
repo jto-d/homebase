@@ -7,7 +7,7 @@ import { Dot, Row } from '@/components/ui'
 import type { Closing, Waiting } from '@/lib/closing'
 import { addMonths, type MonthSel } from '@/lib/date'
 import { fmtDollars, monthName, plural } from '@/lib/format'
-import { HOVER, tabularNums } from '@/lib/sx'
+import { HOVER, listInset, tabularNums } from '@/lib/sx'
 import { icon, motion } from '@/lib/tokens'
 import { focusRing } from '../navItems'
 import { ROW } from './BudgetList'
@@ -18,7 +18,7 @@ const noticeRow = {
   gap: 1.25,
   width: '100%',
   ...ROW,
-  px: 2.5,
+  ...listInset,
   border: 0,
   borderBottom: '1px solid',
   borderColor: 'divider',
@@ -68,7 +68,7 @@ export function MonthNotices({
   return (
     <>
       {empty && (
-        <Row gap={2} wrap justify="between" sx={{ px: 2.5, py: 1.5, borderBottom: '1px solid', borderColor: 'divider' }}>
+        <Row gap={2} wrap justify="between" sx={{ ...listInset, py: 1.5, borderBottom: '1px solid', borderColor: 'divider' }}>
           <Typography variant="body">Nothing planned for {monthName(month)} yet</Typography>
           {onCopy && (
             <Button variant="contained" size="small" onClick={onCopy}>

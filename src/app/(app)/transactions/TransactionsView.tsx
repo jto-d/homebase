@@ -17,7 +17,7 @@ import { roundCents, sumMoney } from '@/lib/budget'
 import type { MonthSel } from '@/lib/date'
 import { dayHeading, fmtMoney, monthLabel, plural } from '@/lib/format'
 import { clearError, showDone, showError } from '@/lib/notify'
-import { tabularNums } from '@/lib/sx'
+import { abovePanelInset, LIST_FITS_BESIDE_PANEL, listInset, tabularNums } from '@/lib/sx'
 import { motion } from '@/lib/tokens'
 import { useHeld } from '@/lib/useHeld'
 import type { ActionResult } from '@/server/action'
@@ -70,6 +70,7 @@ export function TransactionsView({ list, data }: { list: MonthSel & { ownerId: s
   const charges = data.charges.filter((c) => !edits[c.id]?.gone).map((c) => ({ ...c, ...edits[c.id] }))
   const open = charges.find((c) => c.id === openId) ?? null
   const besideList = open != null && !isPhone
+  const roomy = useMediaQuery(LIST_FITS_BESIDE_PANEL)
   const waiting = charges.filter((c) => !c.filed).length
   const unlistedTotal = data.total - sumMoney(data.charges, (c) => c.amount)
   const count = data.count - (data.charges.length - charges.length)
@@ -188,7 +189,7 @@ export function TransactionsView({ list, data }: { list: MonthSel & { ownerId: s
         add={{ label: 'Add charge', onClick: () => setAddOpen(true) }}
       />
 
-      <Row wrap sx={{ minHeight: 40, px: 2.5, columnGap: 2, borderBottom: '1px solid', borderColor: 'divider' }}>
+      <Row wrap sx={{ minHeight: 40, ...(besideList ? abovePanelInset : listInset), columnGap: 2, borderBottom: '1px solid', borderColor: 'divider' }}>
         <SearchField value={shown.q} onSearch={(q) => go({ q }, 'replace')} />
         <Row wrap sx={{ flex: { md: 1 }, justifyContent: { md: 'flex-end' }, columnGap: 2, pt: { md: 0.5 }, pb: { xs: 1.5, md: 0.5 } }}>
           <Typography variant="body" sx={{ color: 'text.secondary', ...tabularNums }}>
@@ -215,7 +216,7 @@ export function TransactionsView({ list, data }: { list: MonthSel & { ownerId: s
         </Row>
       </Row>
       {banks.some((b) => b.syncError) && (
-        <Box sx={{ px: 2.5, py: 1.5, borderBottom: '1px solid', borderColor: 'divider' }}>
+        <Box sx={{ ...(besideList ? abovePanelInset : listInset), py: 1.5, borderBottom: '1px solid', borderColor: 'divider' }}>
           <BankAlerts />
         </Box>
       )}
@@ -255,7 +256,7 @@ export function TransactionsView({ list, data }: { list: MonthSel & { ownerId: s
                     key={c.id}
                     charge={c}
                     selected={c.id === openId}
-                    narrow={besideList}
+                    narrow={besideList && !roomy}
                     onSelect={() => setOpenId(c.id === openId ? null : c.id)}
                   />
                 ))}
