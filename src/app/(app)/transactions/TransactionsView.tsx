@@ -1,6 +1,6 @@
 'use client'
 
-import { useOptimistic, useState, useTransition } from 'react'
+import { useCallback, useOptimistic, useState, useTransition } from 'react'
 import Link from 'next/link'
 import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
@@ -18,7 +18,6 @@ import type { MonthSel } from '@/lib/date'
 import { dayHeading, fmtMoney, monthLabel, plural } from '@/lib/format'
 import { clearError, showDone, showError } from '@/lib/notify'
 import { tabularNums } from '@/lib/sx'
-import { motion } from '@/lib/tokens'
 import { useHeld } from '@/lib/useHeld'
 import type { ActionResult } from '@/server/action'
 import type { RefundChange } from '@/server/refunds'
@@ -56,6 +55,7 @@ export function TransactionsView({ list, data }: { list: MonthSel & { ownerId: s
   const { shown, go, loading } = useUrlState(list)
   const isPhone = useMediaQuery((theme: Theme) => theme.breakpoints.down('md'))
   const [addOpen, setAddOpen] = useState(false)
+  const [adding, doneAdding] = useHeld(addOpen || null)
   const [linkOpen, setLinkOpen] = useState(false)
   const [openId, setOpenId] = useState<string | null>(null)
   const [deleting, setDeleting] = useState<Charge | null>(null)
@@ -67,12 +67,14 @@ export function TransactionsView({ list, data }: { list: MonthSel & { ownerId: s
   }))
 
   const query = list.q.trim()
-  const charges = data.charges.filter((c) => !edits[c.id]?.gone).map((c) => ({ ...c, ...edits[c.id] }))
+  const charges = data.charges.filter((c) => !edits[c.id]?.gone).map((c) => (edits[c.id] ? { ...c, ...edits[c.id] } : c))
   const open = charges.find((c) => c.id === openId) ?? null
   const besideList = open != null && !isPhone
   const waiting = charges.filter((c) => !c.filed).length
   const unlistedTotal = data.total - sumMoney(data.charges, (c) => c.amount)
   const count = data.count - (data.charges.length - charges.length)
+
+  const toggle = useCallback((id: string) => setOpenId((now) => (now === id ? null : id)), [])
 
   async function send<T>(sent: Promise<ActionResult<T>>): Promise<ActionResult<T>> {
     const result = await attempt(sent)
@@ -241,14 +243,15 @@ export function TransactionsView({ list, data }: { list: MonthSel & { ownerId: s
           <PanelLayout
             onKeyDown={onKeyDown}
             label="Charge details"
-            panel={
-              besideList ? (
-                <Box sx={{ p: 2.5, transition: `opacity ${motion.fast}`, '@starting-style': { opacity: 0 } }}>{details}</Box>
-              ) : null
-            }
+            panel={besideList ? <Box sx={{ p: 2.5 }}>{details}</Box> : null}
           >
             {byDay(charges).map(([date, items]) => (
-              <Box key={date} component="section" aria-label={dayHeading(date, query !== '')}>
+              <Box
+                key={date}
+                component="section"
+                aria-label={dayHeading(date, query !== '')}
+                sx={{ contentVisibility: 'auto', containIntrinsicHeight: `auto ${32 + items.length * (isPhone ? 53 : 36)}px` }}
+              >
                 <Band title={dayHeading(date, query !== '')}>{items.length > 1 && <span>{fmtMoney(sumMoney(items, (c) => c.amount))}</span>}</Band>
                 {items.map((c) => (
                   <ChargeRow
@@ -256,7 +259,7 @@ export function TransactionsView({ list, data }: { list: MonthSel & { ownerId: s
                     charge={c}
                     selected={c.id === openId}
                     narrow={besideList}
-                    onSelect={() => setOpenId(c.id === openId ? null : c.id)}
+                    onSelect={toggle}
                   />
                 ))}
               </Box>
@@ -280,13 +283,16 @@ export function TransactionsView({ list, data }: { list: MonthSel & { ownerId: s
         />
       )}
 
-      <AddTransactionDialog
-        open={addOpen}
-        onClose={() => setAddOpen(false)}
-        members={members}
-        meId={me.id}
-        onSubmit={async (input) => (await attempt(actions.createTransaction(input))).error ?? null}
-      />
+      {adding && (
+        <AddTransactionDialog
+          open={addOpen}
+          onClose={() => setAddOpen(false)}
+          onExited={doneAdding}
+          members={members}
+          meId={me.id}
+          onSubmit={async (input) => (await attempt(actions.createTransaction(input))).error ?? null}
+        />
+      )}
 
       <LinkBankDialog
         open={linkOpen}

@@ -6,7 +6,7 @@ import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
 import Typography from '@mui/material/Typography'
 import AddIcon from '@mui/icons-material/AddOutlined'
-import { Band, EmptyState, Row, Stack } from '@/components/ui'
+import { Band, EmptyState, ExitList, Row, Stack } from '@/components/ui'
 import { attempt } from '@/lib/attempt'
 import { sumMoney } from '@/lib/budget'
 import { today, type MonthSel } from '@/lib/date'
@@ -55,16 +55,19 @@ export function SubscriptionsView({ data, budgetLine }: { data: SubscriptionData
   const [, startTransition] = useTransition()
   const [gone, hide] = useOptimistic<string[], string>([], (prev, id) => [...prev, id])
 
-  const all = trackSubscriptions(data, today()).filter((s) => !gone.includes(s.id))
+  const tracked = trackSubscriptions(data, today())
+  const all = tracked.filter((s) => !gone.includes(s.id))
   const mine = all.filter((s) => hasShare(s, view))
   const active = mine.filter((s) => !s.cancelledOn)
   const cancelled = mine.filter((s) => s.cancelledOn)
+  const paidToday = tracked.filter((s) => hasShare(s, view) && (!s.cancelledOn || s.cancelledOn === today()))
   const groups = SUBSCRIPTION_TYPES.map((type) => {
     const subs = active.filter((s) => s.type === type).sort((a, b) => yearlyShare(b, view) - yearlyShare(a, view))
-    return { type, yearly: yearlyTotal(subs, view), subs: month ? subs.filter((s) => isDueIn(s, month)) : subs }
+    const rank = yearlyTotal(paidToday.filter((s) => s.type === type), view)
+    return { type, rank, yearly: yearlyTotal(subs, view), subs: month ? subs.filter((s) => isDueIn(s, month)) : subs }
   })
     .filter((g) => g.subs.length > 0)
-    .sort((a, b) => b.yearly - a.yearly)
+    .sort((a, b) => b.rank - a.rank)
   const shown = groups.flatMap((g) => g.subs)
 
   const setView = (id: string) => window.history.pushState(null, '', id === EVERYONE ? '/subscriptions' : `?ownerId=${id}`)
@@ -242,18 +245,27 @@ export function SubscriptionsView({ data, budgetLine }: { data: SubscriptionData
             </Box>
           )}
           <Box id={LIST} tabIndex={-1} sx={focusOutline}>
-            {groups.map(({ type, yearly, subs }) => (
-              <Box key={type} component="section" aria-label={type}>
-                <Band title={type}>
-                  {subs.some((s) => s.price != null) && (
-                    <span>{month ? `${fmtMoney(sumMoney(subs, (s) => shareOf(s, view)))} in ${monthName(month)}` : `${fmtDollars(yearly)} a year`}</span>
-                  )}
-                </Band>
-                {subs.map((s) => (
-                  <SubscriptionRow key={s.id} sub={s} view={view} month={month} paired={partner != null} onOpen={() => setEditing(s)} />
-                ))}
-              </Box>
-            ))}
+            <ExitList key={month ? `${view}-${month.year}-${month.month}` : view} grow>
+              {groups.map(({ type, yearly, subs }, i) => (
+                <Box
+                  key={type}
+                  component="section"
+                  aria-label={type}
+                  sx={{ borderTop: i > 0 ? '1px solid' : 'none', borderColor: 'divider' }}
+                >
+                  <Band title={type}>
+                    {subs.some((s) => s.price != null) && (
+                      <span>{month ? `${fmtMoney(sumMoney(subs, (s) => shareOf(s, view)))} in ${monthName(month)}` : `${fmtDollars(yearly)} a year`}</span>
+                    )}
+                  </Band>
+                  <ExitList grow>
+                    {subs.map((s) => (
+                      <SubscriptionRow key={s.id} sub={s} view={view} month={month} paired={partner != null} onOpen={() => setEditing(s)} />
+                    ))}
+                  </ExitList>
+                </Box>
+              ))}
+            </ExitList>
           </Box>
           {!month && <CancelledList subs={cancelled} view={view} first={groups.length === 0} onAddBack={addBack} />}
         </Box>

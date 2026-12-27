@@ -38,7 +38,8 @@ function Word({
           color: 'primary.main',
           font: 'inherit',
           fontWeight: 600,
-          whiteSpace: 'nowrap',
+          maxWidth: '100%',
+          textAlign: 'start',
           cursor: 'pointer',
           textDecoration: 'underline dotted',
           textUnderlineOffset: '4px',
@@ -79,10 +80,10 @@ export function CategoryWord({
               onChange(path)
               close()
             }}
-            sx={{ justifyContent: 'space-between', gap: 3 }}
+            sx={{ justifyContent: 'space-between', gap: 3, whiteSpace: 'normal', overflowWrap: 'anywhere' }}
           >
             {leafName(path)}
-            <Typography variant="label" component="span" sx={{ color: 'text.secondary' }}>
+            <Typography variant="label" component="span" sx={{ flex: 'none', color: 'text.secondary' }}>
               {path.split(PATH_SEPARATOR)[0]}
             </Typography>
           </MenuItem>

@@ -50,6 +50,9 @@ export function JoinCard({
         <Typography variant="paragraph" sx={{ color: 'text.secondary' }}>
           This invite link isn’t valid. Ask your partner to send a new one.
         </Typography>
+        <Button variant="outlined" href="/briefing">
+          Go to Homebase
+        </Button>
       </Frame>
     )
   }
@@ -62,6 +65,9 @@ export function JoinCard({
         <Typography variant="paragraph" sx={{ color: 'text.secondary' }}>
           {inviterName}’s household is already full. Homebase is built for two people.
         </Typography>
+        <Button variant="outlined" href="/briefing">
+          Go to Homebase
+        </Button>
       </Frame>
     )
   }

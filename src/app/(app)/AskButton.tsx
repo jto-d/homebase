@@ -6,6 +6,7 @@ import Button from '@mui/material/Button'
 import Popover from '@mui/material/Popover'
 import TextField from '@mui/material/TextField'
 import Typography from '@mui/material/Typography'
+import useMediaQuery from '@mui/material/useMediaQuery'
 import { Stack } from '@/components/ui'
 import { parseMoney } from '@/lib/budget'
 import { today } from '@/lib/date'
@@ -37,6 +38,7 @@ function AskButton({
   const [anchor, setAnchor] = useState<HTMLElement | null>(null)
   const [value, setValue] = useState('')
   const id = useId()
+  const hasKeyboard = useMediaQuery('(pointer: fine)', { noSsr: true })
   const isBad = !isValid(value)
 
   function submit(e: React.FormEvent) {
@@ -80,7 +82,7 @@ function AskButton({
             {question}
           </Typography>
           <TextField
-            autoFocus
+            autoFocus={hasKeyboard}
             size="small"
             fullWidth
             type={type}

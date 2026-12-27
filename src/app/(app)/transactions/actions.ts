@@ -5,15 +5,16 @@ import { action } from '@/server/action'
 import * as plaid from '@/server/plaid'
 import * as refunds from '@/server/refunds'
 import * as transactions from '@/server/transactions'
+import { MAX_AMOUNT } from './amount'
 
 const id = z.string()
 
 export const createTransaction = action(
-  z.object({ merchant: z.string(), date: z.string(), amount: z.number(), ownerId: z.string().nullish() }),
+  z.object({ merchant: z.string(), date: z.string(), amount: z.number().min(0.01).max(MAX_AMOUNT), ownerId: z.string().nullish() }),
   ({ householdId }, input) => transactions.createTransaction(householdId, input)
 )
 
-export const updateAmount = action(z.object({ id, amount: z.number() }), ({ householdId }, input) =>
+export const updateAmount = action(z.object({ id, amount: z.number().max(MAX_AMOUNT) }), ({ householdId }, input) =>
   transactions.setTransactionAmount(householdId, input)
 )
 

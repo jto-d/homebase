@@ -22,6 +22,7 @@ interface EditableMoneyProps {
 export function EditableMoney({ value, onChange, onClear, label, precise, color = 'text.primary', size = 14, weight = 500 }: EditableMoneyProps) {
   const [editing, setEditing] = useState(false)
   const [draft, setDraft] = useState('')
+  const [width, setWidth] = useState(0)
   const [byKeyboard, setByKeyboard] = useState(false)
 
   function commit() {
@@ -38,8 +39,10 @@ export function EditableMoney({ value, onChange, onClear, label, precise, color 
         sx={{
           display: 'inline-flex',
           alignItems: 'center',
+          justifyContent: 'flex-end',
           height: 28,
           [COARSE]: { height: TOUCH_SIZE },
+          minWidth: width,
           border: '1px solid',
           borderColor: 'primary.main',
           borderRadius: radius.inner,
@@ -57,6 +60,7 @@ export function EditableMoney({ value, onChange, onClear, label, precise, color 
           onKeyDown={(e) => {
             if (e.key !== 'Enter' && e.key !== 'Escape') return
             e.preventDefault()
+            e.stopPropagation()
             setByKeyboard(true)
             if (e.key === 'Enter') commit()
             else setEditing(false)
@@ -64,7 +68,7 @@ export function EditableMoney({ value, onChange, onClear, label, precise, color 
           variant="standard"
           autoFocus
           slotProps={{
-            htmlInput: { 'aria-label': label },
+            htmlInput: { 'aria-label': label, inputMode: 'decimal', autoComplete: 'off' },
             input: {
               disableUnderline: true,
               sx: {
@@ -72,13 +76,12 @@ export function EditableMoney({ value, onChange, onClear, label, precise, color 
                 fontWeight: weight,
                 fontVariantNumeric: 'tabular-nums',
                 p: 0,
-                width: `${Math.max(draft.length, 3) + 1}ch`,
+                width: `${Math.max(draft.length, 1)}ch`,
                 [COARSE]: { fontSize: 'max(1em, 16px)' },
                 textAlign: 'right',
               },
             },
           }}
-          sx={{ ml: 0.25 }}
         />
       </Box>
     )
@@ -91,7 +94,8 @@ export function EditableMoney({ value, onChange, onClear, label, precise, color 
       component="button"
       aria-label={label && `${label}, ${shown}`}
       autoFocus={byKeyboard}
-      onClick={() => {
+      onClick={(e) => {
+        setWidth(e.currentTarget.getBoundingClientRect().width)
         setDraft(value ? String(value) : '')
         setByKeyboard(false)
         setEditing(true)
@@ -115,6 +119,7 @@ export function EditableMoney({ value, onChange, onClear, label, precise, color 
         fontWeight: weight,
         color,
         [HOVER]: { '&:hover': { bgcolor: 'hover.row', borderColor: 'divider' } },
+        '&:active': { bgcolor: 'hover.control' },
         ...focusOutline,
         transition: `background-color ${motion.fast}`,
       }}

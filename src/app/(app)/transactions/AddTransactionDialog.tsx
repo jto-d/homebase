@@ -6,51 +6,55 @@ import MenuItem from '@mui/material/MenuItem'
 import Stack from '@mui/material/Stack'
 import TextField from '@mui/material/TextField'
 import Typography from '@mui/material/Typography'
+import useMediaQuery from '@mui/material/useMediaQuery'
 import { AppDialog, Row } from '@/components/ui'
+import { parseMoney } from '@/lib/budget'
 import { today } from '@/lib/date'
 import { memberLabel } from '@/lib/members'
 import { inputText } from '@/lib/sx'
 import { space } from '@/lib/tokens'
 import { useSubmit } from '@/lib/useSubmit'
 import type { Member } from '@/components/MemberAvatar'
+import { MAX_AMOUNT, TOO_LARGE } from './amount'
 
 const JOINT = '__joint__'
 
 interface AddTransactionDialogProps {
   open: boolean
   onClose: () => void
+  onExited: () => void
   members: Member[]
   meId: string
   onSubmit: (input: { merchant: string; date: string; amount: number; ownerId: string | null }) => Promise<string | null>
 }
 
-export function AddTransactionDialog({ open, onClose, members, meId, onSubmit }: AddTransactionDialogProps) {
+export function AddTransactionDialog({ open, onClose, onExited, members, meId, onSubmit }: AddTransactionDialogProps) {
   const [merchant, setMerchant] = useState('')
   const [date, setDate] = useState(() => today())
   const [amount, setAmount] = useState('')
   const [payer, setPayer] = useState(meId)
   const { saving, error, setError, submit } = useSubmit(onClose)
-
-  function reset() {
-    setMerchant('')
-    setAmount('')
-    setError(null)
-  }
+  const hasKeyboard = useMediaQuery('(pointer: fine)', { noSsr: true })
 
   function handleSubmit() {
-    const value = Number(amount)
-    if (!merchant.trim() || !Number.isFinite(value) || value <= 0) {
+    const value = parseMoney(amount)
+    if (!merchant.trim() || !value) {
       setError('Enter a merchant and an amount more than $0')
+      return
+    }
+    if (value > MAX_AMOUNT) {
+      setError(TOO_LARGE)
       return
     }
     submit(() => onSubmit({ merchant, date, amount: value, ownerId: payer === JOINT ? null : payer }))
   }
 
   return (
-    <AppDialog open={open} onClose={onClose} onExited={reset} title="Add a charge" width={420}>
+    <AppDialog open={open} onClose={() => !saving && onClose()} onExited={onExited} title="Add a charge" width={420}>
       <Stack
         spacing={2}
         component="form"
+        onChange={() => setError(null)}
         onSubmit={(e: React.FormEvent) => {
           e.preventDefault()
           handleSubmit()
@@ -60,7 +64,7 @@ export function AddTransactionDialog({ open, onClose, members, meId, onSubmit }:
         <TextField
           label="Merchant"
           size="small"
-          autoFocus
+          autoFocus={hasKeyboard}
           value={merchant}
           onChange={(e) => setMerchant(e.target.value)}
           sx={inputText}
@@ -98,7 +102,7 @@ export function AddTransactionDialog({ open, onClose, members, meId, onSubmit }:
           </Typography>
         )}
         <Row justify="end" gap={1}>
-          <Button variant="subtle" size="small" onClick={onClose}>
+          <Button variant="subtle" size="small" disabled={saving} onClick={onClose}>
             Cancel
           </Button>
           <Button type="submit" variant="contained" size="small" loading={saving}>

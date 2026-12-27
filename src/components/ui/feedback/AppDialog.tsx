@@ -1,5 +1,6 @@
 'use client'
 
+import { useId } from 'react'
 import Box from '@mui/material/Box'
 import Dialog from '@mui/material/Dialog'
 import IconButton from '@mui/material/IconButton'
@@ -26,8 +27,10 @@ export function AppDialog({
   width?: number
   children: React.ReactNode
 }) {
+  const titleId = useId()
   return (
     <Dialog
+      aria-labelledby={titleId}
       open={open}
       onClose={onClose}
       maxWidth={false}
@@ -36,17 +39,18 @@ export function AppDialog({
         paper: {
           sx: {
             width,
-            maxHeight: 'calc(100vh - 48px)',
+            maxHeight: 'calc(100dvh - 48px)',
             overflow: 'hidden',
             display: 'flex',
             flexDirection: 'column',
+            '& > form': { mt: -0.75, pt: 1.25, minHeight: 0, overflowY: 'auto' },
           },
         },
       }}
     >
       <Row align="start" justify="between" sx={{ px: space.dialogInset, pt: 2.5, pb: 1.75, flex: 'none' }}>
         <Box>
-          <Typography variant="title" component="h2">
+          <Typography id={titleId} variant="title" component="h2">
             {title}
           </Typography>
           {subtitle && (

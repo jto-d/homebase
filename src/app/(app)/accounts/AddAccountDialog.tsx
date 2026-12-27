@@ -16,6 +16,7 @@ import { fmtNet } from '@/lib/format'
 import { memberLabel } from '@/lib/members'
 import { HOVER, inputText, tabularNums } from '@/lib/sx'
 import { icon, motion, radius, space } from '@/lib/tokens'
+import { useSubmit } from '@/lib/useSubmit'
 import { focusRing } from '../navItems'
 
 const JOINT = '__joint__'
@@ -40,12 +41,13 @@ interface AddAccountDialogProps {
 
 export function AddAccountDialog({ open, onClose, onExited, onConnect, ...form }: AddAccountDialogProps) {
   const [type, setType] = useState<AccountType | null>(null)
+  const { saving, error, setError, submit } = useSubmit(onClose)
   const title =
     type == null ? 'What are you adding?' : accountKind(type) === 'credit' ? 'How much is owed?' : 'How much is in it?'
 
   return (
-    <AppDialog open={open} onClose={onClose} onExited={onExited} title={title} width={420}>
-      <Box sx={{ px: space.dialogInset, pt: 0.5, pb: space.dialogInset, overflowY: 'auto' }}>
+    <AppDialog open={open} onClose={() => !saving && onClose()} onExited={onExited} title={title} width={420}>
+      <Box key={type == null ? 'choose' : 'amount'} sx={{ px: space.dialogInset, pt: 0.5, pb: space.dialogInset, overflowY: 'auto' }}>
         {type == null ? (
           <Stack gap={2.5}>
             <Choice onClick={onConnect}>
@@ -71,7 +73,17 @@ export function AddAccountDialog({ open, onClose, onExited, onConnect, ...form }
             </Box>
           </Stack>
         ) : (
-          <BalanceForm type={type} onBack={() => setType(null)} {...form} />
+          <BalanceForm
+            type={type}
+            saving={saving}
+            error={error}
+            submit={submit}
+            onBack={() => {
+              setType(null)
+              setError(null)
+            }}
+            {...form}
+          />
         )}
       </Box>
     </AppDialog>
@@ -115,15 +127,17 @@ function BalanceForm({
   members,
   meId,
   netWorth,
+  saving,
+  error,
+  submit,
   onBack,
   onAdd,
-}: Pick<AddAccountDialogProps, 'members' | 'meId' | 'netWorth' | 'onAdd'> & { type: AccountType; onBack: () => void }) {
+}: Pick<AddAccountDialogProps, 'members' | 'meId' | 'netWorth' | 'onAdd'> &
+  Pick<ReturnType<typeof useSubmit>, 'saving' | 'error' | 'submit'> & { type: AccountType; onBack: () => void }) {
   const [typed, setTyped] = useState('')
   const [name, setName] = useState<string>(type)
   const [owner, setOwner] = useState(meId)
   const [checked, setChecked] = useState(false)
-  const [saving, setSaving] = useState(false)
-  const [error, setError] = useState<string | null>(null)
   const hasKeyboard = useMediaQuery('(pointer: fine)', { noSsr: true })
 
   const amount = parseMoney(typed)
@@ -132,13 +146,11 @@ function BalanceForm({
   const showAmountError = checked && amountError != null
   const nameMissing = checked && !name.trim()
 
-  async function handleSubmit(e: React.FormEvent) {
+  function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
     setChecked(true)
-    if (saving || amount == null || amountError || !name.trim()) return
-    setSaving(true)
-    setError(await onAdd({ name, type, amount, ownerId: owner === JOINT ? null : owner }))
-    setSaving(false)
+    if (amount == null || amountError || !name.trim()) return
+    submit(() => onAdd({ name, type, amount, ownerId: owner === JOINT ? null : owner }))
   }
 
   return (

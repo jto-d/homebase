@@ -136,6 +136,7 @@ export function BudgetView({
   const addIncome = () => addNew(() => actions.addIncome({ ownerId, ...NEW_INCOME, amount: 0 }))
 
   function removeIncome({ id, label, amount }: { id: string; label: string; amount: number }) {
+    focusSummary()
     run(() => actions.removeIncome({ id }), {
       show: () => hide(id),
       done: () => showDone(`Removed ${label}.`, () => run(() => actions.addIncome({ ownerId, label, amount }))),

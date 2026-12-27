@@ -28,6 +28,7 @@ export function MemberAvatar({ member, size = 32 }: { member: Member; size?: num
         color: text,
         fontSize: Math.round(size * 0.42),
         fontWeight: 600,
+        lineHeight: 1,
       }}
     >
       {memberInitial(member)}

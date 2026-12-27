@@ -135,7 +135,7 @@ export function SettingsView() {
               The first month of your budget. Earlier months are hidden{partner ? ' for both of you' : ''}.
             </Typography>
 
-            <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
+            <Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: 'wrap', alignItems: 'stretch' }}>
               <MonthStepper value={sel} onChange={setSel} />
               <Button variant="contained" onClick={handleSaveStart} disabled={!startDirty} loading={savingStart}>
                 Save

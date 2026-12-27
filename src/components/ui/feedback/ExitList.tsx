@@ -1,6 +1,6 @@
 'use client'
 
-import { Children, useState, type ReactElement, type ReactNode } from 'react'
+import { Children, useLayoutEffect, useRef, useState, type ReactElement, type ReactNode } from 'react'
 import Box from '@mui/material/Box'
 import Collapse from '@mui/material/Collapse'
 import { motion } from '@/lib/tokens'
@@ -24,6 +24,21 @@ function merge(shown: Item[], children: ReactNode, grow: boolean): Item[] {
   return items
 }
 
+function ExitItem({ leaving, children }: { leaving: boolean; children: ReactNode }) {
+  const box = useRef<HTMLDivElement>(null)
+
+  useLayoutEffect(() => {
+    if (!leaving || !box.current?.contains(document.activeElement)) return
+    box.current.closest<HTMLElement>('[tabindex="-1"]')?.focus({ preventScroll: true })
+  }, [leaving])
+
+  return (
+    <Box ref={box} inert={leaving}>
+      {children}
+    </Box>
+  )
+}
+
 export function ExitList({ grow = false, children }: { grow?: boolean; children: ReactNode }) {
   const [last, setLast] = useState(children)
   const [items, setItems] = useState(() => merge([], children, false))
@@ -40,7 +55,7 @@ export function ExitList({ grow = false, children }: { grow?: boolean; children:
       timeout={parseInt(motion.enter)}
       onExited={() => setItems((now) => now.filter((n) => !n.leaving || n.el.key !== el.key))}
     >
-      <Box inert={leaving}>{el}</Box>
+      <ExitItem leaving={leaving}>{el}</ExitItem>
     </Collapse>
   ))
 }

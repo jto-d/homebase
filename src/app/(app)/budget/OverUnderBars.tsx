@@ -41,7 +41,7 @@ export function OverUnderBars({
         <Box
           key={group.id}
           title={`${group.label}: ${fmtDollars(over)} over, ${fmtDollars(under)} left`}
-          sx={{ display: 'grid', gridTemplateColumns: '80px minmax(0, 1fr) 56px', columnGap: 1.5, alignItems: 'center', minHeight: 28, typography: 'label', ...tabularNums }}
+          sx={{ display: 'grid', gridTemplateColumns: '80px minmax(0, 1fr) 64px', columnGap: 1.5, alignItems: 'center', minHeight: 28, typography: 'label', ...tabularNums }}
         >
           <Box component="span" sx={{ color: 'text.secondary', ...truncate }}>
             {group.label}

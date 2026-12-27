@@ -1,8 +1,11 @@
+import type { Metadata } from 'next'
 import { monthFromParams } from '@/lib/date'
 import { getBudgetMonth } from '@/server/budget'
 import { getHousehold } from '@/server/household'
 import { getSubscriptions } from '@/server/subscriptions'
 import { BudgetView } from './BudgetView'
+
+export const metadata: Metadata = { title: 'Budget' }
 
 export default async function BudgetPage({ searchParams }: PageProps<'/budget'>) {
   const params = await searchParams

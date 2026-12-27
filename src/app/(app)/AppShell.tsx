@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import Box from '@mui/material/Box'
@@ -42,15 +42,34 @@ function Sheet({ children }: { children: React.ReactNode }) {
   const pathname = usePathname()
   const sheet = useRef<HTMLElement>(null)
   const [scrolled, setScrolled] = useState(false)
+  const shown = useRef(pathname)
+  const goingBackTo = useRef<string | null>(null)
+  const places = useRef(new Map<string, number>())
 
   useEffect(() => {
-    const update = () => setScrolled((sheet.current?.scrollTop ?? 0) + window.scrollY > 0)
+    const update = () => {
+      const top = sheet.current?.scrollTop ?? 0
+      places.current.set(shown.current, top)
+      setScrolled(top + window.scrollY > 0)
+    }
+    const goBack = () => {
+      const path = window.location.pathname
+      if (shown.current === path) sheet.current?.scrollTo(0, places.current.get(path) ?? 0)
+      else goingBackTo.current = path
+    }
     window.addEventListener('scroll', update, { capture: true, passive: true })
-    return () => window.removeEventListener('scroll', update, { capture: true })
+    window.addEventListener('popstate', goBack)
+    return () => {
+      window.removeEventListener('scroll', update, { capture: true })
+      window.removeEventListener('popstate', goBack)
+    }
   }, [])
 
-  useEffect(() => {
-    sheet.current?.scrollTo(0, 0)
+  useLayoutEffect(() => {
+    const top = goingBackTo.current === pathname ? places.current.get(pathname) : 0
+    goingBackTo.current = null
+    shown.current = pathname
+    sheet.current?.scrollTo(0, top ?? 0)
     sheet.current?.focus({ preventScroll: true })
   }, [pathname])
 

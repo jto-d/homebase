@@ -179,7 +179,6 @@ export function AccountsView({
   async function onAdd(input: Parameters<typeof addManualAccount>[0]): Promise<string | null> {
     const { error } = await attempt(addManualAccount(input))
     if (error != null) return error
-    setAdding(null)
     if (view !== HOUSEHOLD && input.ownerId !== null && input.ownerId !== view) setView(HOUSEHOLD)
     showDone(`Added ${input.name.trim()}.`)
     return null
@@ -313,7 +312,7 @@ export function AccountsView({
           {isPhone && (
             <Box sx={{ minWidth: 0, borderBottom: '1px solid', borderColor: 'divider' }}>{netWorth}</Box>
           )}
-          <AccountList accounts={accounts} selectedId={open?.id} onSelect={(id) => setOpenId(id === openId ? null : id)} />
+          <AccountList key={view} accounts={accounts} selectedId={open?.id} onSelect={(id) => setOpenId(id === openId ? null : id)} />
         </PanelLayout>
       )}
 

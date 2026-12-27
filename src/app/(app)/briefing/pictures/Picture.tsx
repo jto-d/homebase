@@ -4,7 +4,7 @@ import { tabularNums } from '@/lib/sx'
 
 export function Picture({ label, children }: { label: string; children: React.ReactNode }) {
   return (
-    <Box component="figure" aria-label={label} sx={{ m: 0 }}>
+    <Box component="figure" aria-label={label} sx={{ m: 0, overflowWrap: 'normal' }}>
       <Box aria-hidden>{children}</Box>
     </Box>
   )

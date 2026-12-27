@@ -1,5 +1,6 @@
 'use client'
 
+import { memo } from 'react'
 import Box from '@mui/material/Box'
 import { Dot, Row } from '@/components/ui'
 import { fmtMoney } from '@/lib/format'
@@ -17,7 +18,7 @@ const phoneOnly = { display: { md: 'none' } }
 
 export const rowId = (id: string) => `charge-${id}`
 
-export function ChargeRow({
+export const ChargeRow = memo(function ChargeRow({
   charge,
   selected,
   narrow,
@@ -26,7 +27,7 @@ export function ChargeRow({
   charge: Charge
   selected: boolean
   narrow: boolean
-  onSelect: () => void
+  onSelect: (id: string) => void
 }) {
   const { me, partner } = useHousehold()
   const { amount, partnerAmount, ownerId, refund, refundSince } = charge
@@ -59,7 +60,7 @@ export function ChargeRow({
       type="button"
       data-charge={charge.id}
       aria-pressed={selected}
-      onClick={onSelect}
+      onClick={() => onSelect(charge.id)}
       sx={{
         display: 'grid',
         gridTemplateColumns: {
@@ -86,7 +87,7 @@ export function ChargeRow({
         ...focusRing,
       }}
     >
-      <Box sx={truncate}>
+      <Box title={charge.merchant} sx={truncate}>
         <Box component="span" sx={{ typography: 'bodyStrong' }}>
           {charge.merchant}
         </Box>
@@ -118,4 +119,4 @@ export function ChargeRow({
       <Box sx={{ ...phoneOnly, textAlign: 'end', typography: 'label', color: 'text.secondary', ...tabularNums }}>{share}</Box>
     </Box>
   )
-}
+})

@@ -52,6 +52,7 @@ export function PersonSwitch({
               bgcolor: active ? 'background.paper' : 'transparent',
               cursor: 'pointer',
               typography: 'label',
+              lineHeight: 1,
               fontFamily: 'inherit',
               color: active ? 'text.primary' : 'text.secondary',
               transition: ['background-color', 'border-color', 'color'].map((p) => `${p} ${motion.fast}`).join(', '),

@@ -12,7 +12,7 @@ export function Bars({ rows }: { rows: { label: string; value: number }[] }) {
   return rows.map(({ label, value }) => (
     <Box
       key={label}
-      sx={{ display: 'grid', gridTemplateColumns: '76px minmax(0, 1fr) 72px', columnGap: 1.5, alignItems: 'center', minHeight: 28, typography: 'label', ...tabularNums }}
+      sx={{ display: 'grid', gridTemplateColumns: '76px minmax(0, 1fr) 84px', columnGap: 1.5, alignItems: 'center', minHeight: 28, typography: 'label', ...tabularNums }}
     >
       <Box component="span" title={label} sx={{ color: 'text.secondary', ...truncate }}>
         {label}
@@ -25,7 +25,7 @@ export function Bars({ rows }: { rows: { label: string; value: number }[] }) {
         )}
         <Box sx={{ position: 'absolute', top: 0, bottom: 0, left: `${zero}%`, width: '1px', bgcolor: 'divider' }} />
       </Box>
-      <Box component="span" sx={{ textAlign: 'right' }}>
+      <Box component="span" sx={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
         {fmtNet(value)}
       </Box>
     </Box>

@@ -69,7 +69,7 @@ export function Name({
         setRefocus(false)
         setDraft(value)
       }}
-      sx={{ ...type, ...box, ...truncate, bgcolor: 'transparent', textAlign: 'left', cursor: 'text', [HOVER]: { '&:hover': { bgcolor: 'hover.control' } }, ...focusRing }}
+      sx={{ ...type, ...box, ...truncate, bgcolor: 'transparent', textAlign: 'left', cursor: 'text', [HOVER]: { '&:hover': { bgcolor: 'hover.control' } }, '&:active': { bgcolor: 'hover.control' }, ...focusRing }}
     >
       {value}
     </Box>
