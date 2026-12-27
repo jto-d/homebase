@@ -13,5 +13,6 @@ export { EditableMoney } from './inputs/EditableMoney'
 export { Segmented } from './inputs/Segmented'
 
 export { AppDialog } from './feedback/AppDialog'
+export { Bone } from './feedback/Bone'
 export { EmptyState } from './feedback/EmptyState'
 export { ExitList } from './feedback/ExitList'

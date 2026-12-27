@@ -5,7 +5,6 @@ import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import Box from '@mui/material/Box'
 import { Backdrop } from '@/components/Backdrop'
-import { PageSpinner } from '@/components/PageSpinner'
 import { Row } from '@/components/ui'
 import { budgetStartOf } from '@/lib/date'
 import { SOLID } from '@/lib/sx'
@@ -15,6 +14,7 @@ import type { Bank } from '@/server/plaid'
 import { AccountMenu } from './AccountMenu'
 import { HouseholdProvider } from './HouseholdContext'
 import { focusRing } from './navItems'
+import { ShellSkeleton } from './ShellSkeleton'
 import { Sidebar } from './Sidebar'
 import { SidebarProvider, useSidebar } from './SidebarContext'
 import { TabBar } from './TabBar'
@@ -97,13 +97,7 @@ export function AppShell({
   const inBrowser = useSyncExternalStore(noChanges, () => true, () => false)
   const syncing = useBankSync(banks)
 
-  if (!inBrowser) {
-    return (
-      <Box sx={{ pt: 8 }}>
-        <PageSpinner />
-      </Box>
-    )
-  }
+  if (!inBrowser) return <ShellSkeleton />
 
   const members = data.household.members
   const me = members.find((m) => m.id === data.meId)!

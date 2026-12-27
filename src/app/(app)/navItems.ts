@@ -17,6 +17,8 @@ export const SIDEBAR_ITEMS = [
 
 export const SETTINGS_ITEM = { href: '/settings', label: 'Settings', Icon: SettingsIcon }
 
+export const navLabel = (path: string) => [...SIDEBAR_ITEMS, SETTINGS_ITEM].find(({ href }) => href === path)?.label ?? 'Homebase'
+
 export const TAB_ITEMS = SIDEBAR_ITEMS.filter(({ href }) => href !== '/subscriptions')
 
 export const focusRing = {

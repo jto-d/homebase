@@ -170,6 +170,7 @@ export const theme = createTheme({
         paper: { ...popFrom(0.98, motion.enter), borderRadius: radius.dialog, maxWidth: '100%', boxShadow: shadow.overlay },
       },
     },
+    MuiSkeleton: { styleOverrides: { root: { backgroundColor: palette.background.skeleton } } },
     MuiChip: {
       styleOverrides: {
         root: { fontWeight: 600 },

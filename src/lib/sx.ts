@@ -18,6 +18,7 @@ export const HOVER = '@media (hover: hover)'
 export const COARSE = '@media (pointer: coarse)'
 export const MOVES = '@media (prefers-reduced-motion: no-preference)'
 export const SOLID = '@media (prefers-reduced-transparency: reduce), (prefers-contrast: more), (forced-colors: active)'
+export const FITS_BESIDE = '(min-width: 1160px)'
 export const TOUCH_SIZE = 44
 
 export const glassBlur = {

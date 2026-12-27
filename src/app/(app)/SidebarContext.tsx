@@ -2,9 +2,9 @@
 
 import { createContext, useContext, useEffect, useEffectEvent, useState } from 'react'
 import useMediaQuery from '@mui/material/useMediaQuery'
+import { FITS_BESIDE } from '@/lib/sx'
 import { useStored } from '@/lib/useStored'
 
-const FITS_BESIDE = '(min-width: 1160px)'
 const TYPING = 'input, textarea, select, [contenteditable], [role="dialog"], [role="menu"]'
 export const TOGGLE_ID = 'sidebar-toggle'
 
