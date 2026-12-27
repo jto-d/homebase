@@ -14,7 +14,7 @@ export function YearGraphKey() {
   return (
     <Row gap={2} sx={{ typography: 'label', color: 'text.secondary' }}>
       <Row gap={0.75}>
-        <Dot size={8} color="text.disabled" />
+        <Dot size={8} color="chart.second" />
         Monthly
       </Row>
       <Row gap={0.75}>
@@ -118,7 +118,7 @@ export function YearGraph({
               <Box
                 sx={{
                   height: `${monthlyHeight}px`,
-                  bgcolor: 'text.disabled',
+                  bgcolor: 'chart.second',
                   borderTop: yearlyHeight > 0 ? '2px solid' : 0,
                   borderColor: 'background.paper',
                 }}

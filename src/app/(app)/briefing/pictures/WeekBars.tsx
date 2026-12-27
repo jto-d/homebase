@@ -18,7 +18,7 @@ export function WeekBars({ days }: { days: readonly { day: string; amount: numbe
               sx={{
                 width: '100%',
                 height: Math.max(2, Math.round((amount / most) * BAR_HEIGHT)),
-                bgcolor: amount === most ? 'chart.spent' : 'text.disabled',
+                bgcolor: amount === most ? 'chart.spent' : 'chart.second',
                 borderTopLeftRadius: amount > 0 ? radius.inner : 0,
                 borderTopRightRadius: amount > 0 ? radius.inner : 0,
               }}

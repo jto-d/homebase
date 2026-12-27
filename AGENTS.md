@@ -212,9 +212,10 @@ zero means someone else redeemed it first. Don't "simplify" this into a find-the
 
 ## Member colors
 
-`src/lib/members.ts` holds a fixed palette of two: dark grey and light grey. The DB stores a slug (`"teal"` / `"amber"`, from
-when they were hues) on `User.color`; hex comes from `DESIGN.md`. The household creator always gets the first, the
-partner the second, so every household looks the same. `MemberAvatar`
+`src/lib/members.ts` holds two colors: the strong and the soft shade of the gradient this device shows. The DB stores a slug
+(`"teal"` / `"amber"`, from when they were fixed hues) on `User.color`. The household creator always gets the strong one, the
+partner the soft one, so each avatar matches that person's part of a bar. `Backdrop` sets the shades as CSS variables, so a page
+without it shows Dusk's. `MemberAvatar`
 (`src/components/MemberAvatar.tsx`) shows whose something is. Use it for budget attribution and
 split rows instead of building another badge.
 

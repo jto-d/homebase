@@ -5,7 +5,7 @@ import { fmtDollars } from '@/lib/format'
 import { radius } from '@/lib/tokens'
 import { Caption, Picture } from './Picture'
 
-const SHADES = ['chart.spent', 'text.disabled', 'outline']
+const SHADES = ['chart.spent', 'chart.second', 'chart.third']
 
 export function MoveBar({ moves }: { moves: readonly { label: string; amount: number }[] }) {
   const biggest = moves.toSorted((a, b) => b.amount - a.amount)

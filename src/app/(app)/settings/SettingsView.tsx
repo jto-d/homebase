@@ -150,7 +150,7 @@ export function SettingsView() {
               Color
             </Typography>
             <Typography variant="paragraph" sx={{ color: 'text.secondary' }}>
-              The gradient around the page, on this device only.
+              The gradient around the page, and the graphs and avatars that match it. On this device only.
             </Typography>
             <ColorSwitch />
           </Stack>

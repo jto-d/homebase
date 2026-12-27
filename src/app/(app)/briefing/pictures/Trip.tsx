@@ -16,7 +16,7 @@ export function Trip({ from, to, waiting = false }: { from: Stop; to: Stop; wait
     <Picture label={`${words(from)}. ${words(to)}.`}>
       <Row>
         <Box sx={{ ...end, bgcolor: 'chart.spent' }} />
-        <Box sx={{ flex: 1, borderTop: waiting ? '2px dotted' : '2px solid', borderColor: 'text.disabled' }} />
+        <Box sx={{ flex: 1, borderTop: waiting ? '2px dotted' : '2px solid', borderColor: 'chart.second' }} />
         <Box sx={{ ...end, bgcolor: waiting ? 'transparent' : 'chart.spent' }} />
       </Row>
       <Row justify="between" gap={1} sx={{ pt: 0.75 }}>

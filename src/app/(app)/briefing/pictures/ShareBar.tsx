@@ -14,7 +14,7 @@ export function ShareBar({ charges, tall = false }: { charges: readonly Charge[]
   const sides = [me, partner].map((member) => ({
     member,
     amount: paidBy(charges, member.id, me.id),
-    color: member.color === 'amber' ? 'text.disabled' : 'chart.spent',
+    color: member.color === 'amber' ? 'chart.second' : 'chart.spent',
   }))
   return (
     <Picture label={sides.map(({ member, amount }) => `${member.id === me.id ? 'Your' : `${firstName(member)}’s`} share is ${fmtMoney(amount)}.`).join(' ')}>
