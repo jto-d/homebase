@@ -146,6 +146,11 @@ shadows:
 gradients:
   dusk: "linear-gradient(180deg, #FCFBFE00 10%, #FCFBFE4D 42%, #FCFBFEA6 60%, #FCFBFEE6 80%, #FCFBFE 100%), radial-gradient(60% 45% at 35% 55%, #FDDCE4B3 0%, #FDDCE400 100%), linear-gradient(90deg, #D7C8FA 0%, #D8CAF9 15%, #E2D0F2 30%, #F5D0E5 45%, #F3CFE6 60%, #D7CFF5 80%, #C7D1FD 100%)"
   lagoon: "linear-gradient(180deg, #F9FDFE00 10%, #F9FDFE4D 42%, #F9FDFEA6 60%, #F9FDFEE6 80%, #F9FDFE 100%), radial-gradient(60% 45% at 40% 50%, #CFF6F5B3 0%, #CFF6F500 100%), linear-gradient(90deg, #A6E2F3 0%, #A2E0F2 15%, #ADE5F4 30%, #BBEDF4 45%, #BAEEF3 60%, #B6E3F9 80%, #B5DDFE 100%)"
+  dawn: "linear-gradient(180deg, #FEFBF900 10%, #FEFBF94D 42%, #FEFBF9A6 60%, #FEFBF9E6 80%, #FEFBF9 100%), radial-gradient(60% 45% at 35% 52%, #FFE9CDB3 0%, #FFE9CD00 100%), linear-gradient(90deg, #FECAAC 0%, #FECBAF 15%, #FFCFBD 30%, #FFCFCE 45%, #FFD2CA 60%, #FDDABC 80%, #FADFB5 100%)"
+  meadow: "linear-gradient(180deg, #FAFDFA00 10%, #FAFDFA4D 42%, #FAFDFAA6 60%, #FAFDFAE6 80%, #FAFDFA 100%), radial-gradient(60% 45% at 40% 52%, #EDF5D0B3 0%, #EDF5D000 100%), linear-gradient(90deg, #B6E7C2 0%, #B7E8C0 15%, #C3EBC3 30%, #D8EEBF 45%, #D3EEC5 60%, #BEEAD1 80%, #B5E9D7 100%)"
+  silver: "linear-gradient(180deg, #FAFAFB00 10%, #FAFAFB4D 42%, #FAFAFBA6 60%, #FAFAFBE6 80%, #FAFAFB 100%), radial-gradient(60% 45% at 35% 52%, #EAEBECB3 0%, #EAEBEC00 100%), linear-gradient(90deg, #CBCCCF 0%, #CCCED0 15%, #D2D3D6 30%, #DBDCDE 45%, #DADBDD 60%, #D1D2D5 80%, #CCCED1 100%)"
+  cobalt: "linear-gradient(180deg, #FAFBFE00 10%, #FAFBFE4D 42%, #FAFBFEA6 60%, #FAFBFEE6 80%, #FAFBFE 100%), radial-gradient(60% 45% at 35% 52%, #D4ECFDB3 0%, #D4ECFD00 100%), linear-gradient(90deg, #ACCAFE 0%, #AECBFF 15%, #B3D2FF 30%, #B9DCFE 45%, #B8D9FF 60%, #B7CDFF 80%, #B7C7FF 100%)"
+  rose: "linear-gradient(180deg, #FEFBFB00 10%, #FEFBFB4D 42%, #FEFBFBA6 60%, #FEFBFBE6 80%, #FEFBFB 100%), radial-gradient(60% 45% at 35% 52%, #FFE5DCB3 0%, #FFE5DC00 100%), linear-gradient(90deg, #FEBDCD 0%, #FFBECD 15%, #FFC6CE 30%, #FFD1CB 45%, #FFCDCD 60%, #FCC5D4 80%, #F8C1DA 100%)"
 icons:
   sm: 14px
   md: 16px
@@ -225,14 +230,19 @@ imported: `import { radius, shadow, motion, icon, space } from '@/lib/tokens'`.
 
 ### Gradients
 
-`Backdrop` paints one gradient behind the whole window, and nothing else uses one. It stays still, so the sheet and cards
+`Backdrop` paints one gradient behind the whole window. Only the swatches that pick it, `ColorSwitch`, show one anywhere else. It stays still, so the sheet and cards
 need no blur; only what rows scroll under does. Text on it is `sidebar.text`
 or `text.primary`. Each person picks theirs under Settings, and each device remembers its own.
 
 - **gradient.dusk**: Violet to pink. What everyone starts with.
 - **gradient.lagoon**: Light blue to pale aqua.
+- **gradient.dawn**: Peach to soft gold.
+- **gradient.meadow**: Green to pale mint.
+- **gradient.silver**: Grey, for no color at all.
+- **gradient.cobalt**: Clear blue.
+- **gradient.rose**: Pink to soft coral.
 
-Both go white toward the bottom. With high contrast or reduced transparency on, the gradient is replaced by plain grey
+All of them go white toward the bottom. A new one keeps `sidebar.text` at 4.5:1 or better where it is darkest. With high contrast or reduced transparency on, the gradient is replaced by plain grey
 and the sheet is solid white.
 
 ## Typography
